@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, Minus, Plus } from "lucide-react";
 import { apiRequest } from "../api.js";
-import { useLeafletLoader, esc, PICKUP_COLOR, DROPOFF_COLOR } from "./map_kit.jsx";
+import { useLeafletLoader, esc, DEFAULT_VIEW, PICKUP_COLOR, DROPOFF_COLOR } from "./map_kit.jsx";
 
 // ---- shared design tokens ---------------------------------------------------------------
 const HAIRLINE = "#232C3A", PANEL = "#131A24", SUNKEN = "#0D131B";
@@ -11,8 +11,8 @@ const TYPE_LABELS = { emergency_911: "911 Emergency", ift_scheduled: "IFT — Sc
 const PRIORITIES = { critical: "Critical", emergent: "Emergent", urgent: "Urgent", routine: "Routine" };
 
 // ---- the form's data ---------------------------------------------------------------------
-export const blankForm = () => ({ type: "emergency_911", priority: "emergent", capabilityNeeded: "BLS", address: "", lat: null, lon: null, approx: false, detail: "", destination: "", destLat: null, destLon: null, destFacilityId: null, patientName: "", contactName: "", contactPhone: "", notes: "" });
-export const formFromIncident = (i) => ({ type: i.type, priority: i.priority, capabilityNeeded: i.capabilityNeeded, address: i.address || "", lat: i.lat ?? null, lon: i.lon ?? null, approx: false, detail: i.detail || "", destination: i.destination || "", destLat: i.destLat ?? null, destLon: i.destLon ?? null, destFacilityId: i.destinationFacilityId ?? null, patientName: i.patientName || "", contactName: i.contactName || "", contactPhone: i.contactPhone || "", notes: i.notes || "" });
+export const blankForm = () => ({ type: "emergency_911", priority: "emergent", capabilityNeeded: "BLS", address: "", lat: null, lon: null, approx: false, manual: false, destManual: false, detail: "", destination: "", destLat: null, destLon: null, destFacilityId: null, patientName: "", contactName: "", contactPhone: "", notes: "" });
+export const formFromIncident = (i) => ({ type: i.type, priority: i.priority, capabilityNeeded: i.capabilityNeeded, address: i.address || "", lat: i.lat ?? null, lon: i.lon ?? null, approx: false, manual: false, destManual: false, detail: i.detail || "", destination: i.destination || "", destLat: i.destLat ?? null, destLon: i.destLon ?? null, destFacilityId: i.destinationFacilityId ?? null, patientName: i.patientName || "", contactName: i.contactName || "", contactPhone: i.contactPhone || "", notes: i.notes || "" });
 export function formToApi(f) {
   const body = {
     incidentType: f.type, priority: f.priority, capabilityNeeded: f.capabilityNeeded,
@@ -179,10 +179,63 @@ function TripPreview({ pickup, dest }) {
   );
 }
 
+// Pin it by hand: for the addresses the map can't find, or finds only as a street. Tap where it is, drag the pin to
+// adjust, zoom in for the exact building, then use that spot. (A pin placed by hand survives edits to the address text.)
+function PinPicker({ start, near, color, letter, what, onUse, onCancel }) {
+  const status = useLeafletLoader();
+  const ref = useRef(null);
+  const wrapRef = useRef(null);
+  const mapRef = useRef(null);
+  const markerRef = useRef(null);
+  const [spot, setSpot] = useState(start ? { lat: start.lat, lon: start.lon } : null);
+  useEffect(() => {
+    if (status !== "ready" || !ref.current || mapRef.current) return;
+    const L = window.L;
+    const centre = start || near || DEFAULT_VIEW;
+    const zoom = start ? 18 : near ? 15 : DEFAULT_VIEW.zoom;
+    const map = L.map(ref.current, { scrollWheelZoom: false, attributionControl: false }).setView([centre.lat, centre.lon], zoom);
+    mapRef.current = map;
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+    const icon = L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15], html: `<div style="width:30px;height:30px;border-radius:50%;background:#0A0E13;border:3px solid ${color};color:#fff;font:700 13px Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)">${letter}</div>` });
+    const put = (lat, lon) => {
+      const at = { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) };
+      if (markerRef.current) markerRef.current.setLatLng([at.lat, at.lon]);
+      else {
+        const m = L.marker([at.lat, at.lon], { icon, draggable: true }).addTo(map);
+        m.on("dragend", () => { const q = m.getLatLng(); setSpot({ lat: Number(q.lat.toFixed(6)), lon: Number(q.lng.toFixed(6)) }); });
+        markerRef.current = m;
+      }
+      setSpot(at);
+    };
+    if (start) put(start.lat, start.lon);
+    map.on("click", (e) => put(e.latlng.lat, e.latlng.lng));
+    setTimeout(() => map.invalidateSize(), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+  useEffect(() => () => { if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; markerRef.current = null; } }, []);
+  // On a phone the sheet scrolls: when the picker opens, bring all of it (map and buttons) into view.
+  useEffect(() => { const t = setTimeout(() => wrapRef.current?.scrollIntoView?.({ block: "nearest" }), 80); return () => clearTimeout(t); }, []);
+  const btn = { backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}` };
+  return (
+    <div ref={wrapRef} className="flex flex-col gap-2 rounded border p-2 mt-1" style={{ borderColor: HAIRLINE, backgroundColor: "#0F161F" }}>
+      <div className="text-xs" style={{ color: TEXT_SECONDARY }}>Tap the map where {what}. Drag the pin to adjust, and zoom in for the exact building.</div>
+      {status === "ready"
+        ? <div ref={ref} aria-label="Pin on the map" style={{ height: "min(260px, 42vh)", borderRadius: "6px", border: `1px solid ${HAIRLINE}` }} />
+        : <div className="text-xs" style={{ color: status === "failed" ? AMBER : TEXT_FAINT }}>{status === "failed" ? "The map could not load, so a pin can't be placed by hand right now." : "Loading the map…"}</div>}
+      <div className="text-xs mono" style={{ color: TEXT_FAINT }}>{spot ? `Pin at ${spot.lat.toFixed(5)}, ${spot.lon.toFixed(5)}` : "Nothing placed yet: tap the map."}</div>
+      <div className="flex items-center gap-2">
+        <button type="button" disabled={!spot} onClick={() => onUse(spot)} className="flex-1 text-sm rounded px-3 py-2 whitespace-nowrap" style={{ ...btn, color: GREEN, opacity: spot ? 1 : 0.5 }}>Use this spot</button>
+        <button type="button" onClick={onCancel} className="text-sm rounded px-3 py-2 whitespace-nowrap" style={{ ...btn, color: TEXT_SECONDARY }}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
 function CallForm({ form, setForm, onSubmit, submitLabel, onSearch, error, busy }) {
   const [results, setResults] = useState(null);       // { field, items }
   const [searching, setSearching] = useState(null);
   const [note, setNote] = useState("");
+  const [picking, setPicking] = useState(null);       // "pickup" | "dest": the pin being placed by hand
   const set = (patch) => setForm({ ...form, ...patch });
 
   async function find(field) {
@@ -200,18 +253,27 @@ function CallForm({ form, setForm, onSubmit, submitLabel, onSearch, error, busy 
     // typed ("475 Grand Avenue..."), so the house number is never lost and the crew gets the real address.
     const keepTyped = item.approximate && /^\s*\d/.test(field === "pickup" ? form.address : form.destination);
     set(field === "pickup"
-      ? { address: keepTyped ? form.address : item.short, lat: item.lat, lon: item.lon, approx: keepTyped }
-      : { destination: keepTyped ? form.destination : item.short, destLat: item.lat, destLon: item.lon, destFacilityId: item.facilityId || null });
+      ? { address: keepTyped ? form.address : item.short, lat: item.lat, lon: item.lon, approx: keepTyped, manual: false }
+      : { destination: keepTyped ? form.destination : item.short, destLat: item.lat, destLon: item.lon, destFacilityId: item.facilityId || null, destManual: false });
     setResults(null);
   }
-  const place = (field, label, value, pinned, placeholder, extra) => (
+  // The dispatcher put the pin there themselves: it is exactly where they said, and the typed address stays as typed.
+  function pinByHand(field, spot) {
+    set(field === "pickup" ? { lat: spot.lat, lon: spot.lon, approx: false, manual: true } : { destLat: spot.lat, destLon: spot.lon, destFacilityId: null, destManual: true });
+    setPicking(null); setResults(null);
+  }
+  const place = (field, label, value, pinned, placeholder, extra) => {
+    const byHand = field === "pickup" ? form.manual : form.destManual;
+    const other = field === "pickup" ? (form.destLat != null ? { lat: form.destLat, lon: form.destLon } : null) : (form.lat != null ? { lat: form.lat, lon: form.lon } : null);
+    return (
     <Field label={label}>
       <div className="flex gap-2">
         <input type="text" value={value} placeholder={placeholder} className="flex-1 min-w-0 text-sm rounded px-2 py-2" style={input}
-          onChange={(e) => set(field === "pickup" ? { address: e.target.value, lat: null, lon: null } : { destination: e.target.value, destLat: null, destLon: null, destFacilityId: null })} />
+          onChange={(e) => { const keep = byHand && e.target.value.trim() !== ""; set(field === "pickup" ? { address: e.target.value, ...(keep ? {} : { lat: null, lon: null, manual: false }) } : { destination: e.target.value, ...(keep ? {} : { destLat: null, destLon: null, destFacilityId: null, destManual: false }) }); }} />
         {onSearch && <button type="button" onClick={() => find(field)} disabled={searching !== null} className="text-sm px-3 rounded shrink-0" style={{ ...input, color: BLUE }}>{searching === field ? "…" : "Find"}</button>}
+        {onSearch && <button type="button" onClick={() => setPicking(picking === field ? null : field)} aria-label={field === "pickup" ? "Pin the pickup on the map" : "Pin the destination on the map"} aria-expanded={picking === field} className="text-sm px-3 rounded shrink-0" style={{ ...input, color: picking === field ? GREEN : BLUE }}>Map</button>}
       </div>
-      {value.trim() && <span className="text-xs" style={{ color: pinned ? GREEN : AMBER }}>{extra || (pinned ? (field === "pickup" && form.approx ? "Pinned on the street (that house number isn't on the map). Check it before you send a unit." : "Pinned on the map") : onSearch ? "Not pinned. Tap Find and pick the exact place so units can be matched by distance." : "Demo: placed at a random spot")}</span>}
+      {value.trim() && <span className="text-xs" style={{ color: pinned ? GREEN : AMBER }}>{extra || (pinned ? (byHand ? "Pinned by hand on the map. Check it is where the patient is." : field === "pickup" && form.approx ? "Pinned on the street (that house number isn't on the map). Check it before you send a unit, or tap Map to set the exact spot." : "Pinned on the map") : onSearch ? "Not pinned. Tap Find and pick the exact place, or tap Map and drop the pin yourself." : "Demo: placed at a random spot")}</span>}
       {results && results.field === field && (
         <div className="flex flex-col rounded border mt-1" style={{ borderColor: HAIRLINE }}>
           {results.items.map((item, idx) => (
@@ -221,8 +283,14 @@ function CallForm({ form, setForm, onSubmit, submitLabel, onSearch, error, busy 
           ))}
         </div>
       )}
+      {picking === field && (
+        <PinPicker key={field} start={pinned ? { lat: field === "pickup" ? form.lat : form.destLat, lon: field === "pickup" ? form.lon : form.destLon } : null} near={other || nearHint}
+          color={field === "pickup" ? PICKUP_COLOR : DROPOFF_COLOR} letter={field === "pickup" ? "P" : "D"} what={field === "pickup" ? "the patient is" : "the patient is going"}
+          onUse={(spot) => pinByHand(field, spot)} onCancel={() => setPicking(null)} />
+      )}
     </Field>
-  );
+    );
+  };
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="p-4 flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
@@ -237,7 +305,7 @@ function CallForm({ form, setForm, onSubmit, submitLabel, onSearch, error, busy 
         </div>
       </Field>
       {place("pickup", "Pickup address or facility *", form.address, form.lat != null, "e.g. BronxCare Hospital Center, Bronx")}
-      <TripPreview pickup={form.lat != null ? { lat: form.lat, lon: form.lon, label: form.address } : null} dest={form.destLat != null ? { lat: form.destLat, lon: form.destLon, label: form.destination } : null} />
+      {!picking && <TripPreview pickup={form.lat != null ? { lat: form.lat, lon: form.lon, label: form.address } : null} dest={form.destLat != null ? { lat: form.destLat, lon: form.destLon, label: form.destination } : null} />}
       <Field label="Room, floor, unit or cross street"><input type="text" value={form.detail} onChange={(e) => set({ detail: e.target.value })} placeholder="e.g. 4th floor, room 412, main lobby" className="w-full text-sm rounded px-2 py-2" style={input} /></Field>
       {place("dest", "Destination (for transfers)", form.destination, form.destLat != null, "e.g. Montefiore Moses", form.destFacilityId ? "Saved place: the chart will start with this destination" : null)}
       <div className="grid grid-cols-2 gap-3">

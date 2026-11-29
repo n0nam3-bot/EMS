@@ -2,8 +2,8 @@
 // time any of them has run outside Claude's preview — and drives one real
 // interaction through each. Network is stubbed off: the consoles reach for
 // route estimates and map tiles, and a test shouldn't.
-import { describe, it, expect, beforeAll, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
+import { render, screen, cleanup, fireEvent, waitFor, act } from "@testing-library/react";
 import DispatchConsole from "../consoles/dispatch_console.jsx";
 import FieldUnitConsole from "../consoles/field_unit_console.jsx";
 import ComplianceConsole from "../consoles/compliance_console.jsx";
@@ -14,8 +14,8 @@ import QaConsole from "../consoles/qa_console.jsx";
 import OpsConsole from "../consoles/ops_console.jsx";
 import ScheduleConsole, { startOfWeek } from "../consoles/schedule_console.jsx";
 import ReportsConsole, { mmss } from "../consoles/reports_console.jsx";
-import { effectivePosition } from "../consoles/map_kit.jsx";
-import { CallDraftTray } from "../consoles/call_form.jsx";
+import { effectivePosition, useLeafletLoader } from "../consoles/map_kit.jsx";
+import { CallDraftTray, openCallDraft, setCallNearHint } from "../consoles/call_form.jsx";
 
 beforeAll(async () => {
   // The same shim main.jsx loads. NO_SHIM=1 skips it, to show what breaks without it.
@@ -981,3 +981,124 @@ describe("dispatch board: long lists stay usable", () => {
     await waitFor(() => expect(screen.getAllByText(/Nearest additional unit/)).toHaveLength(2));
   });
 });
+
+describe("call form: pin it by hand", () => {
+  // A stand-in for Leaflet: it records the maps and markers and lets a test tap the map or drag the pin.
+  const installFakeLeaflet = () => {
+    const made = { maps: [], markers: [] };
+    window.L = {
+      map: (el) => { const m = { el, handlers: {}, view: null, removed: false, setView(c, z) { m.view = { c, z }; return m; }, on(ev, fn) { m.handlers[ev] = fn; return m; }, remove() { m.removed = true; }, invalidateSize() {}, fitBounds() {} }; made.maps.push(m); return m; },
+      tileLayer: () => ({ addTo() { return this; } }),
+      divIcon: (o) => o,
+      marker: (ll, o) => { const mk = { ll, o, handlers: {}, addTo() { return mk; }, setLatLng(x) { mk.ll = x; }, getLatLng() { return { lat: mk.ll[0], lng: mk.ll[1] }; }, on(ev, fn) { mk.handlers[ev] = fn; return mk; }, remove() {} }; made.markers.push(mk); return mk; },
+      layerGroup: () => ({ addTo() { return this; }, clearLayers() {}, addLayer() {} }),
+      polyline: () => ({ addTo() { return this; } }),
+    };
+    return made;
+  };
+  beforeEach(() => setCallNearHint(null));
+  afterEach(() => { delete window.L; });
+  const picker = (made) => made.maps.find((m) => m.el.getAttribute("aria-label") === "Pin on the map");
+  const tap = (map, lat, lng) => act(() => map.handlers.click({ latlng: { lat, lng } }));
+  const STREET = { label: "Grand Avenue, Palisades Park, NJ 07650", lat: 40.847, lon: -73.995, precision: "street", approximate: true };
+  const EXACT = { label: "475 Grand Ave, Palisades Park, NJ 07650", lat: 40.8481, lon: -73.9969, precision: "address", approximate: false };
+  const openForm = async (geocode) => {
+    const calls = fakeServer({ "GET /geocode": geocode, "GET /facilities": [], "POST /incidents": { incident_id: "i9" } });
+    render(<CallDraftTray session={liveSession()} />);
+    act(() => openCallDraft({}));
+    await screen.findByPlaceholderText(/e\.g\. BronxCare/);
+    return calls;
+  };
+  const typePickup = (text) => fireEvent.change(screen.getByPlaceholderText(/e\.g\. BronxCare/), { target: { value: text } });
+  const find = async (pick) => { fireEvent.click(screen.getAllByRole("button", { name: "Find" })[0]); fireEvent.click(await screen.findByText(pick)); };
+  const posted = (calls) => calls.find((c) => c.key === "POST /incidents")?.body;
+
+  it("every map is its own stacking context, so its layers can't climb over the new-call sheet", () => {
+    const Probe = () => { useLeafletLoader(); return null; };
+    render(<><Probe /><Probe /></>);
+    const rule = document.querySelectorAll("#ems-leaflet-isolate");
+    expect(rule).toHaveLength(1);
+    expect(rule[0].textContent).toContain("isolation:isolate");
+  });
+
+  it("a street-only match can be corrected by hand: tap Map, tap the exact spot, and the call is saved with that pin and the address as typed", async () => {
+    const made = installFakeLeaflet();
+    const calls = await openForm([STREET]);
+    typePickup("475 Grand Avenue, Palisades Park NJ");
+    await find(/Grand Avenue, Palisades Park, NJ 07650/);
+    expect(await screen.findByText(/Pinned on the street/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Pin the pickup on the map" }));
+    await waitFor(() => expect(picker(made)).toBeTruthy());
+    expect(picker(made).view).toEqual({ c: [40.847, -73.995], z: 18 });                 // it opens on the street the search found, zoomed in to the buildings
+    tap(picker(made), 40.84812, -73.99691);
+    expect(screen.getByText("Pin at 40.84812, -73.99691")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Use this spot" }));
+    expect(await screen.findByText(/Pinned by hand on the map/)).toBeTruthy();
+    expect(screen.queryByText(/Pinned on the street/)).toBeNull();
+    expect(screen.queryByLabelText("Pin on the map")).toBeNull();                       // the picker closes
+    fireEvent.click(screen.getByRole("button", { name: "Add to queue" }));
+    await waitFor(() => expect(posted(calls)).toMatchObject({ sceneAddress: "475 Grand Avenue, Palisades Park NJ", lat: 40.84812, lon: -73.99691 }));
+  });
+
+  it("when nothing is found at all the pin can still be dropped, starting from the map's default view", async () => {
+    const made = installFakeLeaflet();
+    const calls = await openForm([]);
+    typePickup("Back lot behind the old mill");
+    fireEvent.click(screen.getAllByRole("button", { name: "Find" })[0]);
+    expect(await screen.findByText(/Not pinned/)).toBeTruthy();
+    expect(screen.getByText(/tap Map and drop the pin yourself/)).toBeTruthy();         // the message now says there is another way
+    fireEvent.click(screen.getByRole("button", { name: "Pin the pickup on the map" }));
+    await waitFor(() => expect(picker(made)).toBeTruthy());
+    expect(picker(made).view).toEqual({ c: [40.85, -73.89], z: 12 });
+    expect(screen.getByRole("button", { name: "Use this spot" }).disabled).toBe(true);   // nothing to use until the map is tapped
+    tap(picker(made), 40.9, -73.8);
+    fireEvent.click(screen.getByRole("button", { name: "Use this spot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to queue" }));
+    await waitFor(() => expect(posted(calls)).toMatchObject({ sceneAddress: "Back lot behind the old mill", lat: 40.9, lon: -73.8 }));
+  });
+
+  it("the pin can be dragged, cancelling leaves the pin untouched, and the destination can be pinned by hand too", async () => {
+    const made = installFakeLeaflet();
+    const calls = await openForm([EXACT]);
+    typePickup("475 Grand Ave");
+    await find(/475 Grand Ave, Palisades Park, NJ 07650/);
+    expect(await screen.findByText("Pinned on the map")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Pin the pickup on the map" }));
+    await waitFor(() => expect(picker(made)).toBeTruthy());
+    tap(picker(made), 40.1, -73.1);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Pinned on the map")).toBeTruthy();                         // still the search's pin
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. Montefiore/), { target: { value: "Rear loading dock" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pin the destination on the map" }));
+    await waitFor(() => expect(made.maps.filter((m) => m.el.getAttribute("aria-label") === "Pin on the map" && !m.removed)).toHaveLength(1));
+    const d = made.maps.filter((m) => m.el.getAttribute("aria-label") === "Pin on the map" && !m.removed)[0];
+    expect(d.view).toEqual({ c: [40.8481, -73.9969], z: 15 });                         // with no pin of its own it opens near the pickup
+    tap(d, 40.85, -73.99);
+    const pin = made.markers.filter((m) => m.o.draggable).at(-1);                          // the destination picker's marker (the pickup picker was cancelled)
+    pin.ll = [40.8502, -73.9902];                                                       // the dispatcher drags the pin
+    act(() => pin.handlers.dragend());
+    expect(screen.getByText("Pin at 40.85020, -73.99020")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Use this spot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to queue" }));
+    await waitFor(() => expect(posted(calls)).toMatchObject({ lat: 40.8481, lon: -73.9969, destLat: 40.8502, destLon: -73.9902, destinationText: "Rear loading dock" }));
+  });
+
+  it("a pin placed by hand survives edits to the address text; a pin from a search still clears when the text changes", async () => {
+    const made = installFakeLeaflet();
+    await openForm([EXACT]);
+    typePickup("475 Grand Ave");
+    await find(/475 Grand Ave, Palisades Park, NJ 07650/);
+    typePickup("475 Grand Ave Apt 2");
+    expect(await screen.findByText(/Not pinned/)).toBeTruthy();                         // a search pin is tied to the text it was found for
+    fireEvent.click(screen.getByRole("button", { name: "Pin the pickup on the map" }));
+    await waitFor(() => expect(picker(made)).toBeTruthy());
+    tap(picker(made), 40.84, -73.99);
+    fireEvent.click(screen.getByRole("button", { name: "Use this spot" }));
+    typePickup("475 Grand Ave Apt 2, rear entrance");
+    expect(await screen.findByText(/Pinned by hand/)).toBeTruthy();                     // a deliberate pin stays
+    typePickup("");
+    typePickup("somewhere else entirely");
+    expect(await screen.findByText(/Not pinned/)).toBeTruthy();                         // but emptying the field clears it
+  });
+});
+

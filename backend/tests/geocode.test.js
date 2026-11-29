@@ -64,6 +64,14 @@ test("the same spot from both services appears once, and nothing is returned whe
   assert.deepEqual(await searchPlaces("1 Main St"), []);
 });
 
+test("two street segments with the same label are listed once: rows that read alike can't be chosen between", async () => {
+  const seg = (town, lat, lon) => ({ display_name: `Grand Avenue, ${town}`, lat, lon, addresstype: "road", address: { road: "Grand Avenue", town, state: "New Jersey", postcode: "07650" } });
+  respond([], [seg("Palisades Park", "40.8472", "-73.9987"), seg("Palisades Park", "40.8501", "-73.9940"), seg("Ridgefield", "40.8352", "-74.0048")]);
+  const found = await searchPlaces("Grand Avenue Palisades Park");
+  assert.equal(found.length, 2, JSON.stringify(found.map((f) => f.label)));
+  assert.equal(new Set(found.map((f) => f.label)).size, 2);
+});
+
 test("nominatimLabel falls back to Nominatim's own text when there's nothing to compose", () => {
   assert.equal(nominatimLabel({ display_name: "Somewhere, Far Away", address: {} }), "Somewhere, Far Away");
 });

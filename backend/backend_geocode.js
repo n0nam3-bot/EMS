@@ -77,8 +77,10 @@ export async function searchPlaces(query, near) {
   const [exact, osm] = await Promise.all([numbered ? census(query) : Promise.resolve([]), nominatim(query, near)]);
   const out = [];
   for (const r of [...exact, ...osm]) {
-    // the same spot reported twice (within about 10 m) is one result; the first, more precise, one wins
-    if (out.some((o) => Math.abs(o.lat - r.lat) < 0.0001 && Math.abs(o.lon - r.lon) < 0.0001)) continue;
+    // the same spot reported twice (within about 10 m) is one result; the first, more precise, one wins.
+    // So is the same label reported twice (two street segments, say): rows that read alike can't be chosen between.
+    const label = String(r.label).trim().toLowerCase();
+    if (out.some((o) => (Math.abs(o.lat - r.lat) < 0.0001 && Math.abs(o.lon - r.lon) < 0.0001) || String(o.label).trim().toLowerCase() === label)) continue;
     out.push({ ...r, approximate: numbered && r.precision !== "address" });
   }
   return out.slice(0, 7);

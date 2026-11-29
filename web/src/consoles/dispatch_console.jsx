@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { openCallDraft, setCallNearHint, formFromIncident } from "./call_form.jsx";
-import { useLeafletLoader, esc as escMap, hasFix as mapHasFix, effectivePosition, fetchRoute, PICKUP_COLOR, DROPOFF_COLOR, QUEUED_COLOR } from "./map_kit.jsx";
+import { useLeafletLoader, DEFAULT_VIEW, esc as escMap, hasFix as mapHasFix, effectivePosition, fetchRoute, PICKUP_COLOR, DROPOFF_COLOR, QUEUED_COLOR } from "./map_kit.jsx";
 import {
   CheckCircle2,
   Navigation,
@@ -732,7 +732,7 @@ function LiveMap({ units, incidents, selUnitId, selIncidentId, onSelectUnit, onS
   useEffect(() => {
     if (leafletStatus !== "ready" || !containerRef.current || mapRef.current) return;
     const L = window.L;
-    const map = L.map(containerRef.current).setView([40.85, -73.89], 12);
+    const map = L.map(containerRef.current).setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lon], DEFAULT_VIEW.zoom);
     const tileLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap contributors", maxZoom: 19 });
     tileLayer.on("tileload", () => { tileStatsRef.current.loads++; setTilesWorking((prev) => (prev === null ? true : prev)); });
     tileLayer.on("tileerror", () => {
@@ -863,10 +863,10 @@ function LiveMap({ units, incidents, selUnitId, selIncidentId, onSelectUnit, onS
       </div>
       {selected && (trip || noPin) && (
         <div className="text-xs mb-2" style={{ color: noPin ? AMBER : TEXT_SECONDARY }}>
-          {noPin ? "This call has no pin on the map yet. Edit it and use Find to place the pickup." : `Pickup to drop-off: ${trip.miles.toFixed(1)} mi, about ${Math.round(trip.minutes)} min by road (no live traffic).`}
+          {noPin ? "This call has no pin on the map yet. Edit it and use Find, or Map, to place the pickup." : `Pickup to drop-off: ${trip.miles.toFixed(1)} mi, about ${Math.round(trip.minutes)} min by road (no live traffic).`}
         </div>
       )}
-      <div className={"relative " + (mapStyle === "dark" ? "map-dark" : "map-standard")}>
+      <div className={"relative isolate " + (mapStyle === "dark" ? "map-dark" : "map-standard")}>
         <div ref={containerRef} style={{ height: "clamp(340px, calc(100vh - 330px), 900px)", borderRadius: "6px", backgroundColor: SUNKEN }} />
         <MapLegend />
       </div>

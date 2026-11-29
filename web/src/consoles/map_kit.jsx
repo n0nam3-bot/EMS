@@ -1,9 +1,24 @@
 import { useState, useEffect } from "react";
 
 // ---- Leaflet, loaded once from a CDN the first time any screen needs a map -------------------------
+// Leaflet gives its layers z-indexes up to 1000. Left alone they climb out of the map and paint over anything that sits
+// above it in the page, such as the new-call sheet (z-index 40). Making each map its own stacking context keeps them inside.
+const ISOLATE_ID = "ems-leaflet-isolate";
+function isolateMaps() {
+  if (typeof document === "undefined" || document.getElementById(ISOLATE_ID)) return;
+  const style = document.createElement("style");
+  style.id = ISOLATE_ID;
+  style.textContent = ".leaflet-container{isolation:isolate}";
+  document.head.appendChild(style);
+}
+
+// Where a map looks when nothing tells it where to look (the dispatch map and the pin picker share it).
+export const DEFAULT_VIEW = { lat: 40.85, lon: -73.89, zoom: 12 };
+
 export function useLeafletLoader() {
   const [status, setStatus] = useState(() => (typeof window !== "undefined" && window.L ? "ready" : "loading"));
   useEffect(() => {
+    isolateMaps();
     if (window.L) { setStatus("ready"); return; }
     const css = document.createElement("link");
     css.rel = "stylesheet";
