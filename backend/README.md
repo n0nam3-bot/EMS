@@ -1,87 +1,145 @@
-# EMS Dispatch & Operations Platform — Backend
+# EMS Backend — Express API and PostgreSQL
 
-What this is, what's been proven, and what hasn't. Everything under "verified" is something a test I watched pass actually exercises; everything under "not verified" or "not built" is named so it isn't discovered the hard way.
+This folder contains the EMS Node/Express API, PostgreSQL/PostGIS access layer, base migrations, idempotent upgrades, bootstrap scripts and integration tests. The current API is used by the React application described in the repository-root [`README.md`](../README.md).
 
-## Run it
+> **Development status:** The backend is not approved for real patient or staff information. Use invented data only. See the root [`HANDOFF.md`](../HANDOFF.md) for security constraints, known authorization gaps and the roadmap.
+
+## 1. Runtime and commands
+
+The backend package is an ES module. Current scripts in `package.json`:
+
+| Command | Purpose |
+|---|---|
+| `npm start` | Start `server.js` with Node. |
+| `npm run dev` | Start the server with nodemon. |
+| `npm run migrate` | Apply the ordered base migrations to a fresh database and create/configure the restricted application role. |
+| `npm test` | Discover and run every `tests/*.test.js` file serially, with a 120-second per-test timeout. |
+
+Install dependencies with `npm ci`. The application needs PostgreSQL with PostGIS. CI currently runs Node.js 26 and PostgreSQL 16 + PostGIS.
+
+For a fresh local database, configure the migration-owner and runtime database connections, run `npm run migrate`, then bootstrap an invented test company and owner. For an existing installation, use the idempotent upgrade path (`node scripts/upgrade.js`) rather than treating the base migration command as a routine release upgrade. The repository's GitHub **Update and set up** workflow performs this sequence for the hosted deployment; see [`DEPLOYMENT.md`](../DEPLOYMENT.md).
+
+## 2. Database roles and tenant isolation
+
+Two database credentials have different purposes:
+
+- `MIGRATION_DATABASE_URL`: direct owner/migration connection for schema changes and bootstrap operations.
+- `DATABASE_URL`: restricted `ems_app_runtime` connection used by the API.
+
+The API must not connect as the owner, a superuser or a role with `BYPASSRLS`. Table owners and privileged roles can bypass RLS. The server checks that company-data isolation is enforced and fails closed when it detects an unsafe role/schema configuration.
+
+`backend_db.js` provides the pool and `withTenant()`. Tenant and acting-user context is set transaction-locally so pooled connections cannot carry one request's tenant context into another request. Company data is protected by PostgreSQL row-level security and the `tenant_isolation` policy. Do not substitute frontend filtering or trust a client-supplied tenant ID for this boundary.
+
+Authentication must establish the user's company before company-owned data is queried. The database remains authoritative for whether the user and tenant are active and for the user's current roles. A role or active-state change is therefore checked on requests, rather than waiting for the browser's session token to expire.
+
+## 3. Sign-in and session flow
+
+Current company sign-in is built into the API; the old development-token instructions in earlier versions of this README are obsolete as a normal user flow.
+
+1. `POST /auth/login` accepts the email/password pair and returns a short-lived challenge.
+2. On first sign-in, the user completes `POST /auth/mfa/setup`, confirms the authenticator code through `POST /auth/mfa/enable`, and receives recovery codes.
+3. Subsequent sign-ins use `POST /auth/mfa/verify` with the challenge and authenticator code (or the supported recovery path).
+4. `GET /auth/me` returns the current signed-in company-user context.
+
+Passwords use scrypt. Authenticator secrets are encrypted before storage; `SESSION_SECRET` currently signs HS256 sessions and is also the root for the MFA-secret encryption. Do not rotate it casually: a future independent, versioned `MFA_ENCRYPTION_KEY` and migration/re-enrolment plan is still required. Platform administrators use a separate platform session and are not granted incident/chart read access by virtue of being platform admins.
+
+The browser currently stores the session under `localStorage["ems:session"]`. This is a known session-hardening concern; review CSP/security headers and a safer cookie/session design without breaking MFA or the current application flow.
+
+## 4. API areas
+
+`server.js` mounts the route modules under `/api`. The current route areas include:
+
+| Module / area | Responsibility |
+|---|---|
+| `backend_routes_auth.js` | Password login, MFA setup/enable/verify, current-user context and password/session operations. |
+| `backend_routes_platform.js` | Separate platform-administrator operations and company/account management. |
+| `backend_routes_example.js` | Incident/call lifecycle, assignments, mutual-aid routes. |
+| `backend_routes_admin.js` | Company administration, personnel and staffing-related operations. |
+| `backend_routes_qa.js` | QA/QI chart review actions. |
+| `backend_routes_inspections.js` | Inspection-related operations. |
+| `backend_routes_facilities.js` | Saved facility operations. |
+| `backend_routes_schedule.js` | Schedule and shift operations. |
+| `backend_routes_fleet.js` | Vehicle/fleet operations. |
+| `backend_routes_reports.js` | Operational and response reporting. |
+| `backend_routes_location.js` | Unit location reporting and geocoding. |
+| `backend_routes_units.js` | Unit listing and status operations. |
+| `backend_routes_compliance.js` | Compliance/certification-related operations. |
+| `backend_routes_pcr.js`, `backend_routes_pcr_detail.js` | ePCR charts and clinical detail operations. |
+| `backend_routes_audit.js` | Audit-log search and verification. |
+
+`GET /health` and `GET /api/health` are public health routes. The current source health marker is build `14`. A healthy response does not prove the database has completed its upgrade or that an end-to-end dispatch workflow is functioning.
+
+The `/auth/*` challenge flow is intentionally accessible before a session exists. Company data routes require a company session; platform routes require the separate platform session. Inspect the exact route and helper guards before changing access. Do not assume that the screen menu is the authorization policy.
+
+## 5. Database schema and upgrade rules
+
+`migrate.js` applies the base SQL files in a fixed order:
+
+1. `ems_dispatch_core_schema.sql`
+2. `epcr_clinical_schema.sql`
+3. `protocol_reference_schema.sql`
+4. `mutual_aid_schema.sql`
+5. `multi_unit_incidents_schema.sql`
+6. `crew_seat_role_schema.sql`
+7. `pcr_finalization_schema.sql`
+8. `audit_schema.sql`
+
+The order is load-bearing. Base migrations are for creating a fresh database; do not reorder, rename or casually edit shipped migrations to make a later release work.
+
+For subsequent schema changes, add idempotent DDL to `UPGRADE_SQL` in `scripts/upgrade.js`. Dispatch timeline DDL is imported from `scripts/upgrade_dispatch.js`. The `Update and set up` workflow runs `node scripts/upgrade.js` against the existing database on database-enabled releases.
+
+Any new table with `tenant_id` must:
+
+- enable row-level security and apply the `tenant_isolation` policy;
+- be included in the explicit grants for `ems_app_runtime`;
+- have `UPDATE`/`DELETE` revoked from the runtime role if the table is append-only;
+- be tested by upgrading a database from the previous release, running the new upgrade at least twice, and exercising the API using the restricted runtime role.
+
+The integration tests may grant permissions broadly during their setup, so passing tests alone do not prove that the production role grants are correct. Verify the actual grants and RLS policy.
+
+## 6. Test suite and CI
+
+Run backend tests only against a dedicated disposable PostgreSQL/PostGIS database:
 
 ```bash
-# migrations/ is already populated — keep those filenames; the order is load-bearing (see Layout)
-npm ci
-docker compose up -d db          # Docker is optional — any Postgres 15+ with PostGIS works
-RUNTIME_DB_PASSWORD=<pick one> npm run migrate
-npm run dev
+TEST_DATABASE_URL="postgres://<test-owner>:<test-password>@localhost:5432/<empty-disposable-db>" npm test
 ```
 
-`GET /health` returns `{"status":"ok"}`. Everything else returns 401 until `JWT_PUBLIC_KEY` is a real key from a real identity provider (see `.env.example`). **The database starts empty.** Nothing works until there is an agency (`tenants`), an active `protocol_sets` row for it, and `users` rows. A token carries the user's UUID as `sub` and the agency's UUID as `tenant_id` — but it only says *who is asking*. The database decides everything else: that user must exist, be active, and belong to an active agency, and their **role comes from `users.role`, not from the token**. There are no routes yet to create, deactivate or re-role users; that is done in the database (`tests/api-client.test.js` shows the shape). Optional: `WS_REVALIDATE_MS` (default 30000) sets how often open live-feed sockets are re-checked.
+The current script is:
 
-**Two database roles, on purpose.** `migrate.js` runs as the owner and then creates a restricted `ems_app_runtime` role. The API must connect as that one. Table owners bypass row-level security, so an API running as the migration role has every isolation policy in this project silently switched off — the first live test of this schema showed exactly that.
+```bash
+node --test --test-concurrency=1 --test-timeout=120000 tests/*.test.js
+```
 
-**Tests:** `TEST_DATABASE_URL=postgres://<owner>:<pw>@localhost:5432/<empty db> npm test`. **That database is wiped** (`DROP SCHEMA public CASCADE`) at the start of each suite — never point it at anything you want to keep.
+The shell expands `tests/*.test.js` into explicit file paths. Tests run serially because multiple integration suites recreate the public schema. **The test setup uses `DROP SCHEMA public CASCADE` and may reset the cluster-level `ems_app_runtime` password.** Never set `TEST_DATABASE_URL` to a production, staging-with-data, or otherwise valuable database.
 
-## Verified
+The repository's `.github/workflows/ci.yml` provides:
 
-`npm test` runs 50 tests, all passing, against real Postgres 16 + PostGIS 3.4. 18 test the database directly; 32 start the real `server.js` and drive it with real RS256 tokens — over HTTP through `api-client.js`, and over a real WebSocket connection.
+- a backend job with PostgreSQL 16 + PostGIS, `npm ci` and `npm test`;
+- a web job with Node.js 26, `npm ci`, `npm test` and `npm run build`;
+- push/PR/manual triggers and a `workflow_run` trigger after a successful **Update and set up** run. ZIP-only uploads and edits to `ci.yml` itself are ignored by push/PR triggers so CI tests the unpacked source rather than the ZIP upload commit.
 
-- **Tenant isolation** on tables, **views**, and through a mutual-aid grant — including that a grant gives *read-only* access, shares exactly the units active on the shared incident, and disappears on revoke.
-- **Append-only evidence:** the app role cannot update or delete `audit_log`, `unit_status_history`, `pcr_amendments`, `controlled_substance_log`, `protocol_search_log`, or delete mutual-aid grants.
-- **Business rules enforced by the database:** a lapsed or missing ALS certification blocks crew assignment (and a current one is accepted); a grant can't exceed 72 hours; a unit can't be on two live incidents; a finalized chart refuses changes through *every* child table, returned as a clear 409.
-- **Dispatch loop through the real handlers:** assign / release / complete move unit status *and* write `unit_status_history` in one transaction; a refused assignment leaves no trace. Incidents carry their active assignments and real lat/lon, units carry their crew, and the server stamps each call with the agency's active protocol version.
-- **ePCR routes:** idempotent chart creation, vitals / procedures / medications / narrative / disposition round-trip, disposition is a true upsert.
-- Role checks, the 72-hour cap at the API, location reporting restricted to the unit's own crew, certification and vehicle queries.
-- **Audit trail.** Every API write to an audited table (15 of them: incidents, assignments, charts and each clinical child table, amendments, the controlled-substance log, grants, certifications, crew, users, protocol sets) leaves an entry naming who did it, what, when, and which *columns* changed — never their values, so PHI isn't copied into the log. Reading a patient chart or opening a single incident is logged in the same transaction as the read: if the entry can't be written, the data isn't served. An agency can see when another agency viewed an incident it shared. Refused attempts (role denials, trying to move a unit you don't crew) are logged. Compliance roles can search the log and verify its hash chain (`GET /audit`, `GET /audit/verify`). Proven: attribution stays correct under 72 concurrent requests from 6 users against a pool of 20 connections; concurrent writes keep one unbroken chain; verification catches an entry whose contents or actor were rewritten after the fact, and doesn't depend on the session's time zone.
+The Vitest 2/jsdom configuration in `web/vite.config.js` passes Node's `--no-webstorage` option to forked workers only when Node major version is 25 or newer. This allows jsdom to install its `window.localStorage`/`sessionStorage` globals; Node 22/24 do not receive the flag. This is test-runner compatibility configuration, not a production authentication change.
 
-- **Authority is the database's, checked on every request.** A deactivated user, a downgraded role, and a suspended agency all take effect on the *next* request, not when the token expires; a validly signed token for someone who isn't a user of that agency — including a real user claiming another agency — is refused; the token's role claim never outranks the database. Refusals are logged with the specific reason, while the caller always sees the same message.
-- **The live feed** applies the same check at the handshake (one shared function, so the two can't drift), pushes a unit status change to sockets in the same agency and to no one else, and cuts off a socket whose user is deactivated while connected.
-- **It refuses to start in the configuration that would merge agencies.** If the database role the API connects as is a superuser, a table owner, or has BYPASSRLS — all exempt from row-level security — or if any table holding agency data lacks row-level security, the server prints why and exits instead of running. Proven by tests that start the real server both ways.
+The owner reported that the corrected CI run passed backend/PostGIS tests, web tests and the production build on 2026-12-04. Exact run totals were not supplied. This is owner-reported CI evidence, not a claim that this documentation update reran the test suite.
 
-**Not verified by any automated test:** the live feed's mutual-aid incident rooms (`grantIncidentRoomAccess` / `revokeIncidentRoomAccess` are written but no route calls them); any React rendering (the four consoles parse cleanly under a real JSX parser and their pure logic was executed in isolation, but none has been rendered by me); the AI narrative calls; the map and routing in a real browser; browser GPS.
+## 7. Audit, realtime and geocoding notes
 
-## Layout
+- Audited writes include actor/action/record/time and changed-column metadata; patient values should not be copied into audit details. Incident/chart reads and refused actions are also audited in the current implementation. The hash chain has known limitations, including no external anchor for the newest entry and no complete coverage of every read/ping.
+- Unit status and dispatch polling are the current deployed update model. Socket.IO code exists for non-Vercel hosting, but long-lived WebSocket connections are not active on Vercel. Do not claim the live site has realtime push.
+- `GEOCODE_ENABLED=true` enables server address search. The current geocoder uses the US Census service and OpenStreetMap Nominatim. Manual pinning is available when address search cannot find an exact address. A manually selected point is not an independently verified postal address.
+- The map uses Leaflet from a CDN; route/ETA uses the public OSRM demo service. Optional traffic display uses `VITE_TOMTOM_KEY`. These public/free services do not provide a production SLA.
 
-`migrate.js` applies, in this order: `ems_dispatch_core_schema.sql` → `epcr_clinical_schema.sql` → `protocol_reference_schema.sql` → `mutual_aid_schema.sql` → `multi_unit_incidents_schema.sql` → `crew_seat_role_schema.sql` → `pcr_finalization_schema.sql` → `audit_schema.sql`. The order is load-bearing: the fifth rewrites policies the fourth creates, and the last attaches triggers to tables the others define.
+## 8. Known backend gaps and safety boundary
 
-API: `server.js` mounts `backend_routes_example.js` (incidents, assignments, mutual aid), `backend_routes_units.js`, `backend_routes_location.js`, `backend_routes_compliance.js`, `backend_routes_pcr.js`, `backend_routes_pcr_detail.js`, `backend_routes_audit.js`. `backend_db.js` is what makes tenant isolation work (every query runs in a transaction that sets the tenant and the acting user); `backend_context.js` carries who is acting; `backend_auth.js` (`resolveSession` is the single place a token becomes a user); `backend_audit.js`; `backend_websocket.js`. `api-client.js` is the tested reference for the calls the consoles make. Tests are in `tests/`; `scripts/` holds `bootstrap_example.sql` (first-run agency and users) and `dev_token.js` (development tokens only — never in production).
+The following remain important and must not be hidden by broad “tested” or “production-ready” claims:
 
-## The four consoles
+- The owner deferred dispatch permission changes during development. Known source-level gaps remain around who can perform incident lifecycle actions and who can receive patient/contact fields. No final dispatch permission matrix has been approved. Do not change the matrix as part of unrelated work; resolve it before a real-data pilot.
+- Patient-identifying fields lack the required application-layer encryption/key-management solution. The Patient tab deliberately does not sync those values.
+- ePCR still has schema/workflow gaps, including signature capture/secure object storage, parts of the clinical history, controlled-substance chain of custody, protocol-document handling and other unfinished fields.
+- Audit retention, external hash anchoring and complete event coverage are not finished.
+- A versioned, independent `MFA_ENCRYPTION_KEY` is not implemented.
+- Browser sessions are stored in localStorage; stronger CSP/security headers and request rate limiting need review.
+- The product has not had an independent penetration test or formal security/compliance/operational readiness assessment, and BAA-capable hosting has not been confirmed.
 
-Each runs on local demo data until you give it an API URL and a token (a pasted JWT — a dev convenience, not a login).
-
-- **Dispatch** — live mode loads units (with crew) and incidents (with assignments), changes status, assigns, releases, completes, and creates calls. Not real-time: it reloads after each action and nothing subscribes to the WebSocket. New live calls have no map position (there is no geocoder, and it no longer invents one). Distance is straight-line, with a live-route attempt that falls back and says so.
-- **Field unit** — real device GPS, reported to the API at most every 10 seconds.
-- **Compliance** — Certs & Fleet is real. PCR Review and Investigations are demo data and say so; Investigations has no backing table. **No console shows the audit trail yet** — the API does (`GET /audit`), and an Audit Trail tab is the obvious next consumer.
-- **ePCR charting** — vitals, procedures, medications, narrative and disposition type/impression/mechanism/transfer-of-care sync. A failed sync stays visible until dismissed and can't be cleared by a later success. Everything else is local-only and flagged where you enter it (see gaps).
-
-## What testing found
-
-Each of these looked fine in review and was caught only by running something:
-
-1. Migration order: a column drop blocked by a policy that still referenced it.
-2. Row-level security completely inert under the owner role (above) — fixed by the restricted role `migrate.js` now creates.
-3. `migrate.js` ran itself on import and killed any process that imported it.
-4. Both views leaked across tenants (views run as their owner, who bypasses RLS) — `security_invoker`. No shipped route was exposed, but the views were open to the next one.
-5. Mutual-aid policies applied to *every command*, so a read-sharing grant let the assisting agency delete the owner's status history. Sharing is now separate `FOR SELECT` policies.
-6. The rewritten mutual-aid *units* policy never worked: row-level security applies inside policy subqueries, and the table it read was private to the assisting tenant.
-7. `migrate.js` granted the app role `UPDATE`/`DELETE` on `audit_log`, contradicting the schema's own comment.
-8. A finalized chart's vitals, procedures, medications and disposition were all still writable. A code comment I wrote called that deliberate; it wasn't.
-9. Assign/release/complete never wrote status history — the source of truth for response times — and Assign didn't even change the unit's status.
-10. A unit could be double-booked, though earlier docs said it couldn't.
-11. The live dispatch console couldn't create a call (missing protocol set), lost every assignment after the first Assign, sent invented coordinates, and showed `NaN` for units without GPS; its live-routing code had also been dropped in a rewrite.
-12. **Nothing wrote to the audit log at all**, and when it was wired up its hash chain had three defects. Concurrent writes forked it — the schema's own "known limitation" was a real bug, reproduced by a failing test before it was fixed. The other two I found by re-reading the old function rather than watching a test fail: the hash covered neither the actor nor the contents, so rewriting either went undetected, and the timestamp was hashed in the session's time zone. Tests now cover rewritten contents, a rewritten actor (confirmed able to fail by deliberately breaking the digest), and a different session time zone.
-13. Token claims that weren't UUIDs became opaque 500s deep inside queries, and could have produced writes that couldn't be attributed — now a clean 401 at the door.
-14. **Authentication trusted the token completely.** Only the signature was checked, so a terminated employee, a downgraded role or a suspended agency kept working until the token expired — and `users.is_active` existed but nothing read it. The live feed carried its own separate copy of the check, so a deactivated user could still open a socket and receive live updates, and an already-open socket was never re-checked. The database is now the authority on every request, both paths share one function, and open sockets are swept. (The suite had also been minting tokens for users who didn't exist; every test client is now backed by a real user.)
-15. **Nothing stopped the API from starting in the one configuration that merges agencies.** Connecting as a superuser, a table owner or a BYPASSRLS role switches row-level security off for that connection — and the server started without a word, so every agency could have read every other's data with nothing on screen to say so. It now checks at startup and refuses, with the reason. Two tests watched it start when it shouldn't before the check existed.
-
-## Not built, and why it matters
-
-- **The audit trail has limits.** Deleting the *newest* entry is invisible to the chain alone (closing that needs the latest hash anchored somewhere the database owner can't reach). Not logged by design: browsing your own incident list (opening one is logged), GPS pings and unit status changes (status history covers those), reads of units/certifications/vehicles, and attempts to read records that row-level security hides. The NEMSIS export happens in the browser, so it can't be audited here. Sign-in and failed sign-in belong to the identity provider. Retention (HIPAA expects six years) and partitioning for log growth aren't addressed, and the per-agency lock that keeps the chain unbroken serializes that agency's audited writes — fine at this scale, a ceiling at much higher volume.
-- **Every request costs a user lookup, on purpose.** Caching it would give back exactly the delay this exists to remove. Refused sessions are written to the audit log, so anyone holding a validly signed token for a deactivated account can add entries to that agency's log — bounded by what the identity provider will issue, but worth rate-limiting.
-- **No user management.** Creating, deactivating and re-roling users happens in the database; no route does it, and no console. Open live sockets notice a deactivation within `WS_REVALIDATE_MS`.
-- **No identity provider.** Real login (OIDC/SSO) is an organizational decision, not code. Real providers often use opaque subject strings, so mapping `users.external_idp_subject` to `users.user_id` belongs in `backend_auth.js` when one is connected.
-- **No PHI encryption.** Patient name, DOB and SSN columns expect application-layer encryption that doesn't exist, so the Patient tab deliberately doesn't sync. Needs a key-management decision first.
-- **Schema gaps the consoles exposed:** no columns for chief complaint, HPI, mental status, survey findings, allergies or history; signatures need object storage; destination facility is free text but the schema wants a facility ID; transport times have no home; no route for the controlled-substance chain-of-custody log (the console warns when it can't link one); incidents have no BLS/ALS-needed column (the console infers it from priority and the New Call choice isn't saved); no investigations table.
-- **Real-time is only partly wired:** unit status changes made through the status route are pushed, but assign/release/complete don't broadcast, the mutual-aid incident rooms aren't connected to the grant routes, and no console subscribes. Scaling past one process needs the Redis adapter.
-- **Unbuilt routes:** crew, facilities, protocol documents, signatures, controlled substances.
-- **Smaller:** `DATE` columns reach JSON as timestamps, which can be off by a day in some time zones; assigning doesn't check a unit is in service; the status route accepts any status mid-call.
-- **Hosting and process:** a managed Postgres with PostGIS under a BAA, TLS, secrets management, an independent penetration test and SOC 2 readiness pass before any real patient data, NEMSIS medication coding (RxNorm), and a PDF text-extraction step for the protocol library.
-
-Two lessons from building this worth carrying forward. A fix that exists only in a running environment isn't safe until it's committed somewhere durable. And a test that leaks a database connection when it fails doesn't fail — it hangs, which hides the very result it exists to report.
+Use invented/demo data only. Do not add real patient/staff details to tests, fixtures, screenshots, issue reports, CI logs, repository files or chat. The long-term goal of supporting real information does not mean the current system is authorized to store it.
