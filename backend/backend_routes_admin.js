@@ -72,7 +72,7 @@ router.get("/geocode", handle(async (req, res) => {
   const now = Date.now();
   if (now - (lastSearch.get(req.user.userId) ?? 0) < 1000) fail(429, "One search per second, please");
   lastSearch.set(req.user.userId, now);
-  const near = { lat: parseFloat(req.query.lat), lon: parseFloat(req.query.lon) };
+  const near = { lat: parseFloat(req.query.lat), lon: parseFloat(req.query.lon), span: parseFloat(req.query.span) };
   res.json(await searchPlaces(q, near));
 }));
 

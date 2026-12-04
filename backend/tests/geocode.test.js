@@ -64,6 +64,22 @@ test("the same spot from both services appears once, and nothing is returned whe
   assert.deepEqual(await searchPlaces("1 Main St"), []);
 });
 
+test("a small span makes the location preference local: a cross street is looked for within a few kilometres, not a hundred", async () => {
+  const width = (url) => { const [w, , e] = new URL(url).searchParams.get("viewbox").split(",").map(Number); return Number((e - w).toFixed(4)); };
+  respond([], []);
+  await searchPlaces("Broad Avenue", { lat: 40.85, lon: -73.99 });
+  assert.equal(width(calls[0]), 1, "by default the preference is about 100 km across");
+  respond([], []);
+  await searchPlaces("Broad Avenue", { lat: 40.85, lon: -73.99, span: 0.03 });
+  assert.equal(width(calls[0]), 0.06, "with a span it is about 6 km across");
+  respond([], []);
+  await searchPlaces("Broad Avenue", { lat: 40.85, lon: -73.99, span: 9 });
+  assert.equal(width(calls[0]), 1, "a silly span can't widen it beyond the default");
+  respond([], []);
+  await searchPlaces("Broad Avenue", { lat: 40.85, lon: -73.99, span: 0.0001 });
+  assert.equal(width(calls[0]), 0.01, "or squeeze it to nothing");
+});
+
 test("two street segments with the same label are listed once: rows that read alike can't be chosen between", async () => {
   const seg = (town, lat, lon) => ({ display_name: `Grand Avenue, ${town}`, lat, lon, addresstype: "road", address: { road: "Grand Avenue", town, state: "New Jersey", postcode: "07650" } });
   respond([], [seg("Palisades Park", "40.8472", "-73.9987"), seg("Palisades Park", "40.8501", "-73.9940"), seg("Ridgefield", "40.8352", "-74.0048")]);

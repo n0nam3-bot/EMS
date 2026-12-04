@@ -987,7 +987,7 @@ describe("call form: pin it by hand", () => {
   const installFakeLeaflet = () => {
     const made = { maps: [], markers: [] };
     window.L = {
-      map: (el) => { const m = { el, handlers: {}, view: null, removed: false, setView(c, z) { m.view = { c, z }; return m; }, on(ev, fn) { m.handlers[ev] = fn; return m; }, remove() { m.removed = true; }, invalidateSize() {}, fitBounds() {} }; made.maps.push(m); return m; },
+      map: (el) => { const m = { el, handlers: {}, view: null, center: null, invalidations: 0, removed: false, setView(c, z) { m.view = { c, z }; m.center = c; return m; }, getCenter() { return m.center ? { lat: m.center[0], lng: m.center[1] } : { lat: 0, lng: 0 }; }, on(ev, fn) { m.handlers[ev] = fn; return m; }, remove() { m.removed = true; }, invalidateSize() { m.invalidations += 1; }, fitBounds() {} }; made.maps.push(m); return m; },
       tileLayer: () => ({ addTo() { return this; } }),
       divIcon: (o) => o,
       marker: (ll, o) => { const mk = { ll, o, handlers: {}, addTo() { return mk; }, setLatLng(x) { mk.ll = x; }, getLatLng() { return { lat: mk.ll[0], lng: mk.ll[1] }; }, on(ev, fn) { mk.handlers[ev] = fn; return mk; }, remove() {} }; made.markers.push(mk); return mk; },
@@ -1100,5 +1100,86 @@ describe("call form: pin it by hand", () => {
     typePickup("somewhere else entirely");
     expect(await screen.findByText(/Not pinned/)).toBeTruthy();                         // but emptying the field clears it
   });
-});
 
+  // ---- finding the block: search a cross street or a nearby address from inside the picker ----
+  const NEIGHBOUR = { label: "471 Grand Ave, Palisades Park, NJ 07650", lat: 40.8476, lon: -73.9979, precision: "address", approximate: false };
+  const openPicker = async (geocode, typed = "475 Grand Avenue, Palisades Park NJ") => {
+    const made = installFakeLeaflet();
+    const calls = await openForm(geocode);
+    typePickup(typed);
+    fireEvent.click(screen.getByRole("button", { name: "Pin the pickup on the map" }));
+    await waitFor(() => expect(picker(made)).toBeTruthy());
+    return { made, calls };
+  };
+  const searchBox = () => screen.getByLabelText("Search a cross street or nearby address");
+
+  it("searching a nearby address from the picker brings the map and the pin there, near where the map is looking; the pin can then be dragged to the exact spot", async () => {
+    const { made, calls } = await openPicker([NEIGHBOUR]);
+    expect(screen.getByText(/Looking for:/).textContent).toContain("475 Grand Avenue, Palisades Park NJ");   // it keeps saying what is being looked for
+    fireEvent.change(searchBox(), { target: { value: "471 Grand Avenue Palisades Park" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(await screen.findByText("471 Grand Ave, Palisades Park, NJ 07650"));
+    const asked = calls.find((c) => c.key === "GET /geocode" && c.url.includes("471"));
+    expect(asked.url).toMatch(/lat=40\.85&lon=-73\.89&span=0\.03/);                      // near where the map was looking (the default view here), a few km wide
+    expect(picker(made).view).toEqual({ c: [40.8476, -73.9979], z: 18 });
+    expect(screen.getByText("Pin at 40.84760, -73.99790")).toBeTruthy();
+    expect(screen.queryByText("471 Grand Ave, Palisades Park, NJ 07650")).toBeNull();     // the results fold away so the map has the room
+    const pin = made.markers.filter((m) => m.o.draggable).at(-1);
+    pin.ll = [40.8478, -73.9981];                                                          // then the dispatcher drags it to the exact building
+    act(() => pin.handlers.dragend());
+    fireEvent.click(screen.getByRole("button", { name: "Use this spot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to queue" }));
+    await waitFor(() => expect(posted(calls)).toMatchObject({ sceneAddress: "475 Grand Avenue, Palisades Park NJ", lat: 40.8478, lon: -73.9981 }));
+  });
+
+  it("the second search looks near where the map has moved to, so a cross street is found on the right block", async () => {
+    const { made, calls } = await openPicker([NEIGHBOUR]);
+    fireEvent.change(searchBox(), { target: { value: "471 Grand Avenue" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(await screen.findByText("471 Grand Ave, Palisades Park, NJ 07650"));   // the map is now at 471 Grand Ave
+    await waitFor(() => expect(screen.getByRole("button", { name: "Search" }).disabled).toBe(false));
+    fireEvent.change(searchBox(), { target: { value: "Broad Avenue" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await screen.findByText("471 Grand Ave, Palisades Park, NJ 07650");
+    const second = calls.filter((c) => c.key === "GET /geocode").at(-1);
+    expect(second.url).toMatch(/q=Broad%20Avenue&lat=40\.8476&lon=-73\.9979&span=0\.03/);
+    expect(picker(made).view.z).toBe(18);
+  });
+
+  it("pressing Enter in the picker's search box searches; the call is not sent", async () => {
+    const { calls } = await openPicker([NEIGHBOUR]);
+    fireEvent.change(searchBox(), { target: { value: "Broad Avenue" } });
+    fireEvent.keyDown(searchBox(), { key: "Enter" });
+    expect(await screen.findByText("471 Grand Ave, Palisades Park, NJ 07650")).toBeTruthy();
+    expect(posted(calls)).toBeUndefined();
+    expect(screen.getByRole("button", { name: "Add to queue" })).toBeTruthy();
+  });
+
+  it("says what to try when a search is too short or finds nothing, and shows the search's own message when it fails", async () => {
+    await openPicker([]);
+    fireEvent.change(searchBox(), { target: { value: "Br" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("Type at least 3 characters.")).toBeTruthy();
+    fireEvent.change(searchBox(), { target: { value: "Zzz Nowhere Street" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText(/Nothing found\. Try the cross street/)).toBeTruthy();
+    cleanup(); delete window.L;
+    await openPicker({ __status: 429, error: "One search per second, please." });
+    fireEvent.change(searchBox(), { target: { value: "Broad Avenue" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("One search per second, please.")).toBeTruthy();
+  });
+
+  it("the map can be made bigger when the block is hard to make out, and is re-measured each time", async () => {
+    const { made } = await openPicker([]);
+    const m = picker(made);
+    const before = m.invalidations;
+    fireEvent.click(screen.getByRole("button", { name: "Bigger map" }));
+    expect(screen.getByRole("button", { name: "Smaller map" })).toBeTruthy();
+    await waitFor(() => expect(m.invalidations).toBeGreaterThan(before));
+    const mid = m.invalidations;
+    fireEvent.click(screen.getByRole("button", { name: "Smaller map" }));
+    expect(screen.getByRole("button", { name: "Bigger map" })).toBeTruthy();
+    await waitFor(() => expect(m.invalidations).toBeGreaterThan(mid));
+  });
+});

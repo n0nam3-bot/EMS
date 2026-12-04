@@ -61,7 +61,9 @@ async function census(query) {
 async function nominatim(query, near) {
   const params = new URLSearchParams({ format: "jsonv2", limit: "6", countrycodes: "us", addressdetails: "1", q: query });
   if (near && Number.isFinite(near.lat) && Number.isFinite(near.lon)) {
-    const d = 0.5;                                          // a preference for results near the agency, not a hard limit
+    // A preference for results near the agency (about 100 km across), not a hard limit. A caller that knows better, such as the
+    // pin picker looking for a cross street, can ask for a few kilometres with `span` (degrees either side of the point).
+    const d = Number.isFinite(near.span) && near.span > 0 ? Math.min(Math.max(near.span, 0.005), 0.5) : 0.5;
     params.set("viewbox", `${near.lon - d},${near.lat + d},${near.lon + d},${near.lat - d}`);
   }
   try {

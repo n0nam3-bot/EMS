@@ -94,8 +94,9 @@ export function CallDraftTray({ session }) {
       patch(d.key, { busy: false, error: e.message || "Could not save" });
     }
   }
-  async function search(q) {
-    const near = nearHint ? `&lat=${nearHint.lat}&lon=${nearHint.lon}` : "";
+  async function search(q, bias) {
+    // `bias` is where the pin picker's map is looking: a cross street is then looked for within a few kilometres of it.
+    const near = bias ? `&lat=${bias.lat}&lon=${bias.lon}&span=0.03` : nearHint ? `&lat=${nearHint.lat}&lon=${nearHint.lon}` : "";
     // The agency's own saved places come first (instant, exact), then the map.
     const [places, map] = await Promise.all([
       apiRequest(session, "GET", `/facilities?q=${encodeURIComponent(q)}&limit=5`).catch(() => []),
@@ -179,15 +180,45 @@ function TripPreview({ pickup, dest }) {
   );
 }
 
-// Pin it by hand: for the addresses the map can't find, or finds only as a street. Tap where it is, drag the pin to
-// adjust, zoom in for the exact building, then use that spot. (A pin placed by hand survives edits to the address text.)
-function PinPicker({ start, near, color, letter, what, onUse, onCancel }) {
+// One search result, as the form and the pin picker both list them.
+function ResultRow({ item, onPick }) {
+  return (
+    <button type="button" onClick={() => onPick(item)} className="text-left text-xs px-2 py-2 border-b flex gap-2" style={{ borderColor: "#1B2330", color: TEXT_PRIMARY, backgroundColor: PANEL }}>
+      <span className="shrink-0 px-1 rounded self-start" style={{ color: item.kind === "saved" ? GREEN : item.precision === "address" ? GREEN : AMBER, border: `1px solid ${HAIRLINE}` }}>{item.kind === "saved" ? "Saved place" : item.precision === "address" ? "Exact address" : item.approximate ? "Street only" : item.precision === "street" ? "Street" : "Place"}</span><span>{item.label}{item.approximate ? " (no house number found: pins the street)" : ""}</span>
+    </button>
+  );
+}
+
+// Pin it by hand: for the addresses the map can't find, or finds only as a street. Search a cross street or a nearby address to
+// bring the map to the right block, tap where it is, drag the pin to adjust, then use that spot. (A pin placed by hand survives
+// edits to the address text.)
+function PinPicker({ start, near, color, letter, what, typed, onSearch, onUse, onCancel }) {
   const status = useLeafletLoader();
-  const ref = useRef(null);
   const wrapRef = useRef(null);
+  const ref = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
+  const iconRef = useRef(null);
   const [spot, setSpot] = useState(start ? { lat: start.lat, lon: start.lon } : null);
+  const [big, setBig] = useState(false);
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [items, setItems] = useState(null);
+  const [note, setNote] = useState("");
+
+  // Drop the pin on a spot, or move it there: for a tap on the map, for a search result, and for the pin the picker starts with.
+  const put = (lat, lon) => {
+    const L = window.L, map = mapRef.current;
+    if (!L || !map) return;
+    const at = { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) };
+    if (markerRef.current) markerRef.current.setLatLng([at.lat, at.lon]);
+    else {
+      const m = L.marker([at.lat, at.lon], { icon: iconRef.current, draggable: true }).addTo(map);
+      m.on("dragend", () => { const q2 = m.getLatLng(); setSpot({ lat: Number(q2.lat.toFixed(6)), lon: Number(q2.lng.toFixed(6)) }); });
+      markerRef.current = m;
+    }
+    setSpot(at);
+  };
   useEffect(() => {
     if (status !== "ready" || !ref.current || mapRef.current) return;
     const L = window.L;
@@ -196,34 +227,59 @@ function PinPicker({ start, near, color, letter, what, onUse, onCancel }) {
     const map = L.map(ref.current, { scrollWheelZoom: false, attributionControl: false }).setView([centre.lat, centre.lon], zoom);
     mapRef.current = map;
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
-    const icon = L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15], html: `<div style="width:30px;height:30px;border-radius:50%;background:#0A0E13;border:3px solid ${color};color:#fff;font:700 13px Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)">${letter}</div>` });
-    const put = (lat, lon) => {
-      const at = { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) };
-      if (markerRef.current) markerRef.current.setLatLng([at.lat, at.lon]);
-      else {
-        const m = L.marker([at.lat, at.lon], { icon, draggable: true }).addTo(map);
-        m.on("dragend", () => { const q = m.getLatLng(); setSpot({ lat: Number(q.lat.toFixed(6)), lon: Number(q.lng.toFixed(6)) }); });
-        markerRef.current = m;
-      }
-      setSpot(at);
-    };
+    iconRef.current = L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15], html: `<div style="width:30px;height:30px;border-radius:50%;background:#0A0E13;border:3px solid ${color};color:#fff;font:700 13px Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)">${letter}</div>` });
     if (start) put(start.lat, start.lon);
     map.on("click", (e) => put(e.latlng.lat, e.latlng.lng));
-    setTimeout(() => map.invalidateSize(), 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
   useEffect(() => () => { if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; markerRef.current = null; } }, []);
-  // On a phone the sheet scrolls: when the picker opens, bring all of it (map and buttons) into view.
-  useEffect(() => { const t = setTimeout(() => wrapRef.current?.scrollIntoView?.({ block: "nearest" }), 80); return () => clearTimeout(t); }, []);
+  // On a phone the sheet scrolls: when the picker opens, or its map changes size, re-measure the map and bring all of it into view.
+  useEffect(() => {
+    const t = setTimeout(() => { mapRef.current?.invalidateSize?.(); wrapRef.current?.scrollIntoView?.({ block: "nearest" }); }, 60);
+    return () => clearTimeout(t);
+  }, [big, status]);
+
+  // Look for a cross street, a neighbour's house number or a landmark, near where the map is looking now.
+  async function search() {
+    const text = q.trim();
+    if (text.length < 3) { setNote("Type at least 3 characters."); setItems(null); return; }
+    setBusy(true); setNote(""); setItems(null);
+    try {
+      const c = mapRef.current ? mapRef.current.getCenter() : null;
+      const rows = await onSearch(text, c ? { lat: Number(c.lat.toFixed(5)), lon: Number(c.lng.toFixed(5)) } : null);
+      if (rows.length === 0) setNote("Nothing found. Try the cross street, a neighbour's house number or a landmark.");
+      else setItems(rows.slice(0, 6));
+    } catch (e) { setNote(e.message || "The search failed."); }
+    setBusy(false);
+  }
+  // Bring the map to a result and put the pin there; the dispatcher then taps or drags it to the exact spot.
+  function go(item) {
+    if (mapRef.current) mapRef.current.setView([item.lat, item.lon], item.precision === "street" ? 17 : 18);
+    put(item.lat, item.lon);
+    setItems(null); setNote("");
+  }
+
   const btn = { backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}` };
   return (
     <div ref={wrapRef} className="flex flex-col gap-2 rounded border p-2 mt-1" style={{ borderColor: HAIRLINE, backgroundColor: "#0F161F" }}>
+      {typed && typed.trim() && <div className="text-xs" style={{ color: TEXT_SECONDARY }}>Looking for: <span style={{ color: TEXT_PRIMARY }}>{typed.trim()}</span></div>}
+      <div className="flex gap-2">
+        <input type="text" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search a cross street or nearby address" placeholder="Cross street, nearby address or landmark" className="flex-1 min-w-0 text-sm rounded px-2 py-2" style={input}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }} />
+        <button type="button" onClick={search} disabled={busy} className="text-sm px-3 rounded shrink-0" style={{ ...btn, color: BLUE }}>{busy ? "…" : "Search"}</button>
+      </div>
+      {note && <div className="text-xs" style={{ color: AMBER }}>{note}</div>}
+      {items && <div className="flex flex-col rounded border" style={{ borderColor: HAIRLINE }}>{items.map((item, idx) => <ResultRow key={idx} item={item} onPick={go} />)}</div>}
       <div className="text-xs" style={{ color: TEXT_SECONDARY }}>Tap the map where {what}. Drag the pin to adjust, and zoom in for the exact building.</div>
       {status === "ready"
-        ? <div ref={ref} aria-label="Pin on the map" style={{ height: "min(260px, 42vh)", borderRadius: "6px", border: `1px solid ${HAIRLINE}` }} />
+        ? <div ref={ref} aria-label="Pin on the map" style={{ height: big ? "min(520px, 70vh)" : "min(260px, 42vh)", borderRadius: "6px", border: `1px solid ${HAIRLINE}` }} />
         : <div className="text-xs" style={{ color: status === "failed" ? AMBER : TEXT_FAINT }}>{status === "failed" ? "The map could not load, so a pin can't be placed by hand right now." : "Loading the map…"}</div>}
-      <div className="text-xs mono" style={{ color: TEXT_FAINT }}>{spot ? `Pin at ${spot.lat.toFixed(5)}, ${spot.lon.toFixed(5)}` : "Nothing placed yet: tap the map."}</div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs mono" style={{ color: TEXT_FAINT }}>{spot ? `Pin at ${spot.lat.toFixed(5)}, ${spot.lon.toFixed(5)}` : "Nothing placed yet: tap the map."}</span>
+        <button type="button" onClick={() => setBig(!big)} className="text-xs px-2 py-1 rounded whitespace-nowrap" style={{ ...btn, color: BLUE }}>{big ? "Smaller map" : "Bigger map"}</button>
+      </div>
+      {/* Stuck to the bottom of the picker, so with a big map the buttons never scroll out of reach. */}
+      <div className="flex items-center gap-2 sticky bottom-0 py-1" style={{ backgroundColor: "#0F161F" }}>
         <button type="button" disabled={!spot} onClick={() => onUse(spot)} className="flex-1 text-sm rounded px-3 py-2 whitespace-nowrap" style={{ ...btn, color: GREEN, opacity: spot ? 1 : 0.5 }}>Use this spot</button>
         <button type="button" onClick={onCancel} className="text-sm rounded px-3 py-2 whitespace-nowrap" style={{ ...btn, color: TEXT_SECONDARY }}>Cancel</button>
       </div>
@@ -277,15 +333,14 @@ function CallForm({ form, setForm, onSubmit, submitLabel, onSearch, error, busy 
       {results && results.field === field && (
         <div className="flex flex-col rounded border mt-1" style={{ borderColor: HAIRLINE }}>
           {results.items.map((item, idx) => (
-            <button type="button" key={idx} onClick={() => choose(field, item)} className="text-left text-xs px-2 py-2 border-b flex gap-2" style={{ borderColor: "#1B2330", color: TEXT_PRIMARY, backgroundColor: PANEL }}>
-              <span className="shrink-0 px-1 rounded self-start" style={{ color: item.kind === "saved" ? GREEN : item.precision === "address" ? GREEN : AMBER, border: `1px solid ${HAIRLINE}` }}>{item.kind === "saved" ? "Saved place" : item.precision === "address" ? "Exact address" : item.approximate ? "Street only" : item.precision === "street" ? "Street" : "Place"}</span><span>{item.label}{item.approximate ? " (no house number found: pins the street)" : ""}</span>
-            </button>
+            <ResultRow key={idx} item={item} onPick={(it) => choose(field, it)} />
           ))}
         </div>
       )}
       {picking === field && (
         <PinPicker key={field} start={pinned ? { lat: field === "pickup" ? form.lat : form.destLat, lon: field === "pickup" ? form.lon : form.destLon } : null} near={other || nearHint}
           color={field === "pickup" ? PICKUP_COLOR : DROPOFF_COLOR} letter={field === "pickup" ? "P" : "D"} what={field === "pickup" ? "the patient is" : "the patient is going"}
+          typed={field === "pickup" ? form.address : form.destination} onSearch={onSearch}
           onUse={(spot) => pinByHand(field, spot)} onCancel={() => setPicking(null)} />
       )}
     </Field>
