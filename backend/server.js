@@ -12,16 +12,14 @@
 //    than needing try/catch added to every handler already written.
 //
 // 2. `app.set("io", io)` — this is what makes `req.app.get("io")` in
-//    backend_routes_location.js resolve to something real. Without
-//    this exact line, that file's broadcast call fails at runtime.
+//    backend_routes_location.js resolve to something real. Without this
+//    exact line, that file's broadcast call fails at runtime.
 // -----------------------------------------------------------------------
-
 import "dotenv/config";
 import "express-async-errors";
 import express from "express";
 import cors from "cors";
 import http from "http";
-
 import authRoutes from "./backend_routes_auth.js";
 import adminRoutes from "./backend_routes_admin.js";
 import platformRoutes from "./backend_routes_platform.js";
@@ -41,7 +39,6 @@ import auditRoutes from "./backend_routes_audit.js";
 import { attachWebSocket } from "./backend_websocket.js";
 import { assertIsolationEnforced } from "./backend_db.js";
 import { publicKeyStatus, sessionSecretStatus } from "./backend_auth.js";
-
 // On Vercel this file runs as a serverless function: no port to listen on and
 // no long-lived WebSocket. Everywhere else (local, Docker, tests) it behaves
 // exactly as before.
@@ -56,11 +53,9 @@ if (!ON_VERCEL) {
     process.exit(1);
   }
 }
-
 const app = express();
 app.use(cors({ origin: process.env.ALLOWED_ORIGIN }));
 app.use(express.json());
-
 if (ON_VERCEL) {
   // Depending on how the platform routes /api/* to this function, the
   // "/api" prefix may or may not still be on the path. Normalize so the
@@ -85,7 +80,6 @@ if (ON_VERCEL) {
     }
   });
 }
-
 let httpServer = null;
 if (!ON_VERCEL) {
   httpServer = http.createServer(app);
@@ -94,8 +88,7 @@ if (!ON_VERCEL) {
 }
 
 // Before the routers: they require a login, health must not.
-app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 13, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
-
+app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 14, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
 // Sign-in first: every router below demands a session, login is the one thing that can't.
 app.use("/api", authRoutes);
 app.use("/api", platformRoutes);
@@ -120,7 +113,6 @@ app.use("/api", auditRoutes);
 // following the exact same withTenant pattern as these six. That's
 // real work still to do, not a placeholder — see README.md.
 
-
 // Safety net for anything a route handler didn't already turn into a
 // specific 4xx response — not a replacement for the business-logic
 // error handling already in each route file, which stays as-is.
@@ -138,7 +130,6 @@ app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ error: "Internal server error" });
 });
-
 if (httpServer) {
   const PORT = process.env.PORT || 3000;
   httpServer.listen(PORT, () => {

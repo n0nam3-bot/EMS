@@ -9,7 +9,7 @@
 | Live site | <https://ems-delta-indol.vercel.app/> |
 | Current working baseline | **`df8ff93`** — owner identified this as the current `main` HEAD on 2026-12-04; use it as the baseline for this handoff refresh. |
 | Commit details | `df8ff93` (“Apply update”), parent `d25a34c`; 8 files changed, 210 additions and 50 deletions. |
-| Backend build number in that commit | **13**, read from `backend/server.js` (`/health` and `/api/health`). This is a code value, not proof that Vercel is serving it. |
+| Backend build number at `df8ff93` | **13**, read from `backend/server.js` (`/health` and `/api/health`). The UI delivery prepared in this chat increments the source marker to **14**; the live Vercel value remains unverified until deployment. |
 | Last full automated verification recorded before `df8ff93` | 2026-11-29: backend 90/90, web 72/72, web build passed. `df8ff93` also changes test files, so those totals must not be presented as a fresh run against `df8ff93`. |
 | Live deployment status | **Unverified for `df8ff93`** until the owner checks the workflow and `/api/health`. The homepage URL is known; do not infer the deployed build from the source commit. |
 
@@ -31,9 +31,9 @@ Repo: https://github.com/n0nam3-bot/EMS.git (branch main)
 Direct handoff: https://github.com/n0nam3-bot/EMS/blob/main/HANDOFF.md
 Live site: https://ems-delta-indol.vercel.app/
 
-Clone the repo, read HANDOFF.md completely, and follow AI Agent Execution Rules and Architecture & Invariants. Run git log --oneline -8 and compare the newest commit with the newest entry in HANDOFF.md before editing. If the repo is newer, inspect the diff first.
+Read HANDOFF.md completely, and follow AI Agent Execution Rules and Architecture & Invariants. Preferred: clone the public repo and compare git log --oneline -8 with this handoff. If the execution environment cannot clone, use the public GitHub main/commit pages and raw.githubusercontent.com URLs to inspect the same current branch files. Verify the current main HEAD SHA from GitHub before editing, then inspect the full diff from the handoff baseline. Do not ask the owner for a repository ZIP merely because git clone is unavailable.
 
-The owner works only through the GitHub web UI and does not use local Git. Give click-by-click instructions. Deliver only the changed files in a delta-only ems-update ZIP, with repo-relative paths and the updated root HANDOFF.md. Do not ask for a repository ZIP when the clone URL is available.
+The owner works only through the GitHub web UI and does not use local Git. Give click-by-click instructions. Deliver only the changed files in a delta-only ems-update ZIP, with repo-relative paths and the updated root HANDOFF.md.
 
 Clearly separate what you ran, what you only read, and what remains unverified.
 Today I want to: ...
@@ -43,7 +43,7 @@ Today I want to: ...
 
 ## 1. AI Agent Execution Rules
 
-1. **Start from the repository's current `main` HEAD.** Clone `https://github.com/n0nam3-bot/EMS.git`; run `git log --oneline -8`; compare `git log -1` with the newest entry in §15. If the repository is newer than this file, inspect the intervening diff before doing anything else. Do not use a stale upload, an earlier chat, or memory as the code baseline.
+1. **Start from the repository's current `main` HEAD.** Preferred: clone `https://github.com/n0nam3-bot/EMS.git` and run `git log --oneline -8`; compare `git log -1` with the newest entry in §15. If cloning is unavailable in the execution environment, inspect the public GitHub `main` page, commit history and commit diff, then read the complete files being touched through `raw.githubusercontent.com/n0nam3-bot/EMS/main/...`. Verify the current HEAD SHA from GitHub before editing. Never ask the owner for a repository ZIP just because cloning is unavailable; the public URLs are the source. If any required current file or diff cannot be retrieved, stop before editing and clearly identify the missing evidence. Do not use a stale upload, an earlier chat, or memory as the code baseline.
 2. **Read every file you will touch at current HEAD.** Never reconstruct a whole source file from memory or an earlier copy. Make the smallest targeted change that solves the task.
 3. **Preserve existing working behaviour.** Do not replace unrelated screens, workflows, APIs, architecture or styling. Do not silently revert or omit changes already on `main`.
 4. **Test before and after.** Backend tests require a disposable PostgreSQL database with PostGIS. Run every backend suite, including `tests/dispatch-lifecycle.test.js`; run web `npm test` and `npm run build`. State exact commands, counts and failures. Do not say a test passed if it was not run.
@@ -77,8 +77,8 @@ EMS is a multi-tenant EMS dispatch and operations platform. It includes call int
 - **The map picker supports nearby/cross-street searching.** It passes the map's current centre as search context. In `df8ff93`, the geocoder route forwards optional `span`, and Nominatim bounds that preference to 0.005–0.5 degrees. This is a geographic preference, not a hard result filter. A human-dropped pin remains the way to select an exact spot the services do not know.
 - **The `df8ff93` source sets backend build 13** in `backend/server.js` [code]. This is not proof that build 13 is live.
 - The latest documented full sandbox test run is 2026-11-29: backend 90/90, web 72/72 and web build passed. Those are historical results; commit `df8ff93` changes geocoding and web test files, so rerun against the exact current HEAD before using those totals as current.
-- **The New Call window needs UI work** [owner report, not yet implemented]: on desktop, allow expanding to fill the available page/window, restoring to its current compact size, and minimizing without losing the draft. The dark-mode “New call intake” title is currently reported to render in black and is unreadable.
-- **Appearance settings do not yet exist** [code]: `App.jsx` has a dark fixed palette and current navigation exposes password/sign-out controls, not an Appearance settings page. Several consoles also have their own inline dark colour values. A real light mode must cover the whole application, not just the shell.
+- **New Call window controls and title contrast**: the prepared UI delta adds a full-window expand/restore control to the existing New Call header, keeps the existing minimize-to-draft-tray action, preserves the underlying draft state, and explicitly styles the title. The DOM/layout behaviour has not yet been exercised in a real browser.
+- **Appearance settings**: the prepared UI delta adds a Settings → Appearance panel with Dark and Light choices and cross-console light-palette overrides. The choice is stored per signed-in user in that browser's local storage, so it survives reload/sign-out/sign-in on the same browser. It is **not cloud-synced across devices**; account-backed preference storage requires a future user-profile migration/API. The rendered coverage still needs a browser audit across each console.
 - **Future data goal:** the owner intends EMS eventually to handle real patient and staff information. That is a future product goal, not permission to use real data now. Keep all development and testing on invented data until the readiness gates in §11.11 are satisfied.
 
 ### 2.3 What `df8ff93` changed
@@ -107,7 +107,7 @@ GitHub identifies `df8ff93` as “Apply update”, parent `d25a34c`, with 8 file
 | Dispatch permission changes | Deferred while EMS is still in development. Do not change the current permission matrix now. Revisit before any real-data pilot or operational use. |
 | New Call desktop window | Add expand-to-page, restore-to-compact and minimize states; minimizing must preserve the draft. |
 | New Call title contrast | Fix black title text in dark mode with an explicit theme-appropriate foreground. |
-| Appearance | Add user-selectable dark/light appearance in Settings. Preference must persist for the user; choose account-backed storage if the existing auth/settings architecture supports it. Apply consistently across all screens. |
+| Appearance | Add user-selectable dark/light appearance in Settings. The current delta stores a per-user preference in browser local storage; cross-device synchronization is not included because the current backend has no preferences field/API. Apply consistently across all screens and plan account-backed sync separately. |
 
 ---
 
@@ -299,9 +299,9 @@ The `ROLE_VIEWS` menu mapping is in `web/src/App.jsx`; server routes remain the 
 ### New Call intake and appearance backlog
 
 - Current New Call form supports address search, a Map action for manual pinning, cross-street/nearby search in the pin picker, and a draft tray.
-- **Requested but not implemented:** desktop expand-to-full-available-page, restore-to-current-compact-size and minimize. The minimized draft must retain all entered fields, selected addresses, coordinates and other draft state.
-- **Requested but not implemented:** make the “New call intake” title clearly readable in dark mode; use an explicit theme token rather than allowing it to inherit an unsuitable default text colour.
-- **Requested but not implemented:** add Settings → Appearance with Dark and Light choices. Apply throughout all ten screens and all shared dialogs/forms/overlays. Persist the setting for the individual user.
+- **Prepared in the current delta [code, not browser-verified]:** an expand/restore control is mounted into the existing New Call header; the existing minimize button remains intact. The form's existing draft state is not replaced or reinitialized by the size change. The panel is raised above the map and triggers a window resize so embedded maps can recalculate.
+- **Prepared in the current delta [code, not browser-verified]:** the New Call title is assigned an explicit theme-aware foreground.
+- **Prepared in the current delta [code, not browser-verified]:** Settings → Appearance offers Dark and Light. Light mode remaps the shared dark palette values and common form surfaces across the app. Per-user choice is stored in the current browser, not in the account database; it will not roam to another device until an account preferences endpoint/migration is added. A complete visual sweep of every console still requires browser verification.
 
 ---
 
@@ -435,11 +435,11 @@ Some addresses return only street-level/no exact matches. Manual pinning lets di
 
 ### 11.18 New Call window and application appearance — P2, owner-requested 2026-12-04
 
-Not yet implemented:
-- Desktop New Call intake must expand to fill the available page/window, restore to the existing compact size and minimize. Minimizing must preserve the entire draft.
-- “New call intake” title must use a clearly visible foreground in dark mode; owner reports it currently renders black and is unreadable.
-- Add Settings → Appearance with user-selectable Dark and Light modes. Apply the themes across the whole application, including all consoles and shared forms/dialogs/maps, not just the navigation shell.
-- Persist the chosen appearance for the individual user across sessions; confirm the best account-backed storage path before implementation.
+Prepared in the current UI delta (not yet owner-applied or browser-verified):
+- Desktop New Call intake can expand to the available viewport and restore to its existing compact dimensions. The existing minimize control is retained; the form's React draft state remains mounted only while open and is still held by the existing draft tray when minimized.
+- The title is explicitly assigned a theme-aware foreground.
+- Settings → Appearance offers Dark and Light. A shared stylesheet remaps the common dark palette and form controls across consoles. Browser QA is still required to catch any screen-specific hardcoded colours that need additional mapping.
+- Preference is keyed by signed-in user and stored in that browser's local storage. Cross-device account synchronization remains open because the backend has no current preference schema/API. No database DDL is included in this UI-only delta.
 
 ---
 
@@ -451,8 +451,8 @@ The owner decides priorities. Large or security-sensitive changes still require 
 
 | # | Item | Done when | Size |
 |---|---|---|---|
-| **R16** | New Call desktop window controls and title contrast (issue 18) | Desktop can expand to the available page/window, restore to the existing compact size and minimize without losing draft state; title is readable in dark mode; responsive mobile behaviour remains usable. Add interaction/layout tests. | M |
-| **R17** | Application appearance settings (issue 18) | Settings offers Dark and Light; theme is applied consistently to every console, form, dialog, input, map overlay and status; per-user preference persists after sign-out/sign-in and across devices if account-backed storage is supported. Add tests for theme selection and persistence. | M/L |
+| **R16** | New Call desktop window controls and title contrast (issue 18) | UI controls are included in the prepared delta: expand/restore and the existing minimize-to-tray control; title receives an explicit theme-aware colour. Still requires owner application, browser interaction tests and desktop/mobile layout verification. | M |
+| **R17** | Application appearance settings (issue 18) | Settings offers Dark and Light; the prepared delta applies a common palette override and saves a separate preference per signed-in user in the current browser. Remaining work: browser QA across every console, extend the palette where screens have unique hardcoded colours, and add account-backed storage/API if preferences must sync across devices. | M/L |
 
 ### Security and reliability work — keep visible; sequence with owner
 
@@ -492,7 +492,7 @@ PHI field encryption and key management; signature capture on secure object stor
 7. Database changes are idempotent JavaScript SQL in `UPGRADE_SQL` to fit the current upload workflow.
 8. Vercel currently uses polling; do not assume Socket.IO is active there.
 9. Be honest about evidence. Use identical account-safe wording for authentication failures.
-10. `/api/health` has a manually bumped build number, currently **13 in source at `df8ff93`**.
+10. `/api/health` has a manually bumped build number: **13 at `df8ff93`**; the prepared UI delta increments it to **14**. The live value must be checked after the owner runs the workflow.
 11. Public free map/geocoding/routing services are an interim cost choice, not a production guarantee.
 12. Dispatch queues are bounded panes; retain the compact, scannable layout and visible safety hints.
 13. Manual map pinning is a deliberate fallback because no geocoder knows every address.
@@ -536,7 +536,7 @@ Resolved questions have been removed from the active question list and recorded 
 
 | Date | Commit / status | Entry |
 |---|---|---|
-| 2026-12-04 | **Prepared handoff delta; pending upload** (based on `df8ff93`) | This documentation refresh corrects the baseline/build status, records the `df8ff93` geocoder work, records the owner's answers about the rollback and eventual real-data goal, marks dispatch permission changes deferred, and adds the New Call window / dark-light appearance work to the issue list and roadmap. No application source code is changed in this handoff-only delivery; no tests are claimed as run by this refresh. After the owner uploads/runs the ZIP, replace “pending upload” with the resulting workflow commit SHA. |
+| 2026-12-04 | **Prepared UI delta; pending owner upload** (based on owner-supplied `df8ff93`; expected build 14) | Adds a New Call expand/restore control while retaining the existing minimize-to-tray behaviour, fixes the title foreground, and adds Settings → Appearance with Dark/Light modes. Preference is stored separately per signed-in user in this browser's local storage (not cloud-synced). The release increments the source health build marker from 13 to 14. Source was read through the public GitHub `main` and raw-file URLs; no Git clone or owner-supplied repository ZIP was required. Pure helper smoke checks and source parser checks were run; the React/Vite test suite, production build and browser layout tests were not run in this environment. Owner should verify desktop/mobile interaction and each console after applying. Replace “pending owner upload” with the resulting workflow commit SHA after application. |
 | 2026-12-04 | `df8ff93` | **Apply update** (parent `d25a34c`; 8 files, +210/−50). Geocoding route/service now forwards and applies optional `span` for a more local search preference; the call-form map picker passes its current map centre as search context. `backend/server.js` health build is 13. Geocoding and web render tests were updated. The owner reports this update enables selecting a place that the address geocoder does not find precisely by finding the nearby block and setting the pin manually. Code read from this commit; exact test totals after this commit and live Vercel build are not verified in this handoff pass. No database schema change is recorded in this commit. |
 | 2026-11-29 | `01338be` | Owner confirmed the manual pin worked and requested cross-street/nearby address search to make exact locations easier to find. The December 4 work refines local search context. |
 | 2026-11-27 | `84a32ae` | Manual pinning, map stacking fix and geocoder duplicate-label cleanup delivered; owner later confirmed vehicle workflow. |

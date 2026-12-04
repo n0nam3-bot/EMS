@@ -1,0 +1,276 @@
+/* EMS appearance controls and the cross-console light palette. */
+:root {
+  --ems-call-title: #E7ECF2;
+  --ems-control-text: #A9B6C6;
+}
+
+html[data-ems-theme="dark"],
+body[data-ems-theme="dark"] {
+  background: #0A0E13;
+  color-scheme: dark;
+}
+
+html[data-ems-theme="light"],
+body[data-ems-theme="light"] {
+  --ems-call-title: #172033;
+  --ems-control-text: #475569;
+  background: #F3F6FA !important;
+  color: #172033;
+  color-scheme: light;
+}
+
+body[data-ems-theme="light"] #root {
+  background: #F3F6FA !important;
+  color: #172033;
+}
+
+/* App shell and the common inline design tokens used throughout the consoles. */
+body[data-ems-theme="light"] #root nav {
+  background-color: #FFFFFF !important;
+  border-bottom-color: #D7E0EA !important;
+}
+body[data-ems-theme="light"] #root [style*="background-color: rgb(10, 14, 19)"],
+body[data-ems-theme="light"] #root [style*="background-color: rgb(6, 9, 13)"],
+body[data-ems-theme="light"] #root [style*="background: rgb(10, 14, 19)"],
+body[data-ems-theme="light"] #root [style*="background: rgb(6, 9, 13)"] {
+  background-color: #F3F6FA !important;
+  background: #F3F6FA !important;
+}
+body[data-ems-theme="light"] #root [style*="background-color: rgb(19, 26, 36)"],
+body[data-ems-theme="light"] #root [style*="background: rgb(19, 26, 36)"] {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+}
+body[data-ems-theme="light"] #root [style*="background-color: rgb(13, 19, 27)"],
+body[data-ems-theme="light"] #root [style*="background: rgb(13, 19, 27)"] {
+  background-color: #F8FAFC !important;
+  background: #F8FAFC !important;
+}
+body[data-ems-theme="light"] #root [style*="background-color: rgb(27, 39, 54)"],
+body[data-ems-theme="light"] #root [style*="background: rgb(27, 39, 54)"] {
+  background-color: #EDF2F7 !important;
+  background: #EDF2F7 !important;
+}
+body[data-ems-theme="light"] #root [style*="background-color: rgb(30, 58, 46)"],
+body[data-ems-theme="light"] #root [style*="background: rgb(30, 58, 46)"] {
+  background-color: #DCFCE7 !important;
+  background: #DCFCE7 !important;
+}
+body[data-ems-theme="light"] #root [style*="color: rgb(231, 236, 242)"] {
+  color: #172033 !important;
+}
+body[data-ems-theme="light"] #root [style*="color: rgb(169, 182, 198)"] {
+  color: #475569 !important;
+}
+body[data-ems-theme="light"] #root [style*="color: rgb(135, 149, 171)"],
+body[data-ems-theme="light"] #root [style*="color: rgb(133, 147, 163)"] {
+  color: #64748B !important;
+}
+body[data-ems-theme="light"] #root [style*="color: rgb(87, 100, 122)"] {
+  color: #64748B !important;
+}
+body[data-ems-theme="light"] #root [style*="rgb(35, 44, 58)"] {
+  border-color: #D7E0EA !important;
+}
+body[data-ems-theme="light"] #root [style*="rgb(46, 89, 67)"] {
+  border-color: #86EFAC !important;
+}
+/* Keep status and action labels readable against the lighter surfaces. */
+body[data-ems-theme="light"] #root [style*="color: rgb(52, 211, 153)"],
+body[data-ems-theme="light"] #root [style*="color: rgb(134, 239, 172)"],
+body[data-ems-theme="light"] #root [style*="color: rgb(94, 234, 212)"] {
+  color: #047857 !important;
+}
+body[data-ems-theme="light"] #root [style*="color: rgb(78, 161, 240)"],
+body[data-ems-theme="light"] #root [style*="color: rgb(108, 127, 240)"] {
+  color: #1D4ED8 !important;
+}
+body[data-ems-theme="light"] #root [style*="color: rgb(245, 147, 74)"],
+body[data-ems-theme="light"] #root [style*="color: rgb(245, 166, 35)"],
+body[data-ems-theme="light"] #root [style*="color: rgb(245, 197, 66)"] {
+  color: #B45309 !important;
+}
+body[data-ems-theme="light"] #root [style*="color: rgb(240, 85, 74)"] {
+  color: #B91C1C !important;
+}
+body[data-ems-theme="light"] #root input,
+body[data-ems-theme="light"] #root textarea,
+body[data-ems-theme="light"] #root select {
+  color: #172033 !important;
+  background-color: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  color-scheme: light;
+}
+body[data-ems-theme="light"] #root table {
+  color: #172033;
+}
+body[data-ems-theme="light"] #root .text-slate-100,
+body[data-ems-theme="light"] #root .text-slate-200 {
+  color: #172033 !important;
+}
+body[data-ems-theme="light"] #root .text-slate-300,
+body[data-ems-theme="light"] #root .text-slate-400 {
+  color: #475569 !important;
+}
+body[data-ems-theme="light"] #root .bg-slate-950,
+body[data-ems-theme="light"] #root .bg-slate-900 {
+  background-color: #FFFFFF !important;
+}
+body[data-ems-theme="light"] #root .border-slate-800,
+body[data-ems-theme="light"] #root .border-slate-700 {
+  border-color: #D7E0EA !important;
+}
+
+.ems-settings-launcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 5px 10px;
+  border: 1px solid #354254;
+  border-radius: 7px;
+  background: transparent;
+  color: #E7ECF2;
+  font: 500 13px/1.25 system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ems-settings-launcher:hover,
+.ems-call-size-button:hover,
+.ems-settings-close:hover {
+  background: rgba(148, 163, 184, .14);
+}
+body[data-ems-theme="light"] .ems-settings-launcher {
+  color: #334155;
+  border-color: #CBD5E1;
+}
+
+.ems-call-size-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ems-control-text, #A9B6C6);
+  cursor: pointer;
+}
+
+.ems-settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 8, 14, .66);
+  backdrop-filter: blur(3px);
+}
+.ems-settings-dialog {
+  width: min(440px, 100%);
+  max-height: min(680px, calc(100dvh - 32px));
+  overflow-y: auto;
+  border: 1px solid #303D4F;
+  border-radius: 14px;
+  background: #131A24;
+  color: #E7ECF2;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .45);
+  font-family: system-ui, sans-serif;
+}
+.ems-settings-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid #273344;
+}
+.ems-settings-header h2 { margin: 0; font-size: 19px; font-weight: 650; }
+.ems-settings-header p { margin: 5px 0 0; color: #A9B6C6; font-size: 13px; }
+.ems-settings-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ems-settings-section { padding: 20px 22px; }
+.ems-settings-section h3 { margin: 0; font-size: 15px; font-weight: 650; }
+.ems-settings-description { margin: 5px 0 14px; color: #A9B6C6; font-size: 13px; }
+.ems-appearance-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ems-appearance-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 82px;
+  padding: 12px;
+  border: 1px solid #354254;
+  border-radius: 10px;
+  background: #0D131B;
+  color: #E7ECF2;
+  text-align: left;
+  cursor: pointer;
+}
+.ems-appearance-option.is-selected { border-color: #4EA1F0; box-shadow: inset 0 0 0 1px #4EA1F0; }
+.ems-appearance-option > span:nth-child(2) { display: flex; flex-direction: column; gap: 3px; }
+.ems-appearance-option strong { font-size: 13px; font-weight: 650; }
+.ems-appearance-option small { color: #A9B6C6; font-size: 11px; }
+.ems-appearance-check { margin-left: auto; color: #4EA1F0; font-weight: 700; }
+.ems-settings-storage-note { margin: 14px 0 0; color: #8795AB; font-size: 11px; line-height: 1.45; }
+.ems-settings-storage-warning { margin: 8px 0 0; color: #F5934A; font-size: 12px; line-height: 1.45; }
+.ems-settings-footer { display: flex; justify-content: flex-end; padding: 0 22px 20px; }
+.ems-settings-done {
+  padding: 8px 16px;
+  border: 1px solid #2E5943;
+  border-radius: 8px;
+  background: #1E3A2E;
+  color: #86EFAC;
+  font: 600 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+body[data-ems-theme="light"] .ems-settings-dialog {
+  border-color: #D7E0EA;
+  background: #FFFFFF;
+  color: #172033;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, .18);
+}
+body[data-ems-theme="light"] .ems-settings-header { border-bottom-color: #E2E8F0; }
+body[data-ems-theme="light"] .ems-settings-header p,
+body[data-ems-theme="light"] .ems-settings-description,
+body[data-ems-theme="light"] .ems-appearance-option small,
+body[data-ems-theme="light"] .ems-settings-storage-note { color: #64748B; }
+body[data-ems-theme="light"] .ems-appearance-option {
+  border-color: #D7E0EA;
+  background: #F8FAFC;
+  color: #172033;
+}
+body[data-ems-theme="light"] .ems-appearance-option.is-selected {
+  border-color: #2563EB;
+  box-shadow: inset 0 0 0 1px #2563EB;
+  background: #EFF6FF;
+}
+body[data-ems-theme="light"] .ems-appearance-check { color: #1D4ED8; }
+body[data-ems-theme="light"] .ems-settings-done {
+  border-color: #166534;
+  background: #DCFCE7;
+  color: #166534;
+}
+
+@media (max-width: 520px) {
+  .ems-appearance-options { grid-template-columns: 1fr; }
+  .ems-settings-launcher { margin-left: 2px; padding: 5px 8px; }
+}
