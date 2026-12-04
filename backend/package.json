@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Backend API for the EMS dispatch platform \u2014 see README.md for what's real here and what still isn't.",
+  "description": "Backend API for the EMS dispatch platform — see README.md for what's real here and what still isn't.",
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
     "migrate": "node migrate.js",
-    "test": "node --test --test-concurrency=1 --test-timeout=120000 tests/isolation.test.js tests/api-client.test.js tests/auth-admin.test.js tests/geocode.test.js tests/dispatch-lifecycle.test.js tests/manning.test.js"
+    "test": "node --test --test-concurrency=1 --test-timeout=120000 tests/*.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

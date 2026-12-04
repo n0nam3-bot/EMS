@@ -7,11 +7,11 @@
 | Repository | <https://github.com/n0nam3-bot/EMS> — public, default branch `main` |
 | Clone URL | `https://github.com/n0nam3-bot/EMS.git` |
 | Live site | <https://ems-delta-indol.vercel.app/> |
-| Current working baseline | **`df8ff93`** — owner identified this as the current `main` HEAD on 2026-12-04; use it as the baseline for this handoff refresh. |
-| Commit details | `df8ff93` (“Apply update”), parent `d25a34c`; 8 files changed, 210 additions and 50 deletions. |
-| Backend build number at `df8ff93` | **13**, read from `backend/server.js` (`/health` and `/api/health`). The UI delivery prepared in this chat increments the source marker to **14**; the live Vercel value remains unverified until deployment. |
-| Last full automated verification recorded before `df8ff93` | 2026-11-29: backend 90/90, web 72/72, web build passed. `df8ff93` also changes test files, so those totals must not be presented as a fresh run against `df8ff93`. |
-| Live deployment status | **Unverified for `df8ff93`** until the owner checks the workflow and `/api/health`. The homepage URL is known; do not infer the deployed build from the source commit. |
+| Current working baseline | **`9c2d989`** — latest `main` HEAD verified from the public GitHub commit page on 2026-12-04. |
+| Commit details | `9c2d989` (“Apply update”), parent `990c6c8`; 8 files changed, 594 additions and 32 deletions. |
+| Backend build number at `9c2d989` | **14**, read from `backend/server.js` (`/health` and `/api/health`). The owner reports the Dark/Light and expanded New Call controls are visible on the site; the live `/api/health` value has not been independently queried in this handoff pass. |
+| Last full automated verification | 2026-11-29: backend 90/90, web 72/72, web build passed. These are historical results only; no complete backend/web test run or production build is recorded after `df8ff93` or `9c2d989`. |
+| Live deployment status | The owner reports the appearance controls and expanded New Call control are visible at the live site [owner]. Full behavior, cross-console appearance QA and the live `/api/health` build value remain unverified. |
 
 ## Evidence labels
 
@@ -70,22 +70,33 @@ EMS is a multi-tenant EMS dispatch and operations platform. It includes call int
 
 **Deployment shape [code/docs; production status unverified]:** GitHub `main` → Vercel (Express backend and Vite web app, `/api/*` routed to backend) → Neon PostgreSQL. The repository is public. Owner changes are made through GitHub's web UI and the repository's manual “Update and set up” Actions workflow.
 
-### 2.2 State at commit `df8ff93`
+### 2.2 State at current `main` commit `9c2d989`
 
-- **Dispatch Sprint 1 reliability work is restored** and the owner previously confirmed the restored build live on 2026-11-25 (`build` 10). Later source records build 13; current production deployment still needs a fresh check.
+- **Dispatch Sprint 1 reliability work is restored** and the owner previously confirmed the restored build live on 2026-11-25 (`build` 10). Later source records build 14; the current production health value has not been independently checked in this pass.
 - **Manual map pinning is supported** for pickup and destination. A dispatcher can place or drag a pin when the address is not returned precisely by the geocoder. A manual pin is retained when the typed address is edited; a search-derived pin is cleared when its source text changes.
 - **The map picker supports nearby/cross-street searching.** It passes the map's current centre as search context. In `df8ff93`, the geocoder route forwards optional `span`, and Nominatim bounds that preference to 0.005–0.5 degrees. This is a geographic preference, not a hard result filter. A human-dropped pin remains the way to select an exact spot the services do not know.
-- **The `df8ff93` source sets backend build 13** in `backend/server.js` [code]. This is not proof that build 13 is live.
-- The latest documented full sandbox test run is 2026-11-29: backend 90/90, web 72/72 and web build passed. Those are historical results; commit `df8ff93` changes geocoding and web test files, so rerun against the exact current HEAD before using those totals as current.
-- **New Call window controls and title contrast**: the prepared UI delta adds a full-window expand/restore control to the existing New Call header, keeps the existing minimize-to-draft-tray action, preserves the underlying draft state, and explicitly styles the title. The DOM/layout behaviour has not yet been exercised in a real browser.
-- **Appearance settings**: the prepared UI delta adds a Settings → Appearance panel with Dark and Light choices and cross-console light-palette overrides. The choice is stored per signed-in user in that browser's local storage, so it survives reload/sign-out/sign-in on the same browser. It is **not cloud-synced across devices**; account-backed preference storage requires a future user-profile migration/API. The rendered coverage still needs a browser audit across each console.
+- **Backend health build 14** is set in `backend/server.js` at `9c2d989` [code]. This source value is not proof of the live Vercel value.
+- The latest documented full sandbox test run is 2026-11-29: backend 90/90, web 72/72 and web build passed. Those are historical results; no full test/build run after `df8ff93` or `9c2d989` is recorded here.
+- **New Call window controls [code; owner-confirmed visibility]:** the current UI delta mounts an expand/restore control in the existing New Call header and retains minimize-to-draft-tray. The owner confirms the expanded New Call control is visible. Draft preservation across expand/restore/minimize/reopen, keyboard behavior and desktop/mobile layout still need interaction QA.
+- **Appearance settings [code; owner-confirmed visibility]:** Settings → Appearance offers Dark and Light. The owner confirms both choices are visible. Preference is stored separately per signed-in user in that browser's local storage; it is not cloud-synced across devices. Cross-console contrast and refresh/sign-out behavior still need full browser QA.
 - **Future data goal:** the owner intends EMS eventually to handle real patient and staff information. That is a future product goal, not permission to use real data now. Keep all development and testing on invented data until the readiness gates in §11.11 are satisfied.
 
 ### 2.3 What `df8ff93` changed
 
-GitHub identifies `df8ff93` as “Apply update”, parent `d25a34c`, with 8 files changed (+210/−50). The commit includes `HANDOFF.md`, geocoding route/service changes, `backend/server.js`, geocoding tests, web render tests, `web/src/consoles/call_form.jsx`, and removal of the previous tracked `ems-update.zip`. `backend/server.js` changes the health build value from 12 to 13.
+GitHub identifies `df8ff93` as “Apply update”, parent `d25a34c`, with 8 files changed (+210/−50). The commit includes geocoding route/service changes, `backend/server.js`, geocoding tests, web render tests, `web/src/consoles/call_form.jsx`, the handoff update and removal of the previous tracked `ems-update.zip`. `backend/server.js` changes the health build value from 12 to 13.
 
-**Verification boundary:** this handoff refresh reads the commit and raw source. It does not run the project's backend or web suites and does not establish the live Vercel deployment state. Do not add fresh test totals or claim live verification without running/checking them.
+### 2.4 What `9c2d989` changed — current `main` HEAD
+
+GitHub identifies `9c2d989` as “Apply update”, parent `990c6c8`, with 8 files changed (+594/−32). It applied the owner-uploaded UI delta and removed the uploaded `ems-update.zip`. The commit:
+- updates `HANDOFF.md`;
+- changes `backend/server.js` health build 13 → 14;
+- adds `web/src/EMSChromeEnhancements.jsx`, `web/src/appearance.css` and `web/src/appearance_preferences.js`;
+- adds `web/src/__tests__/appearance_preferences.test.js`;
+- imports the appearance stylesheet and mounts the enhancements from `web/src/main.jsx`.
+
+The owner reports the Dark/Light controls and expanded New Call control are visible in the site [owner]. This is confirmation of rendering only, not proof of complete interaction or visual correctness. The full React/Vitest suite, production build and live `/api/health` value have not been independently verified after this commit. No database schema or dispatch-permission changes were included [code]. The preceding `990c6c8` commit uploaded the ZIP and was parented by `2e0e834`.
+
+**Verification boundary:** repository state and source were inspected through the public GitHub commit page and raw-file URLs because Git clone/DNS is unavailable in this execution environment. The project's full suites and live deployment have not been run/checked in this pass.
 
 ---
 
@@ -105,9 +116,9 @@ GitHub identifies `df8ff93` as “Apply update”, parent `d25a34c`, with 8 file
 | November 8 rollback reason | Unknown; owner does not remember. Do not infer a cause or attempt to reconstruct the rollback. |
 | Long-term data use | EMS is intended eventually to support real patient and staff information. It is **not approved for real data today**. |
 | Dispatch permission changes | Deferred while EMS is still in development. Do not change the current permission matrix now. Revisit before any real-data pilot or operational use. |
-| New Call desktop window | Add expand-to-page, restore-to-compact and minimize states; minimizing must preserve the draft. |
-| New Call title contrast | Fix black title text in dark mode with an explicit theme-appropriate foreground. |
-| Appearance | Add user-selectable dark/light appearance in Settings. The current delta stores a per-user preference in browser local storage; cross-device synchronization is not included because the current backend has no preferences field/API. Apply consistently across all screens and plan account-backed sync separately. |
+| New Call desktop window | Expand/restore controls and existing minimize-to-tray control are present at `9c2d989`; the owner confirms visibility. Draft preservation and responsive behavior still require interaction QA. |
+| New Call title contrast | Explicit theme-aware title foreground is included at `9c2d989`; contrast across the complete form still needs browser QA. |
+| Appearance | Dark/Light choices are present in Settings at `9c2d989`; owner confirms visibility. Preference is per-user browser `localStorage`, not cross-device synced. Cross-console contrast QA and a future account-backed preference API remain open. |
 
 ---
 
@@ -137,7 +148,7 @@ GitHub identifies `df8ff93` as “Apply update”, parent `d25a34c`, with 8 file
 - Unzipping overwrites/adds files; it does not delete or rename old files. List deletions separately and have the owner remove them in GitHub.
 - New `.sql` files are ignored by the current `.gitignore`/workflow path; put later DDL in `UPGRADE_SQL` in `backend/scripts/upgrade.js`.
 - Do not include `.github/workflows/*` in a routine ZIP. Workflow changes must be made by the owner in the GitHub web UI.
-- The workflow does not run backend/web tests. Tests must be run before packaging when the execution environment permits.
+- The existing “Update and set up” deployment workflow does not run backend/web tests. A separate R3 CI workflow is supplied for manual creation in GitHub's web editor; it remains inactive until the owner adds `.github/workflows/ci.yml` and Actions runs it successfully. Tests must still be run before packaging when the execution environment permits.
 - The workflow pushes application files before completing the database step. A new deployment can briefly run against an old schema; the owner must wait for all steps to go green and test a synthetic call.
 - The workflow's “Create / reset the company owner login” option defaults on; remind the owner to untick it for routine updates.
 
@@ -211,7 +222,7 @@ web/src/__tests__/render.test.jsx          web rendering/interaction tests
 
 The frontend menu is a presentation filter, not a security boundary. Server-side authorization must decide every action.
 
-At `df8ff93`, dispatch/incident operations still have a known authorization gap: incident routes and some unit status operations accept broader access than the intended product policy. The owner has explicitly deferred changing dispatch permissions during the current development phase. Keep the gap visible; do not silently change roles or claim it is safe. Revisit and resolve it before any real-data pilot or operational use.
+At `9c2d989`, dispatch/incident operations still have a known authorization gap: incident routes and some unit status operations accept broader access than the intended product policy. The owner has explicitly deferred changing dispatch permissions during the current development phase. Keep the gap visible; do not silently change roles or claim it is safe. Revisit and resolve it before any real-data pilot or operational use.
 
 ### 5.5 Realtime behaviour
 
@@ -229,9 +240,10 @@ Socket.IO code exists but is disabled on Vercel; no console currently relies on 
 ### 5.7 Web app and appearance
 
 - The app is a hash-routed single page; `ROLE_VIEWS` in `web/src/App.jsx` controls the menu only.
-- `App.jsx` currently uses a fixed dark colour palette. Console components also contain inline colour values; there is no full-application appearance setting at `df8ff93` [code].
-- A future light theme must centralize/shared-theme tokens and cover every screen, dialog, form, map overlay, input, text and status state. Do not add a toggle that changes only the top-level background.
-- The user's requested preference should persist per user. Check the existing account/settings architecture before choosing storage; browser-only storage may not follow the user to another device.
+- At `9c2d989`, `web/src/main.jsx` imports `appearance.css` and mounts `EMSChromeEnhancements` alongside the app [code]. The enhancements provide a Settings → Appearance control and New Call expand/restore behavior.
+- Dark/Light preference is keyed by signed-in user and persisted in browser `localStorage`; there is no account-backed preference API or cross-device synchronization yet [code].
+- Light styling remaps shared colour patterns and common form surfaces, but some consoles still contain screen-specific hardcoded colours. A full visual sweep is still required. Do not call the theme fully verified based only on the Settings control being visible.
+- Leaflet maps must remain isolated stacking contexts so their high z-index layers cannot cover expanded dialogs or sheets; browser QA must check each console and viewport.
 
 ---
 
@@ -256,7 +268,7 @@ Unit status moves follow the existing lifecycle rules in `backend_dispatch.js`. 
 
 ## 7. API Map and Current Role Notes [code]
 
-All application routes are under `/api`. Sign-in/challenge routes are public; other company routes require a session; platform routes require the separate platform session. The names below describe the source at `df8ff93`, not a proposed permission matrix.
+All application routes are under `/api`. Sign-in/challenge routes are public; other company routes require a session; platform routes require the separate platform session. The names below describe the source at `9c2d989`, not a proposed permission matrix.
 
 | Area | Main routes / purpose | Current source-level access note |
 |---|---|---|
@@ -299,9 +311,9 @@ The `ROLE_VIEWS` menu mapping is in `web/src/App.jsx`; server routes remain the 
 ### New Call intake and appearance backlog
 
 - Current New Call form supports address search, a Map action for manual pinning, cross-street/nearby search in the pin picker, and a draft tray.
-- **Prepared in the current delta [code, not browser-verified]:** an expand/restore control is mounted into the existing New Call header; the existing minimize button remains intact. The form's existing draft state is not replaced or reinitialized by the size change. The panel is raised above the map and triggers a window resize so embedded maps can recalculate.
-- **Prepared in the current delta [code, not browser-verified]:** the New Call title is assigned an explicit theme-aware foreground.
-- **Prepared in the current delta [code, not browser-verified]:** Settings → Appearance offers Dark and Light. Light mode remaps the shared dark palette values and common form surfaces across the app. Per-user choice is stored in the current browser, not in the account database; it will not roam to another device until an account preferences endpoint/migration is added. A complete visual sweep of every console still requires browser verification.
+- **R16 implementation at `9c2d989` [code; owner confirms visible]:** an expand/restore control is mounted in the existing New Call header; the existing minimize-to-tray control remains. The owner sees the expanded control in the live UI. Still test actual expand/restore, minimize/reopen draft preservation, keyboard/focus behavior, map resize and desktop/mobile clipping.
+- **R17 implementation at `9c2d989` [code; owner confirms visible]:** Settings → Appearance offers Dark and Light. The preference is keyed by signed-in user in this browser's local storage, not synchronized with the account database or other devices. Still test persistence on refresh/sign-out/sign-in and inspect all consoles, dialogs, form controls, statuses and map overlays in both modes.
+
 
 ---
 
@@ -309,7 +321,7 @@ The `ROLE_VIEWS` menu mapping is in `web/src/App.jsx`; server routes remain the 
 
 ### 9.1 Historical verified results
 
-The following are the latest full test results recorded before commit `df8ff93`; they are historical and must not be represented as a fresh run of that commit:
+The following are the latest full test results recorded before commit `df8ff93`; they are historical and must not be represented as a fresh run of `df8ff93` or `9c2d989`:
 
 | Check | Last recorded result | Evidence date |
 |---|---:|---|
@@ -321,16 +333,28 @@ The following are the latest full test results recorded before commit `df8ff93`;
 | Live smoke test of restored backend | 20/20 operations | 2026-11-24 sandbox |
 | Owner production confirmation | Build 10; test call created and unit assigned | 2026-11-25 |
 
-`df8ff93` modifies geocoding and web test files. Exact post-commit totals are **not recorded here** until the suites are rerun against the exact commit.
+`df8ff93` modifies geocoding and web test files; `9c2d989` adds an appearance-preference test. Exact post-commit totals are **not recorded** until the suites are rerun against the current source.
 
 ### 9.2 Required test procedure
 
-- Backend: install with `npm ci`; use a disposable PostgreSQL 16 + PostGIS database; set `TEST_DATABASE_URL`; run `npm test` and separately run `node --test --test-concurrency=1 --test-timeout=60000 tests/dispatch-lifecycle.test.js` if the package script does not include every suite.
-- Web: from `web/`, run `npm test` and `npm run build`.
-- For DDL: create a database at the previous commit, run migrations/upgrade; switch to the new code; run only `node scripts/upgrade.js` twice; start the backend as the restricted runtime user; test the changed routes.
-- Visual/UI work: jsdom does not prove layout. Use a real browser at desktop and phone dimensions when available; inspect z-index, clipping, scroll height, focus, keyboard handling, form preservation and pointer targets.
-- Do not point destructive test suites at a database containing information you care about. Test setup can drop the public schema and reset the cluster-wide `ems_app_runtime` password.
-- The current workflow does not run tests automatically. A green deployment workflow is not evidence that the test suite passed.
+- **Backend:** from `backend/`, run `npm ci` and `npm test` with `TEST_DATABASE_URL` pointed at a disposable PostgreSQL 16 + PostGIS database. The active delta changes the script to `node --test --test-concurrency=1 --test-timeout=120000 tests/*.test.js`; the Ubuntu shell expands the glob to explicit test-file paths. Keep test concurrency at 1 because multiple suites drop/recreate the public schema. Do not pass the `tests/` directory itself: `isolation.test.js` documents a Node test-discovery failure for directory input.
+- **Web:** from `web/`, run `npm ci`, `npm test` and `npm run build`.
+- **For DDL:** create a database at the previous commit, run migrations/upgrade; switch to the new code; run only `node scripts/upgrade.js` twice; start the backend as the restricted runtime user; test the changed routes.
+- **Visual/UI work:** jsdom does not prove layout. Use a real browser at desktop and phone dimensions when available; inspect z-index, clipping, scroll height, focus, keyboard handling, form preservation and pointer targets.
+- **Destructive-test warning:** never point test suites at a database containing information you care about. `isolation.test.js`, `api-client.test.js`, `dispatch-lifecycle.test.js` and other integration suites rebuild `public`; test setup can also reset the cluster-wide `ems_app_runtime` password. Use only the dedicated disposable CI database.
+- A successful deployment workflow is not evidence that tests passed. The new CI workflow is separate from “Update and set up”.
+
+### 9.3 Continuous Integration — R3
+
+A standalone workflow is prepared as `ci.yml` for the owner to create at `.github/workflows/ci.yml` using GitHub's web editor. Per §1 and §4, **do not place workflow files inside the routine `ems-update.zip`**.
+
+- Trigger on pushes to `main`, pull requests targeting `main`, manual `workflow_dispatch`, and completion of the existing `Update and set up` workflow on `main`. The last trigger is required because that workflow commits unpacked ZIPs with `GITHUB_TOKEN`, and GitHub suppresses the resulting `push` workflow run. CI jobs skip if `Update and set up` failed.
+- Backend job: PostgreSQL 16 with PostGIS service; install `backend` using `npm ci`; set `TEST_DATABASE_URL` to a disposable service database; run `npm test`. The package script passes every `tests/*.test.js` file explicitly and serially.
+- Web job: Node.js 26; install `web` using `npm ci`; run `npm test` and `npm run build`.
+- The web lockfile includes a dependency requiring Node `^22.22.2 || ^24.15.0 || >=26.0.0`; Node 26 is an active LTS line as of 2026-12-04 [code/current official release information].
+- Workflow actions use `actions/checkout@v7` and `actions/setup-node@v7`. Workflow permissions are read-only; no production secrets or live database credentials are required. The Postgres password in the workflow is disposable CI-only data.
+- R3 is **not complete** until the owner adds the workflow, it runs successfully on `main`, and a pull-request run also passes. Consider making the two checks required branch protections after seeing stable results; this delta does not change repository settings.
+
 
 ---
 
@@ -371,9 +395,9 @@ Prior probes showed that roles such as `read_only_auditor` could create, assign 
 
 **Owner decision (2026-12-04): do not change dispatch permissions yet because the platform is still being developed.** No proposed permissions matrix is approved. Keep the issue open and do not change access in this development task. Before any real patient/staff data, operational pilot or production use, define the matrix, enforce it server-side, redact unnecessary patient/contact fields, and add negative tests per role. The UI menu is not a security control.
 
-### 11.3 Test discovery — P1, partially fixed
+### 11.3 Test discovery — P1, addressed in current R3 delta; awaiting application
 
-The backend `npm test` script has historically used a hand-written file list. A new test can be skipped silently unless added. Confirm the current package script includes all `tests/*.test.js`; prefer automatic directory discovery where compatible.
+At `9c2d989`, `backend/package.json` uses a fixed six-file test list, so a newly added `tests/*.test.js` file can be silently omitted. The R3 delta replaces that list with a shell-expanded `tests/*.test.js` glob while preserving `--test-concurrency=1` and the 120-second per-test timeout. The test runner must receive explicit file paths; do not pass the directory itself. After the package change is applied, the remaining acceptance check is a green CI run proving every current file was discovered.
 
 ### 11.4 Documentation drift — P1
 
@@ -391,9 +415,9 @@ The ZIP workflow cannot delete/rename files; new `.sql` and workflow files have 
 
 Incident list/read routes return fields more broadly than the intended role policy. Resolve with the dispatch authorization work before real patient data; do not treat current access as acceptable for PHI.
 
-### 11.8 No continuous integration — P1
+### 11.8 Continuous integration — P1, workflow prepared; awaiting owner creation and green run
 
-Nothing currently guarantees that backend tests, web tests and build run on every push. A CI workflow with PostGIS is proposed; workflow-file edits must be made by the owner in the GitHub UI.
+At `9c2d989`, there is no dedicated workflow that guarantees backend tests, web tests and build run on pushes and pull requests. The R3 delta supplies `.github/workflows/ci.yml` separately for creation through the GitHub web editor. It uses a disposable PostgreSQL 16 + PostGIS service for backend tests and a separate web tests/build job. It also listens for successful completion of `Update and set up`, because that workflow pushes with `GITHUB_TOKEN` and its push does not start another workflow automatically. Do not put `ci.yml` in the routine ZIP. This issue remains open until the owner creates the workflow and Actions reports successful `main` and pull-request runs.
 
 ### 11.9 Public free map/geocoding/routing services — P1
 
@@ -433,33 +457,34 @@ A prior sandbox probe showed that removing crew while the unit is on a call can 
 
 Some addresses return only street-level/no exact matches. Manual pinning lets dispatchers select the actual point; nearby/cross-street search helps find the correct block. Reverse-geocoding, better intersection matching, query normalization and failure logging remain future improvements (R15). A manual pin is not a verified postal address.
 
-### 11.18 New Call window and application appearance — P2, owner-requested 2026-12-04
+### 11.18 New Call window and application appearance — P2, controls visible; QA open
 
-Prepared in the current UI delta (not yet owner-applied or browser-verified):
-- Desktop New Call intake can expand to the available viewport and restore to its existing compact dimensions. The existing minimize control is retained; the form's React draft state remains mounted only while open and is still held by the existing draft tray when minimized.
-- The title is explicitly assigned a theme-aware foreground.
-- Settings → Appearance offers Dark and Light. A shared stylesheet remaps the common dark palette and form controls across consoles. Browser QA is still required to catch any screen-specific hardcoded colours that need additional mapping.
-- Preference is keyed by signed-in user and stored in that browser's local storage. Cross-device account synchronization remains open because the backend has no current preference schema/API. No database DDL is included in this UI-only delta.
+Implemented in commit `9c2d989`. The owner confirms the Dark/Light controls and expanded New Call control are visible on the deployed site [owner]. This confirms visibility only; it does not close the remaining behavior/visual QA:
+- Exercise expand → restore → minimize → reopen and confirm every entered field remains intact.
+- Verify title contrast, focus/keyboard behavior, Escape handling, map resize, z-index and scrolling.
+- Check Dark and Light after refresh and sign-out/sign-in; inspect Dispatch, OPS, ePCR, QA/QI, Compliance, Team, Platform, all dialogs/forms and map overlays on desktop and phone.
+- Preference remains per-user browser `localStorage`; cross-device account sync is future work requiring a tenant-safe preference API and database design. No schema change was included in `9c2d989`.
+
 
 ---
 
 ## 12. Roadmap
 
-The owner decides priorities. Large or security-sensitive changes still require explicit agreement. **Current owner-selected UI work is R16/R17. R2 remains an open security issue but its permission changes are explicitly deferred for this development phase.**
+The owner decides priorities. Large or security-sensitive changes still require explicit agreement. **R16/R17 controls are present and owner-confirmed visible at `9c2d989`; their full interaction/visual acceptance checks remain open. The next queued roadmap item is R3 (test discovery and CI). R2 remains an open security issue but its permission changes are explicitly deferred for this development phase.**
 
-### Current owner-selected work
+### Recently deployed owner-requested UI work — acceptance checks remain open
 
 | # | Item | Done when | Size |
 |---|---|---|---|
-| **R16** | New Call desktop window controls and title contrast (issue 18) | UI controls are included in the prepared delta: expand/restore and the existing minimize-to-tray control; title receives an explicit theme-aware colour. Still requires owner application, browser interaction tests and desktop/mobile layout verification. | M |
-| **R17** | Application appearance settings (issue 18) | Settings offers Dark and Light; the prepared delta applies a common palette override and saves a separate preference per signed-in user in the current browser. Remaining work: browser QA across every console, extend the palette where screens have unique hardcoded colours, and add account-backed storage/API if preferences must sync across devices. | M/L |
+| **R16** | New Call desktop window controls and title contrast (issue 18) | Implemented in `9c2d989`; owner confirms control visibility. Still verify expand/restore/minimize/reopen draft preservation, title contrast, map resize, focus, z-index, desktop and mobile layout. | M |
+| **R17** | Application appearance settings (issue 18) | Implemented in `9c2d989`; owner confirms Dark/Light controls are visible. Preference is browser-local per signed-in user, not cloud-synced. Remaining work: cross-console/refresh/sign-in QA, screen-specific colour fixes and future account-backed synchronization if required. | M/L |
 
 ### Security and reliability work — keep visible; sequence with owner
 
 | # | Item | Notes | Size |
 |---|---|---|---|
 | **R2** | Enforce roles on dispatch routes | Issue 2. **Deferred by owner on 2026-12-04; do not implement now.** Revisit before real-data or operational use; agree role matrix and field redaction first. | M |
-| **R3** | Complete test discovery and add CI | Ensure every backend test file runs; add PostGIS-backed CI plus web tests/build, with workflow changes made by owner. | M |
+| **R3** | Complete test discovery and add CI | Active next item. The package-script delta uses `tests/*.test.js` with serial execution. A separate `.github/workflows/ci.yml` is supplied for owner creation in GitHub's web editor; it also listens for successful completion of `Update and set up` because that workflow pushes via `GITHUB_TOKEN`. Green backend/PostGIS and web test/build runs on `main`, a PR and an applied update are the acceptance criteria. | M |
 | **R4** | Refresh secondary documentation | Make README/DEPLOYMENT/backend README and environment examples agree with this file; fix stale comments/compose or remove unsupported claims. | S |
 | **R5** | Harden the update pipeline | Owner-managed workflow improvements: safer default for owner reset, schema upgrade ordering/status, explicit deletion support, stale-file protections and robust upgrade script invocation. | M |
 | **R6** | Dispatch console reliability UI | Stale-data indicator using `X-Server-Time`, double-submit locks, remove dead capability heuristic, show clear server refusal messages; browser and phone testing. | M |
@@ -492,7 +517,7 @@ PHI field encryption and key management; signature capture on secure object stor
 7. Database changes are idempotent JavaScript SQL in `UPGRADE_SQL` to fit the current upload workflow.
 8. Vercel currently uses polling; do not assume Socket.IO is active there.
 9. Be honest about evidence. Use identical account-safe wording for authentication failures.
-10. `/api/health` has a manually bumped build number: **13 at `df8ff93`**; the prepared UI delta increments it to **14**. The live value must be checked after the owner runs the workflow.
+10. `/api/health` has a manually bumped build number: **14 at `9c2d989`**. R3 changes only test discovery and CI, not runtime application behavior, so it does not bump the health build. The live value still needs an explicit health check.
 11. Public free map/geocoding/routing services are an interim cost choice, not a production guarantee.
 12. Dispatch queues are bounded panes; retain the compact, scannable layout and visible safety hints.
 13. Manual map pinning is a deliberate fallback because no geocoder knows every address.
@@ -536,7 +561,9 @@ Resolved questions have been removed from the active question list and recorded 
 
 | Date | Commit / status | Entry |
 |---|---|---|
-| 2026-12-04 | **Prepared UI delta; pending owner upload** (based on owner-supplied `df8ff93`; expected build 14) | Adds a New Call expand/restore control while retaining the existing minimize-to-tray behaviour, fixes the title foreground, and adds Settings → Appearance with Dark/Light modes. Preference is stored separately per signed-in user in this browser's local storage (not cloud-synced). The release increments the source health build marker from 13 to 14. Source was read through the public GitHub `main` and raw-file URLs; no Git clone or owner-supplied repository ZIP was required. Pure helper smoke checks and source parser checks were run; the React/Vite test suite, production build and browser layout tests were not run in this environment. Owner should verify desktop/mobile interaction and each console after applying. Replace “pending owner upload” with the resulting workflow commit SHA after application. |
+| 2026-12-04 | **R3 delta prepared; pending owner upload and workflow creation** (base `9c2d989`) | `backend/package.json` changes `npm test` from a fixed list to serial shell expansion of `tests/*.test.js`. The companion `ci.yml` is supplied separately for manual creation at `.github/workflows/ci.yml`; it adds a PostGIS-backed backend job and a web test/build job on pushes to `main`, pull requests, manual dispatch, and successful completion of `Update and set up` (whose GITHUB_TOKEN push is otherwise suppressed as a workflow trigger). This handoff/package/workflow source was assembled from current public raw files and official action/runtime references. No project test suite, Docker service, GitHub Actions run or Vercel build was executed here. R3 stays open until the owner applies the package delta, creates the workflow and observes green runs. |
+| 2026-12-04 | `990c6c8` | **Add files via upload** (parent `2e0e834`); uploaded `ems-update.zip` for the New Call/appearance delivery. The following `9c2d989` workflow commit unpacked the delta and removed the archive. |
+| 2026-12-04 | `9c2d989` | **Apply update** (parent `990c6c8`; 8 files, +594/−32). Applied the UI delta: New Call expand/restore, appearance Settings and Dark/Light browser-local preference; bumped source health build 13 → 14; added the appearance-preference test; removed the uploaded ZIP. Owner confirms the appearance choices and expanded New Call control are visible. Full interaction QA, cross-console theme QA, full test/build run and live `/api/health` query remain unverified. |
 | 2026-12-04 | `df8ff93` | **Apply update** (parent `d25a34c`; 8 files, +210/−50). Geocoding route/service now forwards and applies optional `span` for a more local search preference; the call-form map picker passes its current map centre as search context. `backend/server.js` health build is 13. Geocoding and web render tests were updated. The owner reports this update enables selecting a place that the address geocoder does not find precisely by finding the nearby block and setting the pin manually. Code read from this commit; exact test totals after this commit and live Vercel build are not verified in this handoff pass. No database schema change is recorded in this commit. |
 | 2026-11-29 | `01338be` | Owner confirmed the manual pin worked and requested cross-street/nearby address search to make exact locations easier to find. The December 4 work refines local search context. |
 | 2026-11-27 | `84a32ae` | Manual pinning, map stacking fix and geocoder duplicate-label cleanup delivered; owner later confirmed vehicle workflow. |
@@ -562,7 +589,9 @@ Resolved questions have been removed from the active question list and recorded 
 | 2026-11-25 | `b491bbb` | Owner confirmed restored dispatch flow live; build 10. |
 | 2026-11-27 | `0388aa8`, `84a32ae` | Vehicle-follows-crew and dispatch board work, plus manual pinning/map fixes; build 11. |
 | 2026-11-29 | `fd742dc`, `01338be` | The 2026-11-27 release was uploaded/applied; build 12 was live and the owner confirmed the manual pin. A follow-up local-search/picker update was prepared in the November 29 handoff and then committed in `df8ff93` on December 4. |
-| 2026-12-04 | `df8ff93` | Current owner-supplied baseline: local geocoder span refinement, test updates, health build 13 and handoff changes. |
+| 2026-12-04 | `df8ff93` | Local geocoder span refinement, map-centre search context, geocoding/web test updates and health build 13. Superseded as `main` baseline by `9c2d989`. |
+| 2026-12-04 | `990c6c8` | Owner uploaded the New Call/appearance `ems-update.zip`; parent `2e0e834`. |
+| 2026-12-04 | `9c2d989` | Applied the New Call/appearance delta; build 14; added enhancement/appearance files and helper test; removed uploaded ZIP. Current `main` HEAD at this handoff refresh. |
 
 ---
 
@@ -571,12 +600,12 @@ Resolved questions have been removed from the active question list and recorded 
 - [ ] Started from the exact current `main` HEAD and compared `git log -1` with this status log.
 - [ ] Read every source file being modified at HEAD; inspected intervening diffs if the repository was newer than this handoff.
 - [ ] Changed only necessary files; compared the outgoing file list/diff against HEAD.
-- [ ] Backend tests run, including dispatch lifecycle; exact counts and command recorded.
+- [ ] Backend `npm test` discovers all `tests/*.test.js` files; all suites, including dispatch lifecycle, run against a disposable PostgreSQL/PostGIS database; exact counts and command recorded.
 - [ ] Web `npm test` and `npm run build` run; exact counts and command recorded.
 - [ ] UI changes checked in a real browser at desktop and phone sizes where possible.
 - [ ] Database DDL, if any, is idempotent in `UPGRADE_SQL`, has RLS/policy/grants/revokes, and was tested against an existing database.
 - [ ] Backend `build` number bumped for an application release and communicated to owner.
-- [ ] ZIP contains only changed/new repo-relative files, no wrapper directory, and includes updated root `HANDOFF.md`.
+- [ ] ZIP contains only changed/new repo-relative files, no wrapper directory, and includes updated root `HANDOFF.md`; workflow files are supplied separately for GitHub web-editor creation.
 - [ ] Any deletions are listed separately for manual removal; no new `.sql` or workflow files are hidden in the ZIP.
 - [ ] Owner's upload/run instructions are click-by-click; routine workflow instructions explicitly untick owner reset.
 - [ ] No real patient/staff information, credentials or secrets are included.
