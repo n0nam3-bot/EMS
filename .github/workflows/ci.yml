@@ -4,9 +4,15 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "ems-update*.zip"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "ems-update*.zip"
+      - ".github/workflows/ci.yml"
   workflow_dispatch:
   workflow_run:
     workflows: ["Update and set up"]
