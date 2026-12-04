@@ -7,10 +7,13 @@
 | Repository | <https://github.com/n0nam3-bot/EMS> — public, default branch `main` |
 | Clone URL | `https://github.com/n0nam3-bot/EMS.git` |
 | Live site | <https://ems-delta-indol.vercel.app/> |
-| Current working baseline | **`9c2d989`** — latest `main` HEAD verified from the public GitHub commit page on 2026-12-04. |
-| Commit details | `9c2d989` (“Apply update”), parent `990c6c8`; 8 files changed, 594 additions and 32 deletions. |
-| Backend build number at `9c2d989` | **14**, read from `backend/server.js` (`/health` and `/api/health`). The owner reports the Dark/Light and expanded New Call controls are visible on the site; the live `/api/health` value has not been independently queried in this handoff pass. |
-| Last full automated verification | 2026-11-29: backend 90/90, web 72/72, web build passed. These are historical results only; no complete backend/web test run or production build is recorded after `df8ff93` or `9c2d989`. |
+| Repository HEAD used as this delta baseline | **`20d6a611`** — latest `main` commit verified from the public GitHub commit page on 2026-12-04. It uploads only the root `ems-update.zip`; it is not an application-source update. |
+| Current application-source baseline | **`9c2d989`** — last applied source commit visible in the parent tree. Its backend health build marker is **14**. |
+| CI workflow commit | `fa20ff2` (“Add files via upload”), parent `9c2d989`; adds `.github/workflows/ci.yml` (88 lines). |
+| Baseline commit details | `20d6a611` (“Add files via upload”), parent `fa20ff2`; one file changed: root `ems-update.zip` (22.1 KB). That archive had not yet been unpacked into source when this delta was prepared. |
+| Backend build number at source baseline `9c2d989` | **14**, read from `backend/server.js` (`/health` and `/api/health`). The owner reports the Dark/Light and expanded New Call controls are visible on the site; the live `/api/health` value has not been independently queried in this handoff pass. |
+| Latest CI run reported by owner | Backend PostgreSQL 16 + PostGIS job passed. Web job failed in `npm test`: 5 appearance-preference tests passed, while 72 render tests failed after Node 26's reserved `localStorage` global was undefined in Vitest 2/jsdom. The `npm run build` step was not reached; the supplied log contains no build output. |
+| Last full historical verification | 2026-11-29: backend 90/90, web 72/72, web build passed. Historical only; not representative of the current Node 26 CI configuration. |
 | Live deployment status | The owner reports the appearance controls and expanded New Call control are visible at the live site [owner]. Full behavior, cross-console appearance QA and the live `/api/health` build value remain unverified. |
 
 ## Evidence labels
@@ -70,13 +73,15 @@ EMS is a multi-tenant EMS dispatch and operations platform. It includes call int
 
 **Deployment shape [code/docs; production status unverified]:** GitHub `main` → Vercel (Express backend and Vite web app, `/api/*` routed to backend) → Neon PostgreSQL. The repository is public. Owner changes are made through GitHub's web UI and the repository's manual “Update and set up” Actions workflow.
 
-### 2.2 State at current `main` commit `9c2d989`
+### 2.2 Repository state at baseline HEAD `20d6a611` (application source baseline `9c2d989`)
 
 - **Dispatch Sprint 1 reliability work is restored** and the owner previously confirmed the restored build live on 2026-11-25 (`build` 10). Later source records build 14; the current production health value has not been independently checked in this pass.
 - **Manual map pinning is supported** for pickup and destination. A dispatcher can place or drag a pin when the address is not returned precisely by the geocoder. A manual pin is retained when the typed address is edited; a search-derived pin is cleared when its source text changes.
 - **The map picker supports nearby/cross-street searching.** It passes the map's current centre as search context. In `df8ff93`, the geocoder route forwards optional `span`, and Nominatim bounds that preference to 0.005–0.5 degrees. This is a geographic preference, not a hard result filter. A human-dropped pin remains the way to select an exact spot the services do not know.
-- **Backend health build 14** is set in `backend/server.js` at `9c2d989` [code]. This source value is not proof of the live Vercel value.
-- The latest documented full sandbox test run is 2026-11-29: backend 90/90, web 72/72 and web build passed. Those are historical results; no full test/build run after `df8ff93` or `9c2d989` is recorded here.
+- **Backend health build 14** is set in `backend/server.js` at the last applied application-source commit `9c2d989` [code]. This source value is not proof of the live Vercel value.
+- The 2026-12-04 Actions run attached to ZIP-upload commit `20d6a611` is a CI run against the pre-unpacked source: the commit changes only `ems-update.zip`. The backend/PostGIS job passed [owner]. The web job failed at `npm test`; the production build step did not execute because the test step exited non-zero [log].
+- In that web run, `appearance_preferences.test.js` passed 5/5, but `render.test.jsx` reported 72/72 failures. The common first error is `Cannot read properties of undefined (reading 'clear')` at `localStorage.clear()` in `render.test.jsx` cleanup. Do not treat this as 72 independent application regressions.
+- The 2026-11-29 full sandbox result (backend 90/90, web 72/72 and web build passed) is historical only and predates the current Node 26/Vitest run.
 - **New Call window controls [code; owner-confirmed visibility]:** the current UI delta mounts an expand/restore control in the existing New Call header and retains minimize-to-draft-tray. The owner confirms the expanded New Call control is visible. Draft preservation across expand/restore/minimize/reopen, keyboard behavior and desktop/mobile layout still need interaction QA.
 - **Appearance settings [code; owner-confirmed visibility]:** Settings → Appearance offers Dark and Light. The owner confirms both choices are visible. Preference is stored separately per signed-in user in that browser's local storage; it is not cloud-synced across devices. Cross-console contrast and refresh/sign-out behavior still need full browser QA.
 - **Future data goal:** the owner intends EMS eventually to handle real patient and staff information. That is a future product goal, not permission to use real data now. Keep all development and testing on invented data until the readiness gates in §11.11 are satisfied.
@@ -85,7 +90,7 @@ EMS is a multi-tenant EMS dispatch and operations platform. It includes call int
 
 GitHub identifies `df8ff93` as “Apply update”, parent `d25a34c`, with 8 files changed (+210/−50). The commit includes geocoding route/service changes, `backend/server.js`, geocoding tests, web render tests, `web/src/consoles/call_form.jsx`, the handoff update and removal of the previous tracked `ems-update.zip`. `backend/server.js` changes the health build value from 12 to 13.
 
-### 2.4 What `9c2d989` changed — current `main` HEAD
+### 2.4 What `9c2d989` changed — last applied application-source baseline
 
 GitHub identifies `9c2d989` as “Apply update”, parent `990c6c8`, with 8 files changed (+594/−32). It applied the owner-uploaded UI delta and removed the uploaded `ems-update.zip`. The commit:
 - updates `HANDOFF.md`;
@@ -94,9 +99,17 @@ GitHub identifies `9c2d989` as “Apply update”, parent `990c6c8`, with 8 file
 - adds `web/src/__tests__/appearance_preferences.test.js`;
 - imports the appearance stylesheet and mounts the enhancements from `web/src/main.jsx`.
 
-The owner reports the Dark/Light controls and expanded New Call control are visible in the site [owner]. This is confirmation of rendering only, not proof of complete interaction or visual correctness. The full React/Vitest suite, production build and live `/api/health` value have not been independently verified after this commit. No database schema or dispatch-permission changes were included [code]. The preceding `990c6c8` commit uploaded the ZIP and was parented by `2e0e834`.
+The owner reports the Dark/Light controls and expanded New Call control are visible in the site [owner]. This is confirmation of rendering only, not proof of complete interaction or visual correctness. No database schema or dispatch-permission changes were included [code]. The preceding `990c6c8` commit uploaded the ZIP and was parented by `2e0e834`.
 
-**Verification boundary:** repository state and source were inspected through the public GitHub commit page and raw-file URLs because Git clone/DNS is unavailable in this execution environment. The project's full suites and live deployment have not been run/checked in this pass.
+### 2.5 CI and upload commits after the application-source baseline
+
+- `fa20ff2` (parent `9c2d989`) adds `.github/workflows/ci.yml` (88 lines). The workflow runs backend tests with PostgreSQL 16 + PostGIS, and web tests/build on pushes, pull requests, manual dispatch and successful completion of `Update and set up`.
+- `20d6a611` (parent `fa20ff2`) changes only the root `ems-update.zip` (22.1 KB). The public GitHub commit page lists exactly one changed file. Thus the CI run on `20d6a611` was triggered by the ZIP upload, before the update workflow unpacked the archive and created an application-source commit.
+- The current public `main` still has the pre-fix `web/vite.config.js` (`test: { environment: "jsdom" }`) and the fixed six-file backend test script. The prior R3 archive is uploaded but its contents are not yet reflected in those source files.
+- The uploaded log shows Node 26 warning that `localStorage` is unavailable without `--localstorage-file`; the web tests then fail when `render.test.jsx` dereferences the undefined global. The test cleanup throws before resetting `window.location.hash`, which can contaminate later tests and plausibly explains the unrelated-looking `Citywide Dispatch` assertion. Re-run after the storage fix before deciding whether that assertion is a separate defect.
+- The job log ends after `npm test` returns exit code 1; it contains no `npm run build` output. Therefore the production build is **not yet evaluated**, not confirmed failed.
+
+**Verification boundary:** repository state and source were inspected through public GitHub commit pages and raw-file URLs because Git clone/DNS is unavailable in this execution environment. The user's Actions log is the evidence for the CI results above. The proposed repair has not yet run in GitHub Actions.
 
 ---
 
@@ -321,7 +334,7 @@ The `ROLE_VIEWS` menu mapping is in `web/src/App.jsx`; server routes remain the 
 
 ### 9.1 Historical verified results
 
-The following are the latest full test results recorded before commit `df8ff93`; they are historical and must not be represented as a fresh run of `df8ff93` or `9c2d989`:
+The following are the latest full sandbox test results before the 2026-12-04 CI run; they are historical and must not be presented as fresh results for the current source:
 
 | Check | Last recorded result | Evidence date |
 |---|---:|---|
@@ -333,11 +346,11 @@ The following are the latest full test results recorded before commit `df8ff93`;
 | Live smoke test of restored backend | 20/20 operations | 2026-11-24 sandbox |
 | Owner production confirmation | Build 10; test call created and unit assigned | 2026-11-25 |
 
-`df8ff93` modifies geocoding and web test files; `9c2d989` adds an appearance-preference test. Exact post-commit totals are **not recorded** until the suites are rerun against the current source.
+`df8ff93` modifies geocoding and web test files; `9c2d989` adds an appearance-preference test. The 2026-12-04 Actions run is recorded in §2.2/§9.3; exact post-fix totals remain unknown until the pending repair is applied and CI is rerun.
 
 ### 9.2 Required test procedure
 
-- **Backend:** from `backend/`, run `npm ci` and `npm test` with `TEST_DATABASE_URL` pointed at a disposable PostgreSQL 16 + PostGIS database. The active delta changes the script to `node --test --test-concurrency=1 --test-timeout=120000 tests/*.test.js`; the Ubuntu shell expands the glob to explicit test-file paths. Keep test concurrency at 1 because multiple suites drop/recreate the public schema. Do not pass the `tests/` directory itself: `isolation.test.js` documents a Node test-discovery failure for directory input.
+- **Backend:** from `backend/`, run `npm ci` and `npm test` with `TEST_DATABASE_URL` pointed at a disposable PostgreSQL 16 + PostGIS database. The pending delta changes the script to `node --test --test-concurrency=1 --test-timeout=120000 tests/*.test.js`; the Ubuntu shell expands the glob to explicit test-file paths. Until the ZIP is applied, the current source still lists six files explicitly. Keep test concurrency at 1 because multiple suites drop/recreate the public schema. Do not pass the `tests/` directory itself: `isolation.test.js` documents a Node test-discovery failure for directory input.
 - **Web:** from `web/`, run `npm ci`, `npm test` and `npm run build`.
 - **For DDL:** create a database at the previous commit, run migrations/upgrade; switch to the new code; run only `node scripts/upgrade.js` twice; start the backend as the restricted runtime user; test the changed routes.
 - **Visual/UI work:** jsdom does not prove layout. Use a real browser at desktop and phone dimensions when available; inspect z-index, clipping, scroll height, focus, keyboard handling, form preservation and pointer targets.
@@ -346,15 +359,14 @@ The following are the latest full test results recorded before commit `df8ff93`;
 
 ### 9.3 Continuous Integration — R3
 
-A standalone workflow is prepared as `ci.yml` for the owner to create at `.github/workflows/ci.yml` using GitHub's web editor. Per §1 and §4, **do not place workflow files inside the routine `ems-update.zip`**.
+A GitHub Actions workflow exists at `.github/workflows/ci.yml` from commit `fa20ff2`. The current version triggers on every push to `main`, including a push that only uploads the root `ems-update.zip`. That caused the owner-reported run on `20d6a611` to test the pre-unpacked source. Replace the workflow with the companion `ci.yml` supplied alongside the next delta; it adds `paths-ignore` for `ems-update*.zip` and `.github/workflows/ci.yml` to both `push` and `pull_request`. Keep the `workflow_run` trigger for a successful `Update and set up` completion so CI tests the applied source commit. Per §1 and §4, **do not place workflow files inside the routine `ems-update.zip`**.
 
-- Trigger on pushes to `main`, pull requests targeting `main`, manual `workflow_dispatch`, and completion of the existing `Update and set up` workflow on `main`. The last trigger is required because that workflow commits unpacked ZIPs with `GITHUB_TOKEN`, and GitHub suppresses the resulting `push` workflow run. CI jobs skip if `Update and set up` failed.
-- Backend job: PostgreSQL 16 with PostGIS service; install `backend` using `npm ci`; set `TEST_DATABASE_URL` to a disposable service database; run `npm test`. The package script passes every `tests/*.test.js` file explicitly and serially.
-- Web job: Node.js 26; install `web` using `npm ci`; run `npm test` and `npm run build`.
-- The web lockfile includes a dependency requiring Node `^22.22.2 || ^24.15.0 || >=26.0.0`; Node 26 is an active LTS line as of 2026-12-04 [code/current official release information].
-- Workflow actions use `actions/checkout@v7` and `actions/setup-node@v7`. Workflow permissions are read-only; no production secrets or live database credentials are required. The Postgres password in the workflow is disposable CI-only data.
-- R3 is **not complete** until the owner adds the workflow, it runs successfully on `main`, and a pull-request run also passes. Consider making the two checks required branch protections after seeing stable results; this delta does not change repository settings.
-
+- Backend job: PostgreSQL 16 with PostGIS service; install `backend` using `npm ci`; set `TEST_DATABASE_URL` to the disposable service database; run `npm test`. The current public `backend/package.json` still contains a fixed six-file list. The replacement package script uses shell-expanded `tests/*.test.js` paths, serially, with a 120-second per-test timeout.
+- Web job: Node.js 26; install `web` using `npm ci`; run `npm test` and then `npm run build`.
+- **Current user-reported run:** backend/PostGIS passed. Web `npm test` failed: the appearance preference suite passed 5/5; the render suite failed 72/72, primarily because `localStorage` is undefined in the Node 26 + Vitest 2.1.9 + jsdom test worker. The production build step was skipped after the test step failed; it was not shown to have run or fail.
+- Root cause [code/docs]: Node 25+ reserves the `globalThis.localStorage` name, but returns `undefined` unless a storage file is configured. Vitest 2/jsdom does not replace that reserved global with `window.localStorage`. The targeted fix in `web/vite.config.js` keeps jsdom and uses `poolOptions.forks.execArgv: ["--no-webstorage"]` only when the Vitest config is running on Node 25 or newer. Node 22/24 receive an empty argument list. See [Vitest issue #10867](https://github.com/vitest-dev/vitest/issues/10867), [Node CLI Web Storage flags](https://nodejs.org/api/cli.html#--no-webstorage) and [Vitest 2 pool configuration](https://v2.vitest.dev/config/#pooloptions-forks-execargv).
+- The prior web failure also prevented cleanup from reaching `window.location.hash = ""`; the `Citywide Dispatch` assertion may therefore be a cascading test-state symptom. Do not change agency branding or the test expectation until the suite is rerun after the storage fix.
+- R3 remains open until the owner applies the package/config delta, replaces `.github/workflows/ci.yml`, runs “Update and set up”, and sees backend tests, web tests and production build pass. A separate PR run should pass before considering branch protections.
 
 ---
 
@@ -395,9 +407,9 @@ Prior probes showed that roles such as `read_only_auditor` could create, assign 
 
 **Owner decision (2026-12-04): do not change dispatch permissions yet because the platform is still being developed.** No proposed permissions matrix is approved. Keep the issue open and do not change access in this development task. Before any real patient/staff data, operational pilot or production use, define the matrix, enforce it server-side, redact unnecessary patient/contact fields, and add negative tests per role. The UI menu is not a security control.
 
-### 11.3 Test discovery — P1, addressed in current R3 delta; awaiting application
+### 11.3 Test discovery — P1, fix prepared; awaiting application
 
-At `9c2d989`, `backend/package.json` uses a fixed six-file test list, so a newly added `tests/*.test.js` file can be silently omitted. The R3 delta replaces that list with a shell-expanded `tests/*.test.js` glob while preserving `--test-concurrency=1` and the 120-second per-test timeout. The test runner must receive explicit file paths; do not pass the directory itself. After the package change is applied, the remaining acceptance check is a green CI run proving every current file was discovered.
+The current public `backend/package.json` still lists six test files explicitly, so a newly added `tests/*.test.js` file can be silently omitted. The pending delta replaces that list with a shell-expanded `tests/*.test.js` glob while preserving `--test-concurrency=1` and the 120-second per-test timeout. The Ubuntu npm shell expands this to explicit file paths; do not pass the directory itself. The owner-reported passing backend job was on commit `20d6a611`, before the pending ZIP was unpacked, so it does not prove automatic discovery has been applied. Acceptance: apply the package change and confirm CI discovers/runs every current test file.
 
 ### 11.4 Documentation drift — P1
 
@@ -415,9 +427,9 @@ The ZIP workflow cannot delete/rename files; new `.sql` and workflow files have 
 
 Incident list/read routes return fields more broadly than the intended role policy. Resolve with the dispatch authorization work before real patient data; do not treat current access as acceptable for PHI.
 
-### 11.8 Continuous integration — P1, workflow prepared; awaiting owner creation and green run
+### 11.8 Continuous integration — P1, workflow exists; CI repair and green runs pending
 
-At `9c2d989`, there is no dedicated workflow that guarantees backend tests, web tests and build run on pushes and pull requests. The R3 delta supplies `.github/workflows/ci.yml` separately for creation through the GitHub web editor. It uses a disposable PostgreSQL 16 + PostGIS service for backend tests and a separate web tests/build job. It also listens for successful completion of `Update and set up`, because that workflow pushes with `GITHUB_TOKEN` and its push does not start another workflow automatically. Do not put `ci.yml` in the routine ZIP. This issue remains open until the owner creates the workflow and Actions reports successful `main` and pull-request runs.
+`.github/workflows/ci.yml` was added by `fa20ff2`. It has a PostgreSQL 16 + PostGIS backend job and a web tests/build job, plus a `workflow_run` trigger after successful `Update and set up`. The first run reported by the owner was triggered by ZIP-only upload commit `20d6a611` before unpacking. Backend passed; web tests failed at `localStorage` under Node 26/Vitest 2/jsdom, and the production build did not run. Replace the workflow with the companion version that ignores ZIP-only uploads and workflow-file-only edits for push/PR triggers, while retaining the post-update `workflow_run`. This issue stays open until a post-unpack run passes backend tests, web tests and build, plus a PR run.
 
 ### 11.9 Public free map/geocoding/routing services — P1
 
@@ -466,11 +478,15 @@ Implemented in commit `9c2d989`. The owner confirms the Dark/Light controls and 
 - Preference remains per-user browser `localStorage`; cross-device account sync is future work requiring a tenant-safe preference API and database design. No schema change was included in `9c2d989`.
 
 
+### 11.19 Vitest/jsdom Web Storage collision on Node 25+ — P1, fix prepared
+
+The owner-provided Node 26 CI log shows `localStorage` is undefined in `render.test.jsx`, causing `localStorage.clear()`/`setItem()` errors across the suite. Node 25+ introduces its own `globalThis.localStorage` property; with no `--localstorage-file`, the value is undefined. Vitest 2's jsdom global projection sees the reserved name and does not install jsdom's `window.localStorage` onto the test global. The pending `web/vite.config.js` change passes `--no-webstorage` through `poolOptions.forks.execArgv` for Node >=25 only, letting jsdom supply browser storage. Node 22/24 receive no flag. This is a test-runner configuration fix; do not alter production authentication or remove localStorage usage from the app. Re-run the web suite to see whether the `Citywide Dispatch` assertion remains after cleanup works. References: [Vitest issue #10867](https://github.com/vitest-dev/vitest/issues/10867), [Node CLI](https://nodejs.org/api/cli.html#--no-webstorage), [Vitest 2 pool options](https://v2.vitest.dev/config/#pooloptions-forks-execargv).
+
 ---
 
 ## 12. Roadmap
 
-The owner decides priorities. Large or security-sensitive changes still require explicit agreement. **R16/R17 controls are present and owner-confirmed visible at `9c2d989`; their full interaction/visual acceptance checks remain open. The next queued roadmap item is R3 (test discovery and CI). R2 remains an open security issue but its permission changes are explicitly deferred for this development phase.**
+The owner decides priorities. Large or security-sensitive changes still require explicit agreement. **R16/R17 controls are present and owner-confirmed visible at `9c2d989`; their full interaction/visual acceptance checks remain open. R3 (test discovery and CI) remains active until the Node 26/jsdom storage fix is applied and CI is green. R2 remains an open security issue but its permission changes are explicitly deferred for this development phase.**
 
 ### Recently deployed owner-requested UI work — acceptance checks remain open
 
@@ -484,7 +500,7 @@ The owner decides priorities. Large or security-sensitive changes still require 
 | # | Item | Notes | Size |
 |---|---|---|---|
 | **R2** | Enforce roles on dispatch routes | Issue 2. **Deferred by owner on 2026-12-04; do not implement now.** Revisit before real-data or operational use; agree role matrix and field redaction first. | M |
-| **R3** | Complete test discovery and add CI | Active next item. The package-script delta uses `tests/*.test.js` with serial execution. A separate `.github/workflows/ci.yml` is supplied for owner creation in GitHub's web editor; it also listens for successful completion of `Update and set up` because that workflow pushes via `GITHUB_TOKEN`. Green backend/PostGIS and web test/build runs on `main`, a PR and an applied update are the acceptance criteria. | M |
+| **R3** | Complete test discovery and add CI | Active. CI workflow exists (`fa20ff2`), backend/PostGIS passed on the owner-reported ZIP-upload run, but the web suite is blocked by Node 26/Vitest 2/jsdom Web Storage collision. Pending delta updates `backend/package.json` automatic discovery and `web/vite.config.js`; revised `ci.yml` separately ignores ZIP-only uploads and retains the post-update `workflow_run`. Acceptance: post-unpack backend, web tests and production build all green, plus a passing PR run. | M |
 | **R4** | Refresh secondary documentation | Make README/DEPLOYMENT/backend README and environment examples agree with this file; fix stale comments/compose or remove unsupported claims. | S |
 | **R5** | Harden the update pipeline | Owner-managed workflow improvements: safer default for owner reset, schema upgrade ordering/status, explicit deletion support, stale-file protections and robust upgrade script invocation. | M |
 | **R6** | Dispatch console reliability UI | Stale-data indicator using `X-Server-Time`, double-submit locks, remove dead capability heuristic, show clear server refusal messages; browser and phone testing. | M |
@@ -517,7 +533,7 @@ PHI field encryption and key management; signature capture on secure object stor
 7. Database changes are idempotent JavaScript SQL in `UPGRADE_SQL` to fit the current upload workflow.
 8. Vercel currently uses polling; do not assume Socket.IO is active there.
 9. Be honest about evidence. Use identical account-safe wording for authentication failures.
-10. `/api/health` has a manually bumped build number: **14 at `9c2d989`**. R3 changes only test discovery and CI, not runtime application behavior, so it does not bump the health build. The live value still needs an explicit health check.
+10. `/api/health` has a manually bumped build number: **14 at the last applied application-source commit `9c2d989`**. The baseline `main` HEAD `20d6a611` was ZIP-only; the pending R3 changes affect test tooling/CI, not runtime application behavior, so they do not bump the health build. The live value still needs an explicit health check.
 11. Public free map/geocoding/routing services are an interim cost choice, not a production guarantee.
 12. Dispatch queues are bounded panes; retain the compact, scannable layout and visible safety hints.
 13. Manual map pinning is a deliberate fallback because no geocoder knows every address.
@@ -561,7 +577,9 @@ Resolved questions have been removed from the active question list and recorded 
 
 | Date | Commit / status | Entry |
 |---|---|---|
-| 2026-12-04 | **R3 delta prepared; pending owner upload and workflow creation** (base `9c2d989`) | `backend/package.json` changes `npm test` from a fixed list to serial shell expansion of `tests/*.test.js`. The companion `ci.yml` is supplied separately for manual creation at `.github/workflows/ci.yml`; it adds a PostGIS-backed backend job and a web test/build job on pushes to `main`, pull requests, manual dispatch, and successful completion of `Update and set up` (whose GITHUB_TOKEN push is otherwise suppressed as a workflow trigger). This handoff/package/workflow source was assembled from current public raw files and official action/runtime references. No project test suite, Docker service, GitHub Actions run or Vercel build was executed here. R3 stays open until the owner applies the package delta, creates the workflow and observes green runs. |
+| 2026-12-04 | **R3 CI failure repair prepared** (base `20d6a611`) | This delta updates `web/vite.config.js` to disable Node Web Storage inside Vitest fork workers only on Node >=25, allowing jsdom to provide the browser `localStorage`/`sessionStorage`; it reapplies the `backend/package.json` serial `tests/*.test.js` discovery change because the current source still has a fixed six-file list; and it refreshes this handoff. The revised `ci.yml` is separate (not in the ZIP) and adds `paths-ignore` for upload archives/workflow-file-only commits while keeping the successful `Update and set up` `workflow_run`. Syntax/JSON/ZIP/YAML checks are run locally; the EMS Vitest suite and Vite build are not runnable in this environment because the source checkout/dependencies are not available. R3 remains open pending owner application and a green post-unpack run. |
+| 2026-12-04 | `20d6a611` | **Add files via upload** (parent `fa20ff2`); one file changed: root `ems-update.zip` (22.1 KB). This ZIP-only commit triggered the new CI push workflow before the archive was unpacked. The owner reports backend/PostGIS passed; web tests failed on Node 26 due jsdom localStorage being undefined. The log shows `npm test` failed and does not contain the `npm run build` step. This is not an application-source commit. |
+| 2026-12-04 | `fa20ff2` | **Add files via upload** (parent `9c2d989`); added `.github/workflows/ci.yml` (88 lines) with PostgreSQL 16 + PostGIS backend tests, web tests/build, push/PR/manual triggers and a post-`Update and set up` `workflow_run` trigger. Current version needs path-ignore filters to avoid running on ZIP-only uploads and workflow-file-only changes. |
 | 2026-12-04 | `990c6c8` | **Add files via upload** (parent `2e0e834`); uploaded `ems-update.zip` for the New Call/appearance delivery. The following `9c2d989` workflow commit unpacked the delta and removed the archive. |
 | 2026-12-04 | `9c2d989` | **Apply update** (parent `990c6c8`; 8 files, +594/−32). Applied the UI delta: New Call expand/restore, appearance Settings and Dark/Light browser-local preference; bumped source health build 13 → 14; added the appearance-preference test; removed the uploaded ZIP. Owner confirms the appearance choices and expanded New Call control are visible. Full interaction QA, cross-console theme QA, full test/build run and live `/api/health` query remain unverified. |
 | 2026-12-04 | `df8ff93` | **Apply update** (parent `d25a34c`; 8 files, +210/−50). Geocoding route/service now forwards and applies optional `span` for a more local search preference; the call-form map picker passes its current map centre as search context. `backend/server.js` health build is 13. Geocoding and web render tests were updated. The owner reports this update enables selecting a place that the address geocoder does not find precisely by finding the nearby block and setting the pin manually. Code read from this commit; exact test totals after this commit and live Vercel build are not verified in this handoff pass. No database schema change is recorded in this commit. |
@@ -591,7 +609,9 @@ Resolved questions have been removed from the active question list and recorded 
 | 2026-11-29 | `fd742dc`, `01338be` | The 2026-11-27 release was uploaded/applied; build 12 was live and the owner confirmed the manual pin. A follow-up local-search/picker update was prepared in the November 29 handoff and then committed in `df8ff93` on December 4. |
 | 2026-12-04 | `df8ff93` | Local geocoder span refinement, map-centre search context, geocoding/web test updates and health build 13. Superseded as `main` baseline by `9c2d989`. |
 | 2026-12-04 | `990c6c8` | Owner uploaded the New Call/appearance `ems-update.zip`; parent `2e0e834`. |
-| 2026-12-04 | `9c2d989` | Applied the New Call/appearance delta; build 14; added enhancement/appearance files and helper test; removed uploaded ZIP. Current `main` HEAD at this handoff refresh. |
+| 2026-12-04 | `9c2d989` | Applied the New Call/appearance delta; build 14; added enhancement/appearance files and helper test; removed uploaded ZIP. Last applied application-source baseline. |
+| 2026-12-04 | `fa20ff2` | Added `.github/workflows/ci.yml` for backend/PostGIS and web tests/build. |
+| 2026-12-04 | `20d6a611` | Uploaded root `ems-update.zip`; ZIP-only commit, parent `fa20ff2`. Repository HEAD used as this delta baseline; archive was pending extraction through “Update and set up”. |
 
 ---
 
