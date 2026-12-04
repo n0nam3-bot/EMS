@@ -1,113 +1,409 @@
 name: Update and set up
 
-# The one workflow you need from your phone.
-#
-# UPDATE: upload a file named ems-update.zip to the main page of the repo
-# (Add file > Upload files), then run this workflow. It unpacks the zip into
-# the repo, deletes it, and commits; Vercel then redeploys by itself.
-#
-# DATABASE: with "Set up database" ticked it also builds/upgrades the Neon
-# database and creates or resets the owner login. Safe to repeat.
-#
-# Repo secrets (Settings > Secrets and variables > Actions):
-#   MIGRATION_DATABASE_URL  Neon DIRECT connection string (owner role, no "-pooler")
-#   RUNTIME_DB_PASSWORD     password of the app's restricted database login
-#   ADMIN_PASSWORD          the owner's sign-in password (10+ characters)
-#   PLATFORM_ADMIN_PASSWORD password for the platform administrator (12+ characters), only
-#                           needed when you fill in the platform admin email below
-
 on:
   workflow_dispatch:
     inputs:
-      setup_database:
-        description: Set up / upgrade the database too
+      apply_update:
+        description: Apply the validated root ems-update.zip
         type: boolean
+        required: true
+        default: true
+      setup_database:
+        description: Check/upgrade the database before publishing source
+        type: boolean
+        required: true
         default: true
       setup_company:
-        description: Create / reset the company owner login (the company boxes below)
+        description: Create/reset the company owner login (password and account fields are rewritten)
         type: boolean
-        default: true
+        required: true
+        default: false
       agency_name:
-        description: Company name (database setup only)
+        description: Company name (only when company setup/reset is deliberately enabled)
         default: Example Ambulance
       agency_state:
-        description: State code (database setup only)
+        description: State code (only when company setup/reset is deliberately enabled)
         default: NY
       protocol_authority:
-        description: Medical protocol authority (database setup only)
+        description: Medical protocol authority
         default: Local protocols
       admin_name:
-        description: Your full name (database setup only)
+        description: Company owner's name (only when company setup/reset is deliberately enabled)
         default: ""
       admin_email:
-        description: Your email, your sign-in name (database setup only)
+        description: Company owner's email (only when company setup/reset is deliberately enabled)
         default: ""
+      setup_platform_admin:
+        description: Create/reset the separate platform administrator
+        type: boolean
+        required: true
+        default: false
       platform_admin_email:
-        description: Platform administrator email (leave blank to skip). Must differ from every company email.
+        description: Platform administrator email (required only when platform setup is enabled)
         default: ""
       platform_admin_name:
         description: Platform administrator name
-        default: "Platform admin"
+        default: Platform admin
 
 permissions:
   contents: write
 
+concurrency:
+  group: ems-update-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   run:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Apply ems-update.zip if present
-        run: |
-          shopt -s nullglob
-          zips=(ems-update*.zip)
-          if [ ${#zips[@]} -eq 0 ]; then
-            echo "No ems-update.zip in the repo - nothing to unpack."
-            exit 0
-          fi
-          for z in "${zips[@]}"; do
-            echo "Unpacking $z"
-            unzip -o "$z"
-            rm "$z"
-          done
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A
-          git commit -m "Apply update" || echo "Nothing changed"
-          git push
-
-      - uses: actions/setup-node@v4
-        if: ${{ inputs.setup_database }}
+      - name: Check out the complete main history
+        uses: actions/checkout@v7
         with:
-          node-version: 20
+          ref: main
+          fetch-depth: 0
 
-      - name: Install
+      - name: Validate selections before making changes
+        shell: bash
+        env:
+          APPLY_UPDATE: ${{ inputs.apply_update }}
+          SETUP_DATABASE: ${{ inputs.setup_database }}
+          SETUP_COMPANY: ${{ inputs.setup_company }}
+          SETUP_PLATFORM_ADMIN: ${{ inputs.setup_platform_admin }}
+          PLATFORM_ADMIN_EMAIL: ${{ inputs.platform_admin_email }}
+          ADMIN_NAME: ${{ inputs.admin_name }}
+          ADMIN_EMAIL: ${{ inputs.admin_email }}
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          PLATFORM_ADMIN_PASSWORD: ${{ secrets.PLATFORM_ADMIN_PASSWORD }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$SETUP_COMPANY" == "true" && "$SETUP_DATABASE" != "true" ]]; then
+            echo "Company bootstrap requires database setup to be enabled." >&2
+            exit 1
+          fi
+          if [[ "$SETUP_PLATFORM_ADMIN" == "true" && "$SETUP_DATABASE" != "true" ]]; then
+            echo "Platform-admin bootstrap requires database setup to be enabled." >&2
+            exit 1
+          fi
+          if [[ "$SETUP_DATABASE" == "true" && -z "$MIGRATION_DATABASE_URL" ]]; then
+            echo "MIGRATION_DATABASE_URL is required when database setup is enabled." >&2
+            exit 1
+          fi
+          if [[ "$SETUP_COMPANY" == "true" && ( -z "$ADMIN_NAME" || -z "$ADMIN_EMAIL" ) ]]; then
+            echo "Company setup/reset requires both the owner's name and email." >&2
+            exit 1
+          fi
+          if [[ "$SETUP_COMPANY" == "true" && -z "$ADMIN_PASSWORD" ]]; then
+            echo "ADMIN_PASSWORD must be configured before enabling company setup/reset." >&2
+            exit 1
+          fi
+          if [[ "$SETUP_PLATFORM_ADMIN" == "true" && -z "$PLATFORM_ADMIN_EMAIL" ]]; then
+            echo "Platform-admin setup/reset requires a platform admin email." >&2
+            exit 1
+          fi
+          if [[ "$SETUP_PLATFORM_ADMIN" == "true" && -z "$PLATFORM_ADMIN_PASSWORD" ]]; then
+            echo "PLATFORM_ADMIN_PASSWORD must be configured before enabling platform-admin setup/reset." >&2
+            exit 1
+          fi
+          if [[ "$APPLY_UPDATE" != "true" ]] && compgen -G "ems-update*.zip" > /dev/null; then
+            echo "An ems-update*.zip archive is present but Apply update is turned off. Enable Apply update or remove all pending update archives first." >&2
+            exit 1
+          fi
+
+      - name: Validate and stage the update archive
+        id: archive
+        if: ${{ inputs.apply_update }}
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+          SETUP_DATABASE: ${{ inputs.setup_database }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import shutil
+          import stat
+          import subprocess
+          import tempfile
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          root = Path.cwd().resolve()
+          archive = root / "ems-update.zip"
+          setup_database = os.environ.get("SETUP_DATABASE", "false").lower() == "true"
+          manifest_name = ".ems-update-manifest.json"
+          max_member = 20 * 1024 * 1024
+          max_total = 50 * 1024 * 1024
+
+          def fail(message):
+              raise SystemExit(f"Update archive rejected: {message}")
+
+          if archive.is_symlink() or not archive.is_file():
+              fail("Apply update is enabled, but the exact root file ems-update.zip is missing or is not a regular file.")
+          other_archives = sorted(root.glob("ems-update*.zip"))
+          if other_archives != [archive]:
+              fail("Upload exactly one archive named ems-update.zip. Multiple or renamed archives are not applied.")
+
+          def git_ok(args):
+              return subprocess.run(args, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+          def safe_repo_path(raw):
+              if not isinstance(raw, str) or not raw or "\\" in raw or "\n" in raw or "\r" in raw or "\x00" in raw:
+                  fail(f"Invalid repository path: {raw!r}")
+              path = PurePosixPath(raw)
+              if path.is_absolute() or path.as_posix() != raw or any(part in ("", ".", "..") for part in path.parts):
+                  fail(f"Unsafe or non-normalized repository path: {raw!r}")
+              if any(part in (".git", ".github", "node_modules", "dist") for part in path.parts) or raw == manifest_name:
+                  fail(f"Protected repository path is not allowed in an update ZIP: {raw}")
+              if raw == "ems-update.zip" or raw.startswith("ems-update") and raw.endswith(".zip"):
+                  fail("An update archive cannot contain another update ZIP.")
+              if raw.lower().endswith((".sql", ".pem", ".key")) or path.name == ".env" or path.name.startswith(".env."):
+                  fail(f"Protected file type is not allowed in an update ZIP: {raw}")
+              target = (root / Path(*path.parts)).resolve()
+              if target != root and root not in target.parents:
+                  fail(f"Path escapes the repository: {raw}")
+              cursor = root
+              for part in path.parts[:-1]:
+                  cursor = cursor / part
+                  if cursor.is_symlink():
+                      fail(f"Path traverses a repository symlink: {raw}")
+              return raw
+
+          with zipfile.ZipFile(archive, "r") as zf:
+              infos = zf.infolist()
+              names = [info.filename for info in infos]
+              if len(names) != len(set(names)):
+                  fail("The archive contains duplicate paths.")
+              if manifest_name not in names:
+                  fail(f"The archive must contain {manifest_name} at its root.")
+              if any(info.is_dir() for info in infos):
+                  fail("Directory entries are not allowed; include files at their repo-relative paths only.")
+              total_size = 0
+              for info in infos:
+                  if info.file_size > max_member:
+                      fail(f"Archive member exceeds the 20 MiB limit: {info.filename}")
+                  total_size += info.file_size
+                  mode = (info.external_attr >> 16) & 0o170000
+                  if mode == stat.S_IFLNK:
+                      fail(f"Symlinks are not allowed in update archives: {info.filename}")
+              if total_size > max_total:
+                  fail("Total uncompressed archive content exceeds 50 MiB.")
+              bad = zf.testzip()
+              if bad:
+                  fail(f"ZIP CRC check failed for {bad}.")
+
+              try:
+                  manifest_bytes = zf.read(manifest_name)
+                  manifest = json.loads(manifest_bytes)
+              except Exception as exc:
+                  fail(f"Could not parse {manifest_name}: {exc}")
+              if not isinstance(manifest, dict):
+                  fail("Manifest root must be a JSON object.")
+              if manifest.get("schema_version") != 1:
+                  fail("Unsupported or missing manifest schema_version (expected 1).")
+              requires_database = manifest.get("requires_database")
+              if not isinstance(requires_database, bool):
+                  fail("Manifest requires_database must be true or false.")
+              if requires_database and not setup_database:
+                  fail("This update declares that it requires a database upgrade. Enable Set up / upgrade database before applying it.")
+              base = manifest.get("base_commit", "")
+              if not isinstance(base, str) or not re.fullmatch(r"[0-9a-f]{40}", base):
+                  fail("base_commit must be the full 40-character Git commit SHA used to prepare this delta.")
+              if not git_ok(["git", "cat-file", "-e", f"{base}^{{commit}}"]):
+                  fail("The manifest base commit is not present in this repository history.")
+              if not git_ok(["git", "merge-base", "--is-ancestor", base, "HEAD"]):
+                  fail("The repository HEAD does not descend from the manifest base commit. Rebuild the delta from current main.")
+
+              files = manifest.get("files")
+              deletions = manifest.get("deletions", [])
+              if not isinstance(files, list) or not files or not isinstance(deletions, list):
+                  fail("Manifest files must be a non-empty list and deletions must be a list.")
+              if not any(item.get("path") == "HANDOFF.md" and item.get("operation") == "update" for item in files if isinstance(item, dict)):
+                  fail("Every update must include an updated root HANDOFF.md.")
+
+              write_paths = []
+              expected_archive_members = {manifest_name}
+              seen = set()
+              for item in files:
+                  if not isinstance(item, dict):
+                      fail("Every files entry must be an object.")
+                  path = safe_repo_path(item.get("path"))
+                  operation = item.get("operation")
+                  if operation not in ("create", "update"):
+                      fail(f"Unsupported operation for {path}; use create or update.")
+                  if path in seen:
+                      fail(f"Path appears more than once in the manifest: {path}")
+                  seen.add(path)
+                  expected_archive_members.add(path)
+                  write_paths.append(path)
+                  exists_at_base = git_ok(["git", "cat-file", "-e", f"{base}:{path}"])
+                  target = root / Path(*PurePosixPath(path).parts)
+                  if operation == "create":
+                      if exists_at_base or target.exists() or target.is_symlink():
+                          fail(f"Create precondition failed; the path already exists: {path}")
+                  else:
+                      if not exists_at_base or not target.is_file() or target.is_symlink():
+                          fail(f"Update precondition failed; the path is missing or not a regular file: {path}")
+                      if not git_ok(["git", "diff", "--quiet", base, "HEAD", "--", path]):
+                          fail(f"Stale-file protection: {path} changed after base commit {base[:8]}.")
+
+              delete_paths = []
+              for item in deletions:
+                  if not isinstance(item, dict):
+                      fail("Every deletions entry must be an object.")
+                  path = safe_repo_path(item.get("path"))
+                  if path in seen:
+                      fail(f"Path appears in both files and deletions: {path}")
+                  seen.add(path)
+                  target = root / Path(*PurePosixPath(path).parts)
+                  exists_at_base = git_ok(["git", "cat-file", "-e", f"{base}:{path}"])
+                  if not exists_at_base or not target.is_file() or target.is_symlink():
+                      fail(f"Deletion precondition failed; the path is missing or not a regular file: {path}")
+                  if not git_ok(["git", "diff", "--quiet", base, "HEAD", "--", path]):
+                      fail(f"Stale-file protection: deletion target {path} changed after base commit {base[:8]}.")
+                  delete_paths.append(path)
+
+              actual_members = set(names)
+              if actual_members != expected_archive_members:
+                  extra = sorted(actual_members - expected_archive_members)
+                  missing = sorted(expected_archive_members - actual_members)
+                  fail(f"ZIP contents do not match the manifest. Extra={extra}; missing={missing}.")
+
+              payloads = {path: zf.read(path) for path in write_paths}
+
+          # All paths, base ancestry, preconditions and archive members are
+          # validated before touching the checkout. Save backups for rollback
+          # in the unlikely event that the filesystem write phase fails.
+          backups = {}
+          touched = write_paths + delete_paths
+          try:
+              for path in touched:
+                  target = root / Path(*PurePosixPath(path).parts)
+                  backups[path] = target.read_bytes() if target.exists() else None
+              for path in write_paths:
+                  target = root / Path(*PurePosixPath(path).parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  temp_target = target.with_name(target.name + ".ems-update-tmp")
+                  temp_target.write_bytes(payloads[path])
+                  os.replace(temp_target, target)
+              for path in delete_paths:
+                  target = root / Path(*PurePosixPath(path).parts)
+                  target.unlink()
+          except Exception:
+              for path, content in backups.items():
+                  target = root / Path(*PurePosixPath(path).parts)
+                  if content is None:
+                      target.unlink(missing_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(content)
+              raise
+
+          change_file = Path(os.environ["RUNNER_TEMP"]) / "ems-update-changes.json"
+          change_file.write_text(json.dumps({"files": write_paths, "deletions": delete_paths}), encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"change_file={change_file}\n")
+          print(f"Validated base {base[:8]}; staged {len(write_paths)} file(s) and {len(delete_paths)} explicit deletion(s).")
+          PY
+
+      - name: Set up Node.js 22 for database tasks
+        if: ${{ inputs.setup_database }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
         if: ${{ inputs.setup_database }}
         working-directory: backend
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
-      - name: Create tables and the restricted app login (first run only)
+      - name: Check schema state and apply database upgrades before publishing code
         if: ${{ inputs.setup_database }}
         working-directory: backend
         env:
           MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
           RUNTIME_DB_PASSWORD: ${{ secrets.RUNTIME_DB_PASSWORD }}
+        shell: bash
         run: |
-          if psql "$MIGRATION_DATABASE_URL" -tAc "SELECT to_regclass('public.tenants')" | grep -q tenants; then
-            echo "Tables already exist - skipping migrations"
-          else
-            npm run migrate
+          set -Eeuo pipefail
+          if [[ -z "${MIGRATION_DATABASE_URL:-}" ]]; then
+            echo "MIGRATION_DATABASE_URL is not configured in GitHub Actions secrets." >&2
+            exit 1
           fi
 
-      - name: Apply database upgrades
-        if: ${{ inputs.setup_database }}
-        working-directory: backend
-        env:
-          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
-        run: node scripts/upgrade.js
+          schema_state=$(psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -Atqc "
+            WITH state AS (
+              SELECT
+                to_regclass('public.tenants') IS NOT NULL AS tenants,
+                to_regclass('public.pcr_vitals') IS NOT NULL AS pcr_vitals,
+                to_regclass('public.protocol_documents') IS NOT NULL AS protocol_documents,
+                to_regclass('public.mutual_aid_links') IS NOT NULL AS mutual_aid_links,
+                to_regclass('public.incident_unit_assignments') IS NOT NULL AS incident_unit_assignments,
+                EXISTS (
+                  SELECT 1 FROM information_schema.columns
+                  WHERE table_schema='public' AND table_name='unit_crew_assignments' AND column_name='seat_role'
+                ) AS crew_seat_role,
+                EXISTS (SELECT 1 FROM pg_trigger tr JOIN pg_class rel ON rel.oid=tr.tgrelid JOIN pg_namespace ns ON ns.oid=rel.relnamespace WHERE ns.nspname='public' AND tr.tgname='trg_pcr_signatures_finalized' AND NOT tr.tgisinternal) AS pcr_finalization,
+                to_regprocedure('public.audit_row_digest(text,uuid,uuid,text,text,uuid,jsonb,timestamptz)') IS NOT NULL AS audit_digest,
+                EXISTS (SELECT 1 FROM pg_trigger tr JOIN pg_class rel ON rel.oid=tr.tgrelid JOIN pg_namespace ns ON ns.oid=rel.relnamespace WHERE ns.nspname='public' AND tr.tgname='trg_audit_incidents' AND NOT tr.tgisinternal) AS audit_trigger,
+                EXISTS (SELECT 1 FROM pg_roles WHERE rolname='ems_app_runtime') AS runtime_role
+            )
+            SELECT CASE
+              WHEN NOT (tenants OR pcr_vitals OR protocol_documents OR mutual_aid_links OR incident_unit_assignments OR crew_seat_role OR pcr_finalization OR audit_digest OR audit_trigger) THEN 'fresh'
+              WHEN tenants AND pcr_vitals AND protocol_documents AND mutual_aid_links AND incident_unit_assignments AND crew_seat_role AND pcr_finalization AND audit_digest AND audit_trigger AND runtime_role THEN 'ready'
+              ELSE 'partial'
+            END FROM state;
+          ")
 
-      - name: Create company and owner login
+          case "$schema_state" in
+            fresh)
+              if [[ -z "${RUNTIME_DB_PASSWORD:-}" ]]; then
+                echo "RUNTIME_DB_PASSWORD is required to create the restricted application database role on a fresh database." >&2
+                exit 1
+              fi
+              echo "No EMS schema detected. Applying ordered first-run migrations."
+              npm run migrate
+              after_migrate=$(psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -Atqc "
+                SELECT CASE WHEN
+                  to_regclass('public.tenants') IS NOT NULL
+                  AND to_regclass('public.pcr_vitals') IS NOT NULL
+                  AND to_regclass('public.protocol_documents') IS NOT NULL
+                  AND to_regclass('public.mutual_aid_links') IS NOT NULL
+                  AND to_regclass('public.incident_unit_assignments') IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='unit_crew_assignments' AND column_name='seat_role')
+                  AND EXISTS (SELECT 1 FROM pg_trigger tr JOIN pg_class rel ON rel.oid=tr.tgrelid JOIN pg_namespace ns ON ns.oid=rel.relnamespace WHERE ns.nspname='public' AND tr.tgname='trg_pcr_signatures_finalized' AND NOT tr.tgisinternal)
+                  AND to_regprocedure('public.audit_row_digest(text,uuid,uuid,text,text,uuid,jsonb,timestamptz)') IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM pg_trigger tr JOIN pg_class rel ON rel.oid=tr.tgrelid JOIN pg_namespace ns ON ns.oid=rel.relnamespace WHERE ns.nspname='public' AND tr.tgname='trg_audit_incidents' AND NOT tr.tgisinternal)
+                  AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname='ems_app_runtime')
+                THEN 'ready' ELSE 'partial' END;
+              ")
+              if [[ "$after_migrate" != "ready" ]]; then
+                echo "First-run migrations did not produce the complete expected schema and ems_app_runtime role. Source publishing is blocked; inspect the migration logs and database before retrying." >&2
+                exit 1
+              fi
+              ;;
+            ready)
+              echo "Existing EMS schema and restricted ems_app_runtime role are complete; base migrations will not be replayed."
+              ;;
+            partial)
+              echo "A partial or unexpected EMS schema was detected. Refusing to replay non-idempotent base migrations or publish source. Inspect the database and recover deliberately." >&2
+              exit 1
+              ;;
+            *)
+              echo "Could not classify the EMS database schema state: $schema_state" >&2
+              exit 1
+              ;;
+          esac
+
+          echo "Applying the idempotent existing-schema upgrade in one transaction."
+          node scripts/run_upgrade.js
+          echo "Database upgrade completed successfully before source publication."
+
+      - name: Create or reset company owner (explicit opt-in only)
         if: ${{ inputs.setup_database && inputs.setup_company }}
         working-directory: backend
         env:
@@ -122,8 +418,8 @@ jobs:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: node scripts/bootstrap.js
 
-      - name: Create or reset the platform administrator
-        if: ${{ inputs.setup_database && inputs.platform_admin_email != '' }}
+      - name: Create or reset platform administrator (explicit opt-in only)
+        if: ${{ inputs.setup_database && inputs.setup_platform_admin }}
         working-directory: backend
         env:
           MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
@@ -131,3 +427,54 @@ jobs:
           PLATFORM_ADMIN_NAME: ${{ inputs.platform_admin_name }}
           PLATFORM_ADMIN_PASSWORD: ${{ secrets.PLATFORM_ADMIN_PASSWORD }}
         run: node scripts/bootstrap_platform.js
+
+      - name: Publish validated source update after database success
+        if: ${{ inputs.apply_update }}
+        env:
+          CHANGE_FILE: ${{ steps.archive.outputs.change_file }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          changes = json.loads(Path(os.environ["CHANGE_FILE"]).read_text(encoding="utf-8"))
+          for path in changes["files"]:
+              subprocess.run(["git", "add", "--", path], check=True)
+          for path in changes["deletions"]:
+              subprocess.run(["git", "rm", "--", path], check=True)
+          subprocess.run(["git", "rm", "--", "ems-update.zip"], check=True)
+          PY
+
+          if git diff --cached --quiet; then
+            echo "No source changes to publish after removing the validated archive."
+          else
+            git commit -m "Apply validated EMS update"
+            git push origin HEAD:refs/heads/main
+            echo "Validated source update pushed after database work succeeded."
+          fi
+
+      - name: Record workflow outcome
+        if: always()
+        env:
+          APPLY_UPDATE: ${{ inputs.apply_update }}
+          SETUP_DATABASE: ${{ inputs.setup_database }}
+          SETUP_COMPANY: ${{ inputs.setup_company }}
+          SETUP_PLATFORM_ADMIN: ${{ inputs.setup_platform_admin }}
+        run: |
+          {
+            echo "## EMS Update and Set Up"
+            echo "- Apply update: **${APPLY_UPDATE}**"
+            echo "- Database setup/upgrade requested: **${SETUP_DATABASE}**"
+            echo "- Company owner create/reset requested: **${SETUP_COMPANY}**"
+            echo "- Platform administrator create/reset requested: **${SETUP_PLATFORM_ADMIN}**"
+            if [[ "$SETUP_DATABASE" == "true" ]]; then
+              echo "- Database steps must complete successfully before source is pushed."
+            else
+              echo "- Database steps were intentionally skipped; only use this for changes that do not require schema updates."
+            fi
+            echo "- A successful source push starts the separate EMS CI workflow via its workflow_run trigger."
+          } >> "$GITHUB_STEP_SUMMARY"
