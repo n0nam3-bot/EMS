@@ -1,642 +1,584 @@
 # HANDOFF — EMS Dispatch & Operations Platform
 
-> **Every new chat: read this entire file before doing anything.** It is the single source of truth for how this
-> project works, where it stands, what is broken, and what comes next. If it disagrees with `README.md`,
-> `DEPLOYMENT.md`, `backend/README.md` or `docs/DISPATCH_SPRINT1.md`, **this file wins**. Those were last
-> updated on 2026-10-29 / 2026-11-03 and are out of date (§11, issue 4).
+> **Read this entire file at the start of every new chat.** It is the project's operating record: current state, architecture, invariants, known issues, owner decisions, roadmap and delivery workflow. If it conflicts with `README.md`, `DEPLOYMENT.md`, `backend/README.md` or `docs/DISPATCH_SPRINT1.md`, use this file and correct the conflicting document when appropriate.
 
 | | |
 |---|---|
-| Repo | https://github.com/n0nam3-bot/EMS — **public**, default branch `main`, 92 commits since 2026-10-29 |
-| Live site | https://ems-delta-indol.vercel.app/ (the repo's "homepage" field). A chat cannot check it — see §14 |
-| Verified against | the code at `01338be` (2026-11-29: `build` 12 live; the owner confirmed the hand pin works) plus the 2026-11-29 changes in §15, which are **verified in a sandbox and await confirmation on the live site** |
-| Last full verification | 2026-11-23 to 2026-11-29, by a Claude chat, in a Linux sandbox: Node 22.23, PostgreSQL 16.15, PostGIS 3.4.2, a preinstalled Chromium |
+| Repository | <https://github.com/n0nam3-bot/EMS> — public, default branch `main` |
+| Clone URL | `https://github.com/n0nam3-bot/EMS.git` |
+| Live site | <https://ems-delta-indol.vercel.app/> |
+| Current working baseline | **`df8ff93`** — owner identified this as the current `main` HEAD on 2026-12-04; use it as the baseline for this handoff refresh. |
+| Commit details | `df8ff93` (“Apply update”), parent `d25a34c`; 8 files changed, 210 additions and 50 deletions. |
+| Backend build number in that commit | **13**, read from `backend/server.js` (`/health` and `/api/health`). This is a code value, not proof that Vercel is serving it. |
+| Last full automated verification recorded before `df8ff93` | 2026-11-29: backend 90/90, web 72/72, web build passed. `df8ff93` also changes test files, so those totals must not be presented as a fresh run against `df8ff93`. |
+| Live deployment status | **Unverified for `df8ff93`** until the owner checks the workflow and `/api/health`. The homepage URL is known; do not infer the deployed build from the source commit. |
 
-**Evidence tags used in this file**
+## Evidence labels
 
-| Tag | Meaning |
-|---|---|
-| **[verified]** | Run or observed on the date stated, in the sandbox (never in production) |
-| **[code]** | Read in the source, not executed |
-| **[docs]** | Claimed by another document in the repo; not independently checked |
-| **[unverified]** | Believed true; cannot be checked from a chat |
-| **[owner]** | Only the owner can confirm or decide |
+- **[verified]** — actually run or observed, with date and environment stated.
+- **[code]** — read in the source; not executed.
+- **[owner]** — reported or decided by the owner.
+- **[docs]** — stated by another project document; not independently confirmed.
+- **[unverified]** — not checked. Never upgrade this label without evidence.
 
 ---
 
-## 0. Paste this at the start of every new chat
+## 0. Paste this at the start of a new chat
 
 ```text
-Project: EMS dispatch platform. Repo: https://github.com/n0nam3-bot/EMS.git
-First clone the repo, read HANDOFF.md completely, and follow its "START HERE" rules.
-Run `git log --oneline -8` so you work from the latest commit, not from anything I upload or you remember.
-I work from my phone with no terminal: give me tap-by-tap steps and deliver changes the way HANDOFF.md section 4 says.
-Tell me what you verified by running it and what you did not.
+Project: EMS dispatch and operations platform.
+Repo: https://github.com/n0nam3-bot/EMS.git (branch main)
+Direct handoff: https://github.com/n0nam3-bot/EMS/blob/main/HANDOFF.md
+Live site: https://ems-delta-indol.vercel.app/
+
+Clone the repo, read HANDOFF.md completely, and follow AI Agent Execution Rules and Architecture & Invariants. Run git log --oneline -8 and compare the newest commit with the newest entry in HANDOFF.md before editing. If the repo is newer, inspect the diff first.
+
+The owner works only through the GitHub web UI and does not use local Git. Give click-by-click instructions. Deliver only the changed files in a delta-only ems-update ZIP, with repo-relative paths and the updated root HANDOFF.md. Do not ask for a repository ZIP when the clone URL is available.
+
+Clearly separate what you ran, what you only read, and what remains unverified.
 Today I want to: ...
 ```
 
-Tip: save the first four lines in Claude's user preferences (Settings) so every chat starts this way on its own.
+---
+
+## 1. AI Agent Execution Rules
+
+1. **Start from the repository's current `main` HEAD.** Clone `https://github.com/n0nam3-bot/EMS.git`; run `git log --oneline -8`; compare `git log -1` with the newest entry in §15. If the repository is newer than this file, inspect the intervening diff before doing anything else. Do not use a stale upload, an earlier chat, or memory as the code baseline.
+2. **Read every file you will touch at current HEAD.** Never reconstruct a whole source file from memory or an earlier copy. Make the smallest targeted change that solves the task.
+3. **Preserve existing working behaviour.** Do not replace unrelated screens, workflows, APIs, architecture or styling. Do not silently revert or omit changes already on `main`.
+4. **Test before and after.** Backend tests require a disposable PostgreSQL database with PostGIS. Run every backend suite, including `tests/dispatch-lifecycle.test.js`; run web `npm test` and `npm run build`. State exact commands, counts and failures. Do not say a test passed if it was not run.
+5. **Label every claim** as verified, code-read, owner-reported or unverified. Do not claim to have checked Vercel, Neon, GitHub Actions, production environment variables or live records unless you actually did.
+6. **Owner workflow is GitHub-web-UI-only.** Do not require the owner to install Git, use a terminal, clone locally, or apply a command-line patch. Give numbered, tap-by-tap/click-by-click steps.
+7. **Deliver delta-only.** The ZIP must contain only changed/new files, at their exact repo-relative paths, with no wrapper directory. Include the updated root `HANDOFF.md`. The ZIP name must begin `ems-update`. List deletions separately because unzipping cannot delete files. Do not include new `.sql` files or `.github/workflows/*` files in a routine ZIP.
+8. **Database changes go only in `UPGRADE_SQL` in `backend/scripts/upgrade.js`.** Make them idempotent. Any new tenant table requires RLS and `tenant_isolation`, explicit runtime-role grants, and append-only revokes where applicable. Test upgrades against an existing database, not only a fresh one.
+9. **Never rotate `SESSION_SECRET` casually.** It signs sessions and derives the current MFA encryption key. Rotation without a key migration/re-enrolment plan can lock out every user.
+10. **Bump `build` in `backend/server.js` for every application release.** Tell the owner the expected value. A green `/api/health` response proves neither that the database schema is current nor that call creation works.
+11. **No secrets, real patient information or real staff information in this public repository, sample data, screenshots, tests or ZIPs.** The long-term goal is to support real patient and staff information, but the current platform is not approved for that use (§11.11).
+12. **Keep this handoff true.** Whenever a delivery changes status, an issue, roadmap, environment variable, pipeline or owner decision, update the relevant section and §15 in the same delivery. When a known issue is fixed, record the commit and evidence; do not simply delete its history.
+13. **Do not change dispatch permissions in the current development phase.** The owner explicitly deferred the proposed permission-matrix work. Keep the existing authorization gap visible as a serious known issue; revisit it before any real-data pilot or operational use. No proposed matrix is approved yet.
+14. **Do not invent the reason for the November 8 rollback.** The owner does not remember why it happened. Treat the cause as unknown; historical technical explanations remain hypotheses only.
 
 ---
 
-## 1. START HERE — rules for every chat
+## 2. Current State
 
-1. **Work from the repo at HEAD, nothing else.** Clone it, run `git log --oneline -8`, and read the files you will touch *as they are now*. Not an uploaded zip, not an earlier chat, not memory. *Twice, an update built from a stale copy silently erased finished work (§13, lessons 1–2).*
-2. **Never rewrite a whole file from memory or from an old copy.** Make the smallest change that does the job. Before delivering, compare every outgoing file with HEAD (`git diff --stat`) and confirm that only the files you meant to change differ.
-3. **Test before and after, and say exactly what ran.** Backend needs Postgres + PostGIS (recipe in §9.3). The `npm test` script lists five files, **including `tests/dispatch-lifecycle.test.js`** — if you add a test file, add it to that list (R3 will make this automatic; §11, issue 3). Web: `npm test` and `npm run build`. Report counts. Never write "this should work".
-4. **Label every claim**: verified (you ran it), code-read, or unverified. A chat cannot see Vercel, Neon, or the GitHub Actions runs. Do not pretend to; ask the owner (§14).
-5. **The owner works from a phone** (inferred from the workflow header and `DEPLOYMENT.md` — **[owner]** confirm). Never hand over terminal commands as instructions. Deliver changes as in §4: an `ems-update.zip` with repo-relative paths, an explicit list of any file to **delete** (a zip cannot delete), no new `.sql` files, no `.github/workflows` files.
-6. **Database changes go only in `UPGRADE_SQL` in `backend/scripts/upgrade.js`**, written to be safe to run repeatedly. Any new table with a `tenant_id` column needs row-level security and the `tenant_isolation` policy, plus explicit `GRANT`s to `ems_app_runtime` (and `REVOKE UPDATE, DELETE` if it is append-only). **Tests will not catch a missing grant** — see §4.4.
-7. **Never change or rotate `SESSION_SECRET`** without a plan for re-enrolling every user's two-step sign-in. It is the key that encrypts the stored MFA secrets (§5.3).
-8. **Bump `build` in `backend/server.js` (the `/api/health` response) on every release**, and tell the owner which number to expect, so a deploy can be proven. It is `13` once the 2026-11-29 changes are applied (`12` before).
-9. **No secrets, no real patient data and no real staff data in the repo.** It is public. The platform is **not approved for real patient data** (§11, issue 11).
-10. **Trust the code over any document.** If you find a doc that is wrong, fix it or add it to §11.
-11. **Keep this file true.** Whenever a change affects status, known issues, roadmap, env vars, the pipeline or a decision, update the section and add a line to §15 **in the same delivery**. When you fix something from §11, move it to §15 with the commit hash.
-12. **Ask only when you must, and one thing at a time.** Ask the owner for facts you cannot obtain (§14). Otherwise decide, state your assumption in one line, and proceed.
+### 2.1 Product and stack
+
+EMS is a multi-tenant EMS dispatch and operations platform. It includes call intake, a dispatch board, unit assignment and status, OPS/crew management, field-unit workflow, ePCR, QA/QI, scheduling, fleet and inspections, response-time reporting, compliance, and platform administration. New York is the reference regulatory implementation; other jurisdictions would need their own validated rules.
+
+**Stack [code]:** Node.js and Express 4; PostgreSQL 16 with PostGIS, pgcrypto and pg_trgm; React 18, Vite 5 and Tailwind 3; Leaflet loaded from a CDN; `node --test` for backend tests; Vitest, Testing Library and jsdom for web tests. Socket.IO code is disabled on Vercel; screens poll for updates.
+
+**Deployment shape [code/docs; production status unverified]:** GitHub `main` → Vercel (Express backend and Vite web app, `/api/*` routed to backend) → Neon PostgreSQL. The repository is public. Owner changes are made through GitHub's web UI and the repository's manual “Update and set up” Actions workflow.
+
+### 2.2 State at commit `df8ff93`
+
+- **Dispatch Sprint 1 reliability work is restored** and the owner previously confirmed the restored build live on 2026-11-25 (`build` 10). Later source records build 13; current production deployment still needs a fresh check.
+- **Manual map pinning is supported** for pickup and destination. A dispatcher can place or drag a pin when the address is not returned precisely by the geocoder. A manual pin is retained when the typed address is edited; a search-derived pin is cleared when its source text changes.
+- **The map picker supports nearby/cross-street searching.** It passes the map's current centre as search context. In `df8ff93`, the geocoder route forwards optional `span`, and Nominatim bounds that preference to 0.005–0.5 degrees. This is a geographic preference, not a hard result filter. A human-dropped pin remains the way to select an exact spot the services do not know.
+- **The `df8ff93` source sets backend build 13** in `backend/server.js` [code]. This is not proof that build 13 is live.
+- The latest documented full sandbox test run is 2026-11-29: backend 90/90, web 72/72 and web build passed. Those are historical results; commit `df8ff93` changes geocoding and web test files, so rerun against the exact current HEAD before using those totals as current.
+- **The New Call window needs UI work** [owner report, not yet implemented]: on desktop, allow expanding to fill the available page/window, restoring to its current compact size, and minimizing without losing the draft. The dark-mode “New call intake” title is currently reported to render in black and is unreadable.
+- **Appearance settings do not yet exist** [code]: `App.jsx` has a dark fixed palette and current navigation exposes password/sign-out controls, not an Appearance settings page. Several consoles also have their own inline dark colour values. A real light mode must cover the whole application, not just the shell.
+- **Future data goal:** the owner intends EMS eventually to handle real patient and staff information. That is a future product goal, not permission to use real data now. Keep all development and testing on invented data until the readiness gates in §11.11 are satisfied.
+
+### 2.3 What `df8ff93` changed
+
+GitHub identifies `df8ff93` as “Apply update”, parent `d25a34c`, with 8 files changed (+210/−50). The commit includes `HANDOFF.md`, geocoding route/service changes, `backend/server.js`, geocoding tests, web render tests, `web/src/consoles/call_form.jsx`, and removal of the previous tracked `ems-update.zip`. `backend/server.js` changes the health build value from 12 to 13.
+
+**Verification boundary:** this handoff refresh reads the commit and raw source. It does not run the project's backend or web suites and does not establish the live Vercel deployment state. Do not add fresh test totals or claim live verification without running/checking them.
 
 ---
 
-## 2. Snapshot
+## 3. Owner Workflow and Product Preferences
 
-**What it is.** A multi-tenant EMS dispatch and operations platform: call intake, a live dispatch board, unit assignment, a field-unit screen, ePCR charting, QA/QI review, scheduling, fleet and inspections, response-time reports, compliance views, and a platform-admin console for managing companies. New York is the reference regulatory implementation (master plan §6); other states are meant to plug in. Origin: `docs/ems_dispatch_platform_master_plan.md` (a pre-build specification with phases 0–3).
+- The owner works exclusively through the GitHub web UI. Do not make local Git usage part of the owner's steps.
+- Deliver a delta-only ZIP, named `ems-update.zip` (or a browser-renamed `ems-update (1).zip`), with repo-relative paths and no wrapper folder. Include root `HANDOFF.md` whenever it has changed.
+- The owner uploads the ZIP through GitHub's **Add file → Upload files** workflow and starts **Actions → Update and set up → Run workflow**.
+- Give clear click-by-click steps and say exactly which files are in the ZIP and which files, if any, must be deleted manually.
+- Do not include unchanged files “for convenience”. Do not deliver a full repository ZIP as an incremental update.
+- Maintain the existing EMS look and working features unless a change explicitly targets them. Keep UI usable on desktop and mobile; test actual sizing/scrolling when browser tooling is available.
 
-**Stack.** Node (Express 4, `pg`, Socket.IO that is **disabled on Vercel**) · PostgreSQL 16 with PostGIS, pgcrypto, pg_trgm · React 18 + Vite 5 + Tailwind 3 (lucide-react, qrcode) · Leaflet from a CDN · backend tests with `node --test`, web tests with Vitest + Testing Library + jsdom.
+### Owner-confirmed decisions
 
-**Where it runs** (per the workflow header, `vercel.json` and `DEPLOYMENT.md` — **[unverified]** from a chat): GitHub repo → Vercel (one project, two "services": `backend` as Express and `web` as Vite; `/api/*` is rewritten to the backend) → Neon managed Postgres. All human commits are manual uploads through the GitHub web UI by the owner's account; the 9 commits by `github-actions` are the "Apply update" workflow.
-
-### State of the code (sandbox verification; the live site is unchecked)
-
-| Check (date in each row) | Result |
+| Topic | Current decision |
 |---|---|
-| Backend `npm test` — 6 files: isolation 18, api-client 32, auth-admin 18, geocode 8, dispatch-lifecycle 11, manning 3 | **90 / 90 pass**, about 50 s **[verified 2026-11-29]**. Earlier: 89 / 89 (2026-11-27), 88 / 88 (2026-11-25), 85 / 85 (2026-11-24) |
-| `dispatch-lifecycle.test.js` on the code before the restore (`c767532`) | 1 / 11 pass **[verified 2026-11-23]** — §11, issue 1 |
-| Production-style upgrade: a database built from `69d4b37`, then **only** `node scripts/upgrade.js` from the restore build, three times | `incident_events` created with row-level security, the tenant policy and INSERT/SELECT-only for the app login; repeatable; existing data untouched **[verified 2026-11-24]** |
-| Live server on that database: create → assign → status chain → clear → complete, with the refusals and the timeline | 20 / 20 **[verified 2026-11-24]** |
-| The restore build against a database that has **not** been upgraded | `/api/health` still says OK and reads work, but **creating a call returns HTTP 500** (rolled back cleanly) **[verified 2026-11-24]** — §11, issue 15 |
-| Real Chromium on your actual app (real backend, built web app, real sign-in) with a seeded 28-unit / 24-call agency | The dispatch page went from **7.0 to 1.0 screens** on a 1440×900 desktop and from **10.3 to 2.6** at phone width (390×844); a unit tapped on the map scrolls its row into view; the OPS vehicle picker offered only free in-service vehicles, and picking one and "Release vehicle" were checked in the database **[verified 2026-11-25]** |
-| Phone-size Chromium (390×844) on the same app | Before the fix the dispatch map, its zoom buttons and "Map key" painted over the new-call sheet exactly as in the owner's screenshot; after it the sheet's own fields are on top (checked with `elementFromPoint`, also on a desktop). The manual-pin flow — type an address, **Find** (street-only matches), **Map**, tap, **Use this spot**, **Add to queue** — saved the call at exactly the tapped coordinates, 26 m from the street-level guess **[verified 2026-11-27]** |
-| The pin picker's search, in the same phone-size Chromium | Pressing Enter in its search box searched and did not send the call (26 calls before and after); the geocoder was asked near the map's centre with `span=0.03`; the pin followed the tapped result; **Bigger map** made the map 322×520 px and **Use this spot** stayed reachable without scrolling; the dragged position was saved exactly **[verified 2026-11-29]**. The real geocoder was a mock, so how well real searches find cross streets is **not verified** |
-| Web `npm test` (Vitest, jsdom) | **72 / 72 pass** **[verified 2026-11-29]** (67 on 2026-11-27, 62 on 2026-11-25, 55 before) |
-| Web `npm run build` | OK — 457 kB JS (133 kB gzip) **[verified 2026-11-29]** |
-| Fresh database: `npm run migrate`, then `scripts/upgrade.js` twice, then `scripts/bootstrap.js` twice | OK and repeatable **[verified]** |
-| Live server on that database: sign-in with MFA enrolment, `/auth/me`, units, users, fleet, schedule, create a call | 13 / 13 **[verified]** |
-| `npm audit --omit=dev` (backend and web) | 0 vulnerabilities **[verified]** |
-| Web `apiRequest` call sites vs backend routes (77 call sites, static check) | no mismatches **[verified, static only]** |
-| Real phones, browsers other than the sandbox's Chromium, the Vercel deployment, Neon, Actions runs, env vars, TomTom/OSRM at runtime (OpenStreetMap tiles and the Leaflet CDN were stubbed in the sandbox) | **not checked** **[unverified]** |
-
-**Works** (covered by the passing automated suites, the live smoke tests and the browser runs above): two-step sign-in (password + authenticator code, 8 recovery codes) and a separate platform-admin session; per-company data isolation enforced by the database; company administration (users with several roles, field levels, units, crew seating, certifications, fleet vehicles, facilities, checklists); **a vehicle goes with the crew** (picked in OPS, released when the last person comes off); creating calls with address search, or pinning the spot by hand on the map (searching a cross street or nearby address to find the block); assigning, releasing, completing and cancelling with the Sprint 1 protections; a one-screen dispatch board with filters; unit status and location; mutual-aid grants; the field-unit screen; ePCR from draft to submit to QA approve/reopen with finalized charts locked; shifts; response-time report; hash-chained audit log with a verify endpoint.
-
-**Broken or dangerous** (details and evidence in §11): **any signed-in role, including a read-only auditor, can create, assign and complete calls** (issue 2); a unit whose crew came off mid-call returns **available with nobody aboard** when the call ends (issue 16); some addresses are not found by the geocoder, which a dispatcher can now work around by pinning the spot by hand (issue 17); the documentation is stale (issue 4; R4); the pipeline has silent-failure traps (issues 5 and 15). The Sprint 1 dispatch protections were missing until the 2026-11-24 restore (issue 1) and are now **confirmed live by the owner**.
+| November 8 rollback reason | Unknown; owner does not remember. Do not infer a cause or attempt to reconstruct the rollback. |
+| Long-term data use | EMS is intended eventually to support real patient and staff information. It is **not approved for real data today**. |
+| Dispatch permission changes | Deferred while EMS is still in development. Do not change the current permission matrix now. Revisit before any real-data pilot or operational use. |
+| New Call desktop window | Add expand-to-page, restore-to-compact and minimize states; minimizing must preserve the draft. |
+| New Call title contrast | Fix black title text in dark mode with an explicit theme-appropriate foreground. |
+| Appearance | Add user-selectable dark/light appearance in Settings. Preference must persist for the user; choose account-backed storage if the existing auth/settings architecture supports it. Apply consistently across all screens. |
 
 ---
 
-## 3. The owner and how to work with them
+## 4. Delivery Pipeline and Runbooks
 
-- **Phone-first.** Updates are uploaded through the GitHub website and a workflow is run from the Actions tab. Vercel and Neon are used through their dashboards. Give numbered, tap-by-tap steps; keep any command the owner must type to zero.
-- **Honest reporting is the house style.** `backend/README.md` is built around "verified / not verified / not built". Keep that. Say "I ran X and it passed", never "it works".
-- **Plain-language product.** User-facing errors are written for non-technical staff, and every account-revealing failure uses the same words ("Incorrect email or password"). Keep that when adding messages.
-- **Domain rules in the code are deliberate** (staffing by field level, certification hard-blocks, the unit-vs-vehicle split, append-only evidence). Ask before changing one; do not "simplify" it.
-- **Commit messages carry no information** (all "Add files via upload" or "Apply update"). The only narrative of what changed and why is §15 of this file, so keep it current.
-- **The owner decides priorities.** §12 is a proposal built from the repo's own documents and from what was verified. Confirm before starting large work.
+### 4.1 Existing update flow
 
----
+1. Owner uploads `ems-update*.zip` to the repository through GitHub's web UI.
+2. Owner runs **Actions → Update and set up**.
+3. The workflow unpacks the ZIP into the repository, deletes the ZIP, commits “Apply update”, and pushes to `main`.
+4. Vercel sees the push and redeploys the backend and web app.
+5. When selected, the workflow upgrades the database and can optionally create/reset the company owner and create a platform admin.
 
-## 4. How changes reach production (the pipeline) and runbooks
+### 4.2 Instructions to give the owner
 
-### 4.1 The flow
+1. Upload the supplied `ems-update.zip` through **Add file → Upload files** and commit it.
+2. Open **Actions → Update and set up → Run workflow**.
+3. Leave **Set up / upgrade the database too** ticked for routine releases (the upgrade is intended to be repeatable).
+4. Untick **Create / reset the company owner login** for routine releases. Ticking it resets the owner password to `ADMIN_PASSWORD`, clears lockouts, reactivates the account and rewrites owner name/email from the workflow fields.
+5. Leave the platform administrator email blank unless creating a platform administrator.
+6. Wait for every workflow step to finish. If a step fails, have the owner share that step's log; do not assume the app and database are in sync.
+7. After deployment, open `https://ems-delta-indol.vercel.app/api/health` and check the expected `build` and `sessionSecret: "valid"`. This is a code/config check, not a schema or workflow proof.
+8. For a dispatch release, create a synthetic test call and assign a correctly staffed, available unit. Do not use real patient or staff data for this smoke test.
 
-```text
-Owner (phone) ── uploads ems-update.zip to the repo's main page ──► GitHub repo (main)
-Owner ── Actions tab ▸ "Update and set up" ▸ Run workflow ──►  1. unzip -o every ems-update*.zip into the repo,
-                                                                  delete the zip, commit "Apply update", push
-                                                               2. Vercel sees the push and redeploys backend + web
-                                                               3. if "Set up database" is ticked, against Neon:
-                                                                  migrate (only if the tenants table is missing)
-                                                                  → node scripts/upgrade.js (always)
-                                                                  → bootstrap company/owner (if ticked)
-                                                                  → bootstrap platform admin (if an email is given)
-```
+### 4.3 Pipeline limitations
 
-Steps 2–3 use the files as unpacked in step 1 (same workspace), so a zip that changes `scripts/upgrade.js` is used by that same run **[code]**. The owner also sometimes uploads individual files or whole folders straight through the GitHub web UI; those commits carry the same stale-copy risks (rule 1–2).
+- Unzipping overwrites/adds files; it does not delete or rename old files. List deletions separately and have the owner remove them in GitHub.
+- New `.sql` files are ignored by the current `.gitignore`/workflow path; put later DDL in `UPGRADE_SQL` in `backend/scripts/upgrade.js`.
+- Do not include `.github/workflows/*` in a routine ZIP. Workflow changes must be made by the owner in the GitHub web UI.
+- The workflow does not run backend/web tests. Tests must be run before packaging when the execution environment permits.
+- The workflow pushes application files before completing the database step. A new deployment can briefly run against an old schema; the owner must wait for all steps to go green and test a synthetic call.
+- The workflow's “Create / reset the company owner login” option defaults on; remind the owner to untick it for routine updates.
 
-### 4.2 Shipping an update — what to tell the owner
+### 4.4 Database migration invariant
 
-1. The chat delivers `ems-update.zip`. **Paths are relative to the repo root** (`backend/backend_routes_units.js`, not `EMS/backend/...`), with no wrapper folder. The name must start with `ems-update` (a browser-renamed `ems-update (1).zip` also matches).
-2. Owner: repo ▸ **Add file ▸ Upload files** ▸ pick the zip ▸ **Commit changes**.
-3. Owner: **Actions ▸ Update and set up ▸ Run workflow**, with:
-   - **Set up / upgrade the database too** — leave ticked (it runs `upgrade.js`; harmless if there is no DDL change);
-   - **Create / reset the company owner login** — **untick for routine updates** (see the trap below);
-   - platform administrator email — blank.
-4. Wait for every step to go green. Vercel then redeploys by itself.
-5. Owner opens `https://ems-delta-indol.vercel.app/api/health`. **`build` must equal the number the chat promised** (rule 8; it is `13` after the 2026-11-29 changes). Also check `sessionSecret` is `valid`. **This proves the code, not the database** (issue 15).
-6. **Create a test call, then assign an available unit to it.** If creating the call fails with "Internal server error", the database step has not finished or has failed: open the workflow run, wait for the green tick (or copy the red log to the chat) and try again. If no unit shows as available, that is the new rule working: a unit must be staffed into service first, so seat a crew on one in OPS.
-7. If a step is red, the owner copies that step's log into the chat. The code is **already pushed** by the time a later database step fails, so Vercel may be running new code against an old database; fix forward quickly, or roll back in Vercel (§4.5).
+All later database DDL belongs in idempotent SQL inside `UPGRADE_SQL` in `backend/scripts/upgrade.js`. Existing-database releases run this upgrade path; they do not replay all base migrations.
 
-> **Trap — "Create / reset the company owner login" is ticked by default.** Each run with it ticked resets the owner's password to the `ADMIN_PASSWORD` secret (undoing any in-app password change), clears lockouts, re-activates the account, and rewrites the owner's name and email from the boxes. With the email box blank it fails after the upgrade step already ran. Tick it only to create the owner or to recover a forgotten password. **[code]** (`scripts/bootstrap.js`). It does **not** reset the owner's authenticator (recovery codes or the platform admin do — §4.6).
+Any new table containing `tenant_id` must:
+1. Enable row-level security and the `tenant_isolation` policy.
+2. Be added to the explicit `GRANT` list for `ems_app_runtime`.
+3. Be added to the `REVOKE UPDATE, DELETE` list if append-only.
+4. Be tested by upgrading a database made from the previous commit, then running the new upgrade at least twice, then exercising the affected API using the restricted runtime role.
 
-### 4.3 What this pipeline cannot do
-
-| Need | Why | What to do |
-|---|---|---|
-| Delete or rename a file | `unzip -o` only adds and overwrites | List the files in the chat's reply. Owner: open the file on GitHub ▸ trash icon ▸ commit. **Nothing else removes orphans** (`backend/backend_dispatch.js` was one until the 2026-11-24 restore) |
-| Add a **new** `.sql` file | `.gitignore` contains `*.sql`, and the workflow's `git add -A` silently skips new ignored files while still committing edits to tracked ones **[verified]** | Put DDL in `UPGRADE_SQL` (a JS string in `upgrade.js`), or owner uploads the `.sql` through the GitHub UI, or remove the ignore rule |
-| Change `.github/workflows/*` | GitHub does not let the built-in token modify workflow files (platform rule, **not tested here**) | Owner edits the workflow in the GitHub UI (pencil icon). This is why the workflow never gained the `upgrade_dispatch.js` step that the Sprint 1 document promises |
-| Detect that a file in the zip is stale | No check exists | Rule 2 |
-| Run tests | The workflow does not; there is no CI (§11, issue 8) | Run them in the sandbox (§9.3) before delivering |
-
-### 4.4 Database changes — the only supported path
-
-Add idempotent SQL to `UPGRADE_SQL` in `backend/scripts/upgrade.js`. It runs in one transaction (failure rolls everything back, "Upgrade failed: …"). On a fresh database `migrate.js` applies the 8 files in `backend/migrations/` **then** `UPGRADE_SQL`; on an existing database the workflow runs **only** `UPGRADE_SQL`, so every later DDL change must live there **[verified]**.
-
-Patterns in use: `ADD COLUMN IF NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`, `DO $$ … IF to_regclass(...) IS NULL THEN … END IF; END $$` for one-time data moves, `CREATE OR REPLACE FUNCTION`, guarded constraints (`IF NOT EXISTS (SELECT 1 FROM pg_constraint …)`). Never drop or rename a column or table: Vercel rollbacks run old code against the newer schema.
-
-**A new table must be added to three hard-coded lists at the bottom of `UPGRADE_SQL`:**
-
-1. the **row-level-security array** (`FOREACH t IN ARRAY ARRAY['pcr_crew', …, 'unit_vehicle_log']`) — enables RLS and the `tenant_isolation` policy. A table with a `tenant_id` column and no RLS makes the API refuse to start (locally) or answer **HTTP 503** (on Vercel) **[refusal to start is verified by a test ("refuses to start if a table holding agency data lacks row-level security"); the Vercel 503 path is code-read]**;
-2. the **`GRANT SELECT, INSERT, UPDATE, DELETE ON …`** line for `ems_app_runtime`;
-3. the **`REVOKE UPDATE, DELETE ON …`** line if the table is an append-only record.
-
-A new `SECURITY DEFINER` function the app calls goes in the function array just above (`REVOKE ALL … FROM PUBLIC; GRANT EXECUTE … TO ems_app_runtime`). For fresh databases also mirror any append-only revoke in `ensureRuntimeRole` in `migrate.js`.
-
-> **Blind spot — tests cannot catch a missing grant.** Every test builds its database with `applyMigrations()` and *then* calls `ensureRuntimeRole()`, which blanket-grants the runtime role on every table. In production the role already exists, so a table created later is reachable only through the explicit lists above. A forgotten `GRANT` passes all tests and fails live with "permission denied for table …". After any DDL change, test it the production way (§9.3, "upgrade an existing database").
+Tests may blanket-grant the runtime role during test setup and therefore miss a missing production grant. A passing test suite alone is not sufficient evidence for a new table.
 
 ### 4.5 Rollback
 
-- **Code:** Vercel dashboard ▸ Deployments ▸ pick a previous good deployment ▸ promote / instant rollback (Vercel feature, **[unverified]** here). Safe because schema changes are additive.
-- **Source:** ask the chat to prepare a corrective zip from the exact earlier commit (`git show <hash>:<path>`), plus the list of files to delete. **Do not roll back by hand-uploading an old repo download** — that is how the Nov 8 rollback removed unrelated work (§13, lesson 2).
-
-### 4.6 Everyday runbooks
-
-| Task | How |
-|---|---|
-| Check what is deployed | `…/api/health` → `{ status, build, jwtKey, sessionSecret }` (`jwtKey: "missing"` is normal) |
-| First-time setup of an environment | Create the GitHub secrets (§10), then run the workflow with both database boxes ticked and the company boxes filled in |
-| Reset a forgotten owner password | Run the workflow with **Create / reset the company owner login** ticked and a new value in the `ADMIN_PASSWORD` secret |
-| Reset someone's password or 2-step sign-in | A supervisor or IT admin does it in **Team**; a platform admin can for any company in **Platform** |
-| Owner lost their phone | Use a recovery code (8 are shown once at enrolment) or have the platform admin reset their 2-step sign-in |
-| Create another company | **Platform** console (platform admin): creates the company, its owner, and the default checklist and certification types (`seed_tenant_defaults`) |
-| Add or rename units, vehicles, people | **Team** console. The `UNITS` input of `bootstrap.js` only matters on first setup |
-| Create the platform admin | Workflow with the platform-admin email filled in and the `PLATFORM_ADMIN_PASSWORD` secret set (12+ characters); the email must differ from every company email |
+- Code rollback: use a known-good Vercel deployment if available.
+- Source correction: build a small corrective ZIP from exact files at an exact commit and state the exact files to delete.
+- **Never** upload an old repository ZIP or restore a stale whole-repo snapshot. The November history demonstrates that this can erase unrelated, already completed work.
 
 ---
 
-## 5. Architecture
+## 5. Architecture & Invariants
 
-### 5.1 Repository layout
+### 5.1 Repository layout (key files)
 
 ```text
-.github/workflows/update-and-setup.yml   the only workflow (manual run)
-vercel.json                              two Vercel "services": backend (Express) + web (Vite); /api/* → backend
-backend/
-  server.js                              Express app; /api/health; mounts routers; fails closed if isolation is not enforced
-  backend_db.js                          pool, withTenant(), assertIsolationEnforced()
-  backend_auth.js                        sessions, challenges, requireAuth / requireRole, platform sessions
-  backend_mfa.js  backend_passwords.js   TOTP + recovery codes; scrypt hashing
-  backend_dispatch.js                    unit/call lifecycle rules: allowed status moves, overrides, the call-timeline helper (used by the units and incidents routes)
-  backend_geocode.js                     Census + Nominatim address search
-  backend_websocket.js                   Socket.IO (disabled on Vercel; no console uses it)
-  backend_routes_*.js                    one router per area (§7).  NOTE: backend_routes_example.js IS THE INCIDENTS ROUTER
-  migrate.js                             first-time setup: 8 SQL files + UPGRADE_SQL, then the restricted runtime role
-  migrations/*.sql                       the 8 base schema files (applied only on a fresh database)
-  scripts/upgrade.js                     UPGRADE_SQL — the ONLY place for later DDL; it also applies upgrade_dispatch.js
-  scripts/upgrade_dispatch.js            incident_events DDL (the call timeline) — applied by upgrade.js and migrate.js
-  scripts/bootstrap.js, bootstrap_platform.js   create the company + owner / platform admin from env vars
-  scripts/dev_token.js, bootstrap_example.sql    legacy helpers for the old RS256 token path
-  tests/*.test.js                        isolation, api-client, auth-admin, geocode, dispatch-lifecycle, manning (§9)
-  Dockerfile, docker-compose.yml         local container setup — stale and unverified (§11, issue 4)
-web/
-  src/App.jsx                            sign-in (2-step), session, role → screens, demo mode
-  src/api.js                             apiRequest(): bearer token, readable errors, X-Total-Count paging
-  src/storage-shim.js                    maps Claude-preview window.storage to sessionStorage
-  src/consoles/*.jsx                     the 10 screens (§8) plus 2 shared helpers: call_form.jsx, map_kit.jsx
-  src/__tests__/render.test.jsx          55 jsdom render/interaction tests
-docs/                                    master plan (spec) and DISPATCH_SPRINT1.md (inaccurate — §11, issue 1)
+.github/workflows/update-and-setup.yml   manual update/setup workflow
+vercel.json                              backend/web routing
+backend/server.js                        Express entry point and /health build number
+backend/backend_db.js                    pool, withTenant(), RLS/isolation checks
+backend/backend_auth.js                  sessions, auth and role helpers
+backend/backend_mfa.js                   TOTP/recovery codes and MFA encryption
+backend/backend_dispatch.js              call/unit lifecycle rules and timeline helper
+backend/backend_geocode.js               Census + Nominatim search
+backend/backend_routes_*.js               API routers by domain
+backend/migrate.js                       first-time schema migrations/runtime role
+backend/migrations/*.sql                  base schema (fresh database only)
+backend/scripts/upgrade.js                UPGRADE_SQL; only later DDL path
+backend/scripts/upgrade_dispatch.js       incident_events/call timeline DDL
+backend/scripts/bootstrap.js              company and owner bootstrap
+backend/scripts/bootstrap_platform.js     platform admin bootstrap
+backend/tests/*.test.js                   backend test suites
+web/src/App.jsx                           login, session, navigation and role-to-screen mapping
+web/src/api.js                            API client and bearer-token handling
+web/src/consoles/*.jsx                    application screens and shared UI
+web/src/consoles/call_form.jsx             call intake, address search and manual pin picker
+web/src/consoles/map_kit.jsx               shared Leaflet helpers
+web/src/__tests__/render.test.jsx          web rendering/interaction tests
 ```
 
-### 5.2 Multi-tenancy and the database
+### 5.2 Multi-tenancy and database
 
-- **Isolation lives in the database, not in route code.** Every company-owned table has `tenant_id` and a row-level-security policy keyed on `app.current_tenant_id`, which `withTenant()` sets per transaction. Routes get isolation by using `withTenant`; no per-query tenant filter is needed. **[code, verified by 18 isolation tests]**
-- **Two database logins.** The *owner* (`MIGRATION_DATABASE_URL`) runs migrations and bootstrap. The restricted *runtime* role `ems_app_runtime` (`DATABASE_URL`) runs the API; it is not a superuser and cannot bypass RLS. The API refuses to start as a role that bypasses RLS, or if a tenant table lacks RLS. On Vercel that check runs lazily per function instance and failure returns HTTP 503 **[startup refusal verified by tests; the Vercel 503 path is code-read]**.
-- **Sign-in happens before the company is known**, so it goes through `SECURITY DEFINER` functions (`auth_find_user`, `auth_record_login`, `platform_*`, `email_in_use`) — the only cross-company doors. `platform_admins` is unreachable by the app except through those functions.
-- **Append-only records** (the runtime role can INSERT and SELECT only): `audit_log`, `unit_status_history`, `pcr_amendments`, `controlled_substance_log`, `protocol_search_log`, `pcr_events`, `unit_checks`, `unit_check_items`, `unit_vehicle_log`. Mutual-aid links can be revoked by status change but never deleted. **[code, tests]**
-- **Audit log** is hash-chained per company (`audit_chain_verify`); triggers record who changed which columns, never the values; viewing a chart or an incident is logged; a refused request is itself logged. Readable only by `compliance_officer` and `read_only_auditor`. **[verified]**
-- Extensions: `pgcrypto`, `postgis`, `pg_trgm`.
-- The restricted role is **cluster-wide**: the test suites call `ensureRuntimeRole()` and so **reset the password of `ems_app_runtime` on whatever Postgres they run against** **[verified]**. Never point tests at a server that also hosts a database you care about.
+- **Database row-level security is the tenant boundary.** Company-owned tables use `tenant_id`, RLS and `tenant_isolation`, with the current tenant set by `withTenant()` per transaction.
+- Two database logins are used: migration/owner credentials for schema/bootstrap, and restricted `ems_app_runtime` credentials for the API. The runtime role must not bypass RLS.
+- Authentication before a tenant is known uses specific `SECURITY DEFINER` functions; do not create casual cross-tenant query paths.
+- Audit records, unit status history, PCR amendments/events, checks and other evidence tables are append-only for the runtime role. Do not add update/delete capability without a documented design decision.
+- Audit records are hash-chained per company. Actions and refused requests are recorded; never log patient values or secrets.
+- Use `withTenant()` for tenant data; do not rely on frontend filtering or a client-provided tenant identifier.
 
-### 5.3 Authentication and sessions **[code; behaviour verified by tests and the live smoke test]**
+### 5.3 Authentication and sessions
 
-1. `POST /auth/login` — email + password (scrypt, minimum 10 characters, constant-time, identical error for every account-revealing failure). Returns a short-lived *challenge*, not a session. 8 bad passwords lock the account for 15 minutes.
-2. `POST /auth/mfa/verify` — 6-digit authenticator code (or a recovery code). **Two-step sign-in is mandatory for everyone**, including platform admins. First login: `/auth/mfa/setup` shows the secret/QR, `/auth/mfa/enable` verifies a code and shows 8 single-use recovery codes **once**. A TOTP code works once (replay-protected).
-3. The session is an HS256 JWT signed with `SESSION_SECRET`: **12 h** for company users, **2 h** for platform admins; challenges last 5 or 15 minutes. Legacy RS256 tokens are accepted only if `JWT_PUBLIC_KEY` is set (leave it unset).
-4. **TOTP secrets are encrypted with AES-256-GCM using a key derived (HKDF) from `SESSION_SECRET`. Changing that secret makes every stored authenticator secret undecryptable and locks everyone out of step 2.** Treat `SESSION_SECRET` as permanent.
-5. **Every request re-checks the user in the database** (active user, active company, current role), so deactivation and role changes apply on the next request, not when the token expires.
-6. Roles: `dispatcher`, `crew`, `supervisor`, `qa_qi`, `compliance_officer`, `biller`, `it_admin`, `read_only_auditor`. A person can hold several; anyone who works on a unit needs a `field_level` (`mvo`, `emt`, `aemt`, `paramedic`) and gets `crew` automatically.
-7. The browser keeps the session in `localStorage["ems:session"]` (§11, issue 12).
-8. **Authorization reality:** role checks exist for administration, staffing, QA, compliance, reports, audit and platform routes. **They do not exist for the dispatch routes** (§11, issue 2).
+- Company sign-in is password plus mandatory authenticator/MFA. Passwords use scrypt. The platform-admin session is separate.
+- `SESSION_SECRET` signs HS256 sessions and is also the root key for current MFA-secret encryption. Never rotate it without a migration and re-enrolment plan.
+- Requests re-check the user, company and current role so deactivation and role changes take effect promptly.
+- The browser currently stores the session in `localStorage["ems:session"]` (security issue §11.12).
+- The role list includes `dispatcher`, `crew`, `supervisor`, `qa_qi`, `compliance_officer`, `biller`, `it_admin` and `read_only_auditor`. Users may hold multiple roles; clinical field levels include MVO, EMT, AEMT and paramedic.
 
-### 5.4 Real-time
+### 5.4 Authorization reality — do not misrepresent it
 
-`backend_websocket.js` (Socket.IO rooms per company and per incident, using the same authority check) exists but: the server skips sockets when `VERCEL` is set, only the unit-status route broadcasts, and **no console subscribes**. The consoles poll: dispatch and field-unit every 10 s (only while the tab is visible), OPS every 15 s. Scaling Socket.IO past one process would need a Redis adapter. Real push on Vercel needs a separate host or a managed pub/sub (roadmap R9).
+The frontend menu is a presentation filter, not a security boundary. Server-side authorization must decide every action.
 
-### 5.5 Maps, routing, address search
+At `df8ff93`, dispatch/incident operations still have a known authorization gap: incident routes and some unit status operations accept broader access than the intended product policy. The owner has explicitly deferred changing dispatch permissions during the current development phase. Keep the gap visible; do not silently change roles or claim it is safe. Revisit and resolve it before any real-data pilot or operational use.
 
-- `GET /geocode?q=` (any signed-in user) needs **`GEOCODE_ENABLED=true`** (off by default so tests never call out). A query that starts with a house number goes to the **US Census** geocoder first (interpolates house numbers), then **OpenStreetMap Nominatim** adds places. Results say how precise they are (`address`, `street`, `place`) so the screen can warn. Creating a call geocodes automatically when no coordinates are sent. **[code, 6 tests with mocked fetch]**
-- In the browser: **Leaflet 1.9.4** is loaded from cdnjs at runtime; trip preview and ETA use the **public OSRM demo server**; the traffic layer needs **`VITE_TOMTOM_KEY`** at build time and otherwise shows "Traffic: not configured". All of these are free public services with no SLA (§11, issue 9).
-- **Every map is its own stacking context** (2026-11-27). `useLeafletLoader` adds `.leaflet-container{isolation:isolate}` and the dispatch map's wrapper is `isolate` too, so Leaflet's layers (z-index up to 1000) and the app's own map legend (500) cannot paint over the new-call sheet (40). On a phone they used to cover its fields **[verified in a phone-size Chromium]**.
-- **A pin can always be placed by hand** (2026-11-27, from the owner; search added 2026-11-29). The new-call form has a **Map** button beside **Find** for the pickup and for the destination. The picker opens on the pin already found (zoomed to the buildings), else near the other pin or the dispatch map's hint, else on the default view (`40.85, -73.89`, zoom 12), and reminds the dispatcher which address is being placed. To find the block the dispatcher **searches a cross street, a neighbour's house number or a landmark** (Enter or **Search**): the search looks within about 3 km of where the picker's map is looking (`/geocode` with `span=0.03`, so "Broad Avenue" means the one nearby, not one of four around Palisades Park), and tapping a result brings the map and the pin there. Then tap the exact building or drag the pin; **Bigger map** enlarges the map; **Use this spot** and **Cancel** stay pinned to the bottom of the picker. The result is plain `lat`/`lon` (6 decimals), like any pin. A hand pin **survives edits to the address text**, while a pin from a search clears when the text changes, and the form says which kind it is. Nothing is reverse-geocoded, so the typed address stays the address, and intersections ("A & B") are only as good as the geocoder (R15) **[code; verified in the browser and by tests]**.
-- The geocoder lists rows with identical labels once: two street segments used to appear as two identical "Street only" rows.
-- `GET /geocode` takes an optional `span` (degrees either side of `lat`/`lon`, kept between 0.005 and 0.5; the default 0.5 is about 100 km across): a preference for nearby results, not a limit **[code, tested]**.
+### 5.5 Realtime behaviour
 
-### 5.6 Web app
+Socket.IO code exists but is disabled on Vercel; no console currently relies on push updates. Dispatch/field screens poll about every 10 seconds and OPS about every 15 seconds. A future real-time design requires a separate always-on host or managed pub/sub; do not assume sockets are active on Vercel.
 
-Hash-routed single page (`#/dispatch`, `#/ops`, …). `App.jsx` shows each role only its screens — **this only tidies the menu; it is not security** — and adds the ePCR screen for `emt`/`aemt`/`paramedic` field levels. A global `fetch` wrapper signs the user out on any 401 from the app's own API. A **demo mode** (sample data, nothing saved) exists for dispatch, field, ePCR and compliance. The consoles were first written against Claude's artifact preview `window.storage`; `storage-shim.js` maps it to `sessionStorage`. Styling is a mix of per-console inline colour tokens and Tailwind classes; the theme is dark.
+### 5.6 Maps, routing and geocoding
+
+- `GEOCODE_ENABLED=true` is required for server address search. The server uses the US Census geocoder and OpenStreetMap Nominatim.
+- The web map uses Leaflet 1.9.4 from a CDN. Route/ETA uses the public OSRM demo service. Optional traffic display requires `VITE_TOMTOM_KEY`. These free public services have no production SLA.
+- The optional geocoder `span` narrows the geographic preference around a supplied point. It is clamped to 0.005–0.5 degrees and is not a hard filter.
+- Manual pin placement is supported for pickup and destination. Manual coordinates remain tied to the dispatcher-selected position, while search-derived pins are tied to the searched text.
+- Each Leaflet map must remain in its own stacking context (`isolation: isolate`) so Leaflet's high z-index layers do not cover dialogs or sheets.
+- A manually placed pin is not reverse-geocoded yet; the typed address can differ from the nearest mapped address. Treat the coordinates as manually selected, not independently address-verified.
+
+### 5.7 Web app and appearance
+
+- The app is a hash-routed single page; `ROLE_VIEWS` in `web/src/App.jsx` controls the menu only.
+- `App.jsx` currently uses a fixed dark colour palette. Console components also contain inline colour values; there is no full-application appearance setting at `df8ff93` [code].
+- A future light theme must centralize/shared-theme tokens and cover every screen, dialog, form, map overlay, input, text and status state. Do not add a toggle that changes only the top-level background.
+- The user's requested preference should persist per user. Check the existing account/settings architecture before choosing storage; browser-only storage may not follow the user to another device.
 
 ---
 
-## 6. Domain model and vocabulary
+## 6. Domain Model and Vocabulary
 
-| Term | Meaning in this codebase |
+| Term | Meaning |
 |---|---|
-| **Company / agency / tenant** | One customer. Everything below belongs to exactly one. A **platform admin** manages companies and accounts but has no route to a call or a chart |
-| **Unit** | A *crewed team* ("Medic 1", "BLS 2") with a capability level `BLS`, `ALS` or `CCT`. Status: `available`, `assigned`, `en_route`, `on_scene`, `transporting`, `at_destination`, `out_of_service` |
-| **Fleet vehicle** | The *physical ambulance* with a number painted on it (`fleet_vehicles`). **A vehicle goes with the crew** (2026-11-25, from the owner): only a crewed unit can be given one, it is picked in OPS in the same moment as the crew, the picker offers only vehicles that are in service and not on another unit, and it is released automatically when the last person comes off an idle unit (history row "Crew taken off: vehicle released"). It can be swapped mid-shift (`unit_vehicle_log`). **Inspections belong to the vehicle.** (Nov 22 design; it replaced an earlier `unit_vehicle_history` design from Nov 8 that no longer exists) |
-| `vehicles` table | **Legacy name for the unit's definition** — it holds `unit_designation` and `capability_level`. Not the ambulance. Easy to confuse with `fleet_vehicles` |
-| **Crew seat** | `driver` or `non_driver`; at most 3 people per unit. An MVO always drives; an EMT/AEMT may drive on an ALS/CCT unit paired with a paramedic |
-| **Unit position** | There is no GPS tracking yet, so the map **infers** a position (on scene = at the pickup, transporting = half-way between pickup and drop-off, at destination = at the drop-off) and draws inferred positions **dashed**. A real fix newer than 5 minutes always wins; a crew member can opt in with "Share my location with dispatch" on the Field screen (the phone's browser location, at most every 10 s). Tracking tied to a **vehicle number** is R13 **[code]** |
-| **Staffing rule** | An ALS unit needs a paramedic to go in service; an EMT or MVO may ride with one. `reconcileUnit` keeps a unit's in-service state in step with its crew **[code, tested]** |
-| **Certification** | A database trigger refuses to seat crew with a missing or lapsed certification for the unit's level |
-| **Incident (call)** | `incident_type`: `emergency_911`, `ift_scheduled`, `ift_on_demand`, `mutual_aid`. `priority`: `critical`, `emergent`, `urgent`, `routine`. `capability_needed`: BLS/ALS/CCT. Has a scene and optional destination (a saved **facility** or free text) |
-| **Assignment** | `incident_unit_assignments`, role `primary`, `als_intercept`, `support`, `mutual_aid`. The database guarantees one active primary per call and **one active call per unit** (partial unique indexes) |
-| **Status moves** | A unit on a call moves forward only: `assigned` → `en_route` → `on_scene` → `transporting` → `at_destination`. Leaving the call is a release, a completion, or "Available" from `at_destination` (which clears the unit and leaves the call open). A unit with no call may be set `available`, `out_of_service` or `en_route` only, and going back in service needs its crew requirements met. Anything else needs an **override** by a supervisor, dispatcher or IT admin with a written reason, recorded in the audit log **[code; verified 2026-11-24]** |
-| **Call timeline** | `incident_events`, append-only: `call_received`, `unit_assigned`, `unit_en_route`, `unit_on_scene`, `unit_transporting`, `unit_at_destination`, `unit_cleared`, `unit_released`, `call_closed`, `call_cancelled`. Written in the same transaction as each change; no patient data. Read with `GET /incidents/:id/events` |
-| **ePCR (patient care record)** | `draft` → `submitted` → QA `approve` or `reopen` → `finalized`. One chart per (call, unit). Finalized charts are immutable, enforced by trigger and at the API. Amendments are separate rows |
-| **Mutual aid** | A grant lets another company *see* a call (never write), capped at 72 hours by a CHECK constraint, revoked by status. Shared calls redact patient and contact fields |
-| **Shift** | A scheduled period for a crew member, optionally on a unit; overlaps per person are refused |
-| **Unit check** | A checklist run. Who does what: the driver the vehicle checks, an EMT or above the BLS equipment, the paramedic the ALS equipment |
-| **Starter data** | `seed_tenant_defaults()` gives each new company certification types (EMT-B, PARAMEDIC) and a *generic* checklist; the real NYS inventory is meant to be imported by a supervisor |
-| **Response-time report** | Four intervals from recorded data — dispatch, turnout, travel, response — as medians and 90th percentiles. A call with missing status taps counts as a call but has no timed intervals |
+| Company / agency / tenant | One customer. Company-owned records must be isolated by database RLS. |
+| Unit | A crewed team (e.g. Medic 1) with BLS, ALS or CCT capability. A unit is not the physical ambulance. |
+| Fleet vehicle | The physical ambulance in `fleet_vehicles`. OPS assigns it to a crewed unit; vehicles are offered only when in service and free. Inspections belong to the vehicle. |
+| Crew seat | `driver` or `non_driver`; at most three people per unit. Field level/certification rules constrain staffing. |
+| Incident / call | `emergency_911`, `ift_scheduled`, `ift_on_demand` or `mutual_aid`; priority is critical, emergent, urgent or routine. Has a scene and optional destination. |
+| Assignment | `incident_unit_assignments`, with primary, ALS intercept, support or mutual-aid role. Database constraints prevent multiple active primary assignments and one unit taking multiple active calls. |
+| Call timeline | Append-only `incident_events`, written with lifecycle changes. It contains operational event metadata, not patient narrative. |
+| ePCR | Draft → submitted → QA approve/reopen → finalized. Finalized charts are locked; amendments are separate records. |
+| Mutual aid | Time-limited read-only access to a shared call; patient/contact fields are redacted. |
+| Unit position | Often inferred from call status unless a recent/opted-in location fix exists. Inferred map positions are dashed. Vehicle-bound AVL is future work. |
+
+Unit status moves follow the existing lifecycle rules in `backend_dispatch.js`. Do not bypass them in UI code or create a new direct status path. Overrides require the applicable elevated role and a written reason recorded in the audit log. Do not casually change certification, crew/vehicle ownership, unit/vehicle identity or append-only evidence semantics.
 
 ---
 
-## 7. API map **[code]** — all routes are under `/api`
+## 7. API Map and Current Role Notes [code]
 
-Every router except sign-in demands a valid session (`router.use(requireAuth)`); platform routes demand a platform session. "Any role" means *any signed-in person of that company*. Guards: **ADMIN** = supervisor, it_admin · **STAFFING** = supervisor, it_admin, dispatcher · **AUDIT** = compliance_officer, read_only_auditor.
+All application routes are under `/api`. Sign-in/challenge routes are public; other company routes require a session; platform routes require the separate platform session. The names below describe the source at `df8ff93`, not a proposed permission matrix.
 
-| Area (file) | Routes | Who |
+| Area | Main routes / purpose | Current source-level access note |
 |---|---|---|
-| Health (`server.js`) | `GET /health` → `{status, build, jwtKey, sessionSecret}` | public |
-| Sign-in (`backend_routes_auth.js`) | `POST /auth/login`, `/auth/mfa/setup`, `/auth/mfa/enable`, `/auth/mfa/verify` | public (challenge token) |
-| Me (`…_auth`) | `GET /auth/me` (who, unit, current call), `GET /me/stats`, `POST /auth/change-password` | any role |
-| **Incidents** (`backend_routes_example.js` — **the file name is a misnomer**) | `GET /incidents` (every open call plus the last 24 h of closed ones — `?closedHours=` up to 168 — open first, capped at 500; sends `X-Server-Time`), `GET /incidents/:id/events` (the call timeline), `GET/PATCH /incidents/:id`, `POST /incidents`, `POST /incidents/:id/cancel`, `POST /incidents/:id/assignments`, `DELETE /incidents/:id/assignments/:unitId`, `POST /incidents/:id/complete` | **any role — no check** (§11, issue 2) |
-| Mutual aid (same file) | `POST /mutual-aid/grants`, `POST /mutual-aid/grants/:linkId/revoke` | supervisor, compliance_officer |
-| Units (`…_units`) | `GET /units`, `PATCH /units/:id/status` | any role; a user whose *primary* role is `crew` may move only their own unit |
-| Unit location (`…_location`) | `PATCH /units/:id/location` | any role (own-unit rule inside) |
-| Admin (`…_admin`) | `GET/POST /users`, `PATCH /users/:id`; `POST /units`, `PATCH/DELETE /units/:id`; `PATCH /vehicles/:id`; `POST /certification-types`, `POST /certifications`, `DELETE /certifications/:id` | ADMIN |
-| | `GET /ops/roster`, `PUT /crew/:id/unit`, `PATCH /crew/:id/seat` | STAFFING |
-| | `GET /geocode?q=&lat=&lon=&span=` (address and place search; `span` is optional), `GET /certification-types` | any role |
-| Fleet (`…_fleet`) | `GET /fleet` (`?available=1` = in service and not on a unit, which is what the OPS picker uses); `POST /fleet`, `PATCH/DELETE /fleet/:id` | any / ADMIN |
-| | `POST /fleet/:id/out-of-service`, `…/return-to-service`, `PUT /units/:id/vehicle` (409 unless the unit has crew; an out-of-service or already-used vehicle is refused; `null` takes it off) | STAFFING |
-| Inspections (`…_inspections`) | `GET /checklist`, `GET /unit-checks/status`, `POST /unit-checks` | any role (who may run which check is enforced inside) |
-| | `POST /checklist`, `PATCH /checklist/:id`, `POST /checklist/import`, `POST /unit-checks/inspection` | ADMIN |
-| Facilities (`…_facilities`) | `GET /facilities`; `POST /facilities`, `PATCH /facilities/:id` | any / ADMIN |
-| Schedule (`…_schedule`) | `GET /schedule?from=&to=` (both required), `POST /schedule`, `PATCH/DELETE /schedule/:id`, `POST /schedule/apply` | STAFFING |
-| | `GET /schedule/mine` | any role |
-| ePCR (`…_pcr`, `…_pcr_detail`, rules in `backend_pcr_access.js`) | `POST /pcr`, `GET /pcr/mine`, `GET /pcr/:id`, `PATCH /pcr/:id/narrative`, `POST /pcr/:id/vitals`, `…/procedures`, `…/medications`, `PUT …/disposition`, `DELETE /pcr/:id/{vitals,procedures,medications}/:entryId`, `POST /pcr/:id/submit` | per-chart access rules inside |
-| QA (`…_qa`) | `GET /qa/charts`, `POST /pcr/:id/reopen`, `POST /pcr/:id/approve` | qa_qi |
-| Compliance (`…_compliance`) | `GET /certifications`, `GET /vehicles`; `GET /pcr-review` | any role / qa_qi, compliance_officer, read_only_auditor |
-| Reports (`…_reports`) | `GET /reports/response` | supervisor, it_admin, compliance_officer, read_only_auditor |
-| Audit (`…_audit`) | `GET /audit`, `GET /audit/verify` | AUDIT |
-| Platform (`…_platform`, platform session only) | `GET /platform/me`, `GET/POST /platform/tenants`, `PATCH /platform/tenants/:id`, `GET /platform/tenants/:id/users`, `PATCH /platform/users/:id` | platform admin |
+| Health | `GET /health`, `/api/health` | Public; returns status, build, JWT-key and session-secret status. |
+| Sign-in | `/auth/login`, MFA setup/enable/verify | Public challenge flow. |
+| Me | `/auth/me`, `/me/stats`, change password | Signed-in company user. |
+| Incidents | list/read/create/update/cancel/assign/release/complete, plus `/incidents/:id/events` | Any authenticated role at this baseline; known gap §11.2. |
+| Mutual aid | grant/revoke | Supervisor and compliance officer. |
+| Units/location | list, status and location | Status route has limited own-unit handling for primary crew role; known access gap remains. |
+| Admin/staffing | users, units, crew seats, certifications, roster | ADMIN/STAFFING helper sets in backend; do not infer from UI alone. |
+| Geocoding | `GET /geocode?q=&lat=&lon=&span=` | Authenticated user; `GEOCODE_ENABLED` required. |
+| Fleet/inspections/facilities | vehicles, checks, saved facilities | Role rules vary by action; inspect router before changes. |
+| Schedule | schedule create/update/delete/apply, own schedule | STAFFING for management; signed-in access to own schedule. |
+| ePCR | create/read/edit chart, vitals, procedures, meds, disposition, submit | Per-chart access rules. |
+| QA | review, approve and reopen | `qa_qi`. |
+| Compliance/reports/audit | certifications, PCR review, response report, audit log/verify | Role-specific routes; inspect exact guards in source. |
+| Platform | tenant/account management | Platform admin only; deliberately no call/chart read access. |
+
+Backend helper groups documented in source: `ADMIN` = supervisor and IT admin; `STAFFING` = supervisor, IT admin and dispatcher; `AUDIT` = compliance officer and read-only auditor. These groups do not establish a final dispatch authorization matrix.
 
 ---
 
-## 8. Web consoles and who sees them **[code]**
+## 8. Web Screens
 
-`ROLE_VIEWS` in `web/src/App.jsx` decides the menu; the server decides what is allowed. A person with several roles gets every screen any of them gets; `emt`/`aemt`/`paramedic` field levels additionally get **ePCR** (MVOs drive, they do not chart).
+The `ROLE_VIEWS` menu mapping is in `web/src/App.jsx`; server routes remain the authority.
 
-| Screen | File (lines) | Seen by | What it does |
-|---|---|---|---|
-| **Dispatch** | `dispatch_console.jsx` (1131) + `call_form.jsx`, `map_kit.jsx` | dispatcher, supervisor | Map on the left; on the right the **transport queue** and **unit board**, each a panel that scrolls inside itself (one screen tall on a desktop, so the page does not grow with the agency). Chips with counts narrow either list once it is long; available units sort first; a call already covered at the level it needs hides its extra "nearest additional unit" suggestion until it is opened, while a call lacking the level it needs keeps it; a unit picked on the map scrolls into view. New-call form and draft tray (**Find** an address, or **Map** to drop the pin by hand, with a search for a cross street or nearby address and a bigger map), assign/release/complete/cancel, address search, trip preview, optional traffic layer. Refreshes every 10 s. Has a demo mode |
-| **OPS** | `ops_console.jsx` (298) | dispatcher, supervisor, it_admin | Crew units: put people on units and seats. **The vehicle is picked here, like the crew:** a crewed unit with none shows "Which vehicle is this crew taking?" with a picker of free in-service vehicles; an empty unit shows no vehicle row (one still holding a vehicle can release it); "Switch vehicle" handles breakdowns. Refreshes every 15 s |
-| **Schedule** | `schedule_console.jsx` (185) | dispatcher, supervisor, it_admin | Shifts, with overlap warnings |
-| **Field Unit** | `field_unit_console.jsx` (476) | crew | Driven by `/auth/me`: your unit, your current call, status buttons, unit checks, shifts, profile and stats. Demo mode uses sample data only |
-| **ePCR** | `epcr_charting.jsx` (1091) | emt, aemt, paramedic | Patient chart: vitals, procedures, medications, narrative, disposition, submit. **Patient-identifying fields are not stored encrypted (§11, issue 11)** |
-| **QA/QI** | `qa_console.jsx` (142) | qa_qi | Review submitted charts, approve or send back |
-| **Reports** | `reports_console.jsx` (84) | supervisor, it_admin, compliance_officer, auditor | Response-time medians and 90th percentiles |
-| **Compliance** | `compliance_console.jsx` (352) | supervisor, compliance_officer, biller, auditor | Certifications and fleet are live. Per `backend/README.md`, *Investigations is demo data with no backing table* and **no screen shows the audit trail** although `GET /audit` exists **[docs — re-verify]** |
-| **Team** | `team_console.jsx` (684) | supervisor, it_admin | People (roles, field levels, certifications, password and 2-step resets), units (a vehicle shows only while the unit is crewed; "Needs a vehicle" if crewed without one), fleet vehicles, checklists, saved places |
-| **Platform** | `platform_console.jsx` (148) | platform admin only | Companies and accounts; deliberately cannot read a call or a chart |
-
----
-
-## 9. Testing
-
-### 9.1 Inventory **[verified 2026-11-25]**
-
-| File | Tests | Covers |
+| Screen | File | Purpose |
 |---|---|---|
-| `backend/tests/isolation.test.js` | 18 | restricted runtime role; company isolation; mutual-aid sharing (read-only, 72 h cap); append-only audit and chain-of-custody; audit hash chain incl. concurrency; certification hard-block; atomic status/complete |
-| `backend/tests/api-client.test.js` | 32 | incident and unit routes; PCR lifecycle and finalized-chart lock; mutual-aid role check; audit access; deactivated users, role changes and suspended companies take effect immediately; live-feed authority; **refuses to start** without RLS |
-| `backend/tests/auth-admin.test.js` | 18 | two-step sign-in; multiple roles; staffing and seat rules; user editing and lists; unit checks by role; saved places; schedule; response report; unit rename/delete/retire; lockout after 8 bad passwords; resets; platform admin |
-| `backend/tests/geocode.test.js` | 8 | address labelling and ordering, identical rows listed once, the local-preference `span`, with `fetch` mocked |
-| `backend/tests/dispatch-lifecycle.test.js` | 11 | Sprint 1 rules (assignment guard, races, status rules, board, closed-call refusal, timeline append-only). **In the `npm test` script since 2026-11-24; 11 / 11 pass (it was 1 / 11 before the restore)** |
-| `backend/tests/manning.test.js` | 3 | a vehicle goes with the crew: refused for an empty unit, the picker's list (in service and free only), released with a history row when the last person comes off; deactivating someone or taking them off the field puts the unit out of service; a mid-call unit is left alone; manual release |
-| `web/src/__tests__/render.test.jsx` | 72 | every console rendering and basic interaction in jsdom, sign-in, role routing; the OPS vehicle picker, Team vehicle labels, the dispatch board's ordering, chips and collapse rules; pinning an address by hand — searching a cross street or nearby address, the bigger map (with a stand-in for Leaflet) — and the map isolation rule |
+| Dispatch | `dispatch_console.jsx`, `call_form.jsx`, `map_kit.jsx` | Map, transport queue, unit board, New Call intake, draft tray, assignment/release/complete/cancel and trip preview. |
+| OPS | `ops_console.jsx` | Crew/unit seating and assignment of available fleet vehicles. |
+| Schedule | `schedule_console.jsx` | Shifts and overlap warnings. |
+| Field Unit | `field_unit_console.jsx` | Crew member's own unit, call, status, checks, shifts and profile. |
+| ePCR | `epcr_charting.jsx` | Patient-care charting; PHI security gaps remain. |
+| QA/QI | `qa_console.jsx` | Submitted chart review and approve/send-back. |
+| Reports | `reports_console.jsx` | Response-time reporting. |
+| Compliance | `compliance_console.jsx` | Certifications/fleet views and compliance workflow. Investigations may still be demo-only; re-check before changing. |
+| Team | `team_console.jsx` | People, roles, certifications, units, vehicles, checklists and saved places. |
+| Platform | `platform_console.jsx` | Platform-level company/account management; no incident/chart access. |
 
-### 9.2 Blind spots — a green run does **not** prove these
+### New Call intake and appearance backlog
 
-1. **The `npm test` script is a hand-written list of five files.** A new test file is not run until someone adds it — that is how the dispatch tests were dropped before (§11, issue 3). R3 replaces the list with a directory run.
-2. **Missing database grants** pass every test (§4.4).
-3. **Tests need a disposable server**: each suite runs `DROP SCHEMA public CASCADE` on `TEST_DATABASE_URL` and resets the cluster-wide `ems_app_runtime` password (§5.2).
-4. **jsdom has no layout.** Layout was checked in the sandbox's Chromium (§9.4), not on real phones; OSRM, TomTom and print layouts are not exercised.
-5. **Geocoding is mocked.** The live Census and Nominatim services are never called by tests.
-6. **Vercel serverless mode** is only partly covered (some suites set `VERCEL=1`); the deployed topology is untested.
-7. **No continuous integration** — nothing runs the tests on a push (§11, issue 8).
+- Current New Call form supports address search, a Map action for manual pinning, cross-street/nearby search in the pin picker, and a draft tray.
+- **Requested but not implemented:** desktop expand-to-full-available-page, restore-to-current-compact-size and minimize. The minimized draft must retain all entered fields, selected addresses, coordinates and other draft state.
+- **Requested but not implemented:** make the “New call intake” title clearly readable in dark mode; use an explicit theme token rather than allowing it to inherit an unsuitable default text colour.
+- **Requested but not implemented:** add Settings → Appearance with Dark and Light choices. Apply throughout all ten screens and all shared dialogs/forms/overlays. Persist the setting for the individual user.
 
-### 9.3 Sandbox recipe **[verified 2026-11-23, Ubuntu 24.04, run as root]**
-
-```bash
-# one-time: Postgres 16 + PostGIS
-apt-get update && apt-get install -y postgresql postgresql-contrib postgresql-16-postgis-3
-service postgresql start        # it can stop between tool calls — start it again when connections are refused
-su postgres -c "psql -c \"CREATE ROLE ems_owner SUPERUSER LOGIN PASSWORD 'owner_pw'\""
-su postgres -c "psql -c \"CREATE DATABASE ems_test OWNER ems_owner\""
-
-git clone https://github.com/n0nam3-bot/EMS.git && cd EMS
-(cd backend && npm ci) && (cd web && npm ci)
-
-# backend: all suites, including the one the script leaves out
-cd backend
-export TEST_DATABASE_URL=postgres://ems_owner:owner_pw@localhost:5432/ems_test
-npm test                                                                  # the scripted list
-node --test --test-concurrency=1 --test-timeout=60000 tests/dispatch-lifecycle.test.js
-
-# web
-cd ../web && npm test && npm run build
-```
-
-**Test a database change the production way** (what the workflow does to an existing database): build a database from the *previous* commit (`npm run migrate`, then `node scripts/upgrade.js`, with `MIGRATION_DATABASE_URL` and `RUNTIME_DB_PASSWORD` set), check out your new code, run **only** `node scripts/upgrade.js` against that same database, run it a second time (must succeed), then start `node server.js` with `DATABASE_URL` set to the `ems_app_runtime` login and exercise the new routes. Re-set that role's password first if a test run has changed it: `ALTER ROLE ems_app_runtime PASSWORD '…'`.
-
-Sandbox notes: `/bin/sh` is `dash` (use `bash` for scripts); background processes do not survive between tool calls; `https://api.github.com` is rate-limited for unauthenticated use; the chat's fetch tool cannot open `vercel.app` or `github.com` pages, so the live site cannot be checked from a chat.
-
-
-### 9.4 Visual check recipe **[verified 2026-11-25]**
-
-jsdom has no layout, so look at the screen. A Chromium build is **preinstalled** in the sandbox (`/opt/pw-browsers/chromium-*/chrome-linux64/chrome`); `npm i playwright-core` (npm works) drives it with `executablePath` and `--no-sandbox`. None of the scripts belong in the repo. The recipe that was used:
-
-1. Build a database from the current code (`npm run migrate`, `node scripts/upgrade.js`, `scripts/bootstrap.js`) and seed it **through the API** as the owner so every rule applies: units, fleet vehicles, people (`POST /users`), **paramedic certifications** (the database refuses to seat a paramedic on an ALS unit without a current ALS-level certification), crew (`PUT /crew/:id/unit`), vehicles (`PUT /units/:id/vehicle`), calls (`POST /incidents`, sending `lat`, `lon`, `destLat`, `destLon`), then assignments and status moves. Print **every** failure, not the tail of the log: a `tail` once hid that all paramedic placements had failed.
-2. Do everything in one script, because background processes die between tool calls: spawn `node server.js` as the `ems_app_runtime` login, serve `web/dist` from a tiny Node server that proxies `/api` to it, sign in through the real API (`/auth/login`, then `/auth/mfa/verify` with a code from `backend_mfa.js`; reset `mfa_last_step` to 0 first), and put the returned `{kind, token, expiresAt, user, agency}` into `localStorage["ems:session"]` with `addInitScript`.
-3. The sandbox cannot reach the internet: route the Leaflet CDN requests to the `leaflet` npm package and answer tile requests with a blank PNG.
-4. Screenshot at 1440×900 and 390×844 and read `document.documentElement.scrollHeight` (the dispatch page went 6307 px → 900 px on desktop and 8719 px → 2211 px on a phone). Drive flows with real clicks and check the database after each one.
-5. To see what is painted where, ask the browser: `document.elementFromPoint(x, y)` at the centre of a form field, then `el.closest('.leaflet-container')`. That found the map covering the new-call sheet at 390×844; the two only collide on small screens.
-6. To test a map interaction in jsdom, install a stand-in `window.L` (the loader treats an existing `window.L` as ready) that records the maps and markers, then tap it by calling the recorded `click` or `dragend` handler (see the "call form: pin it by hand" tests).
 ---
 
-## 10. Environment variables and secrets
+## 9. Testing and Verification
 
-| Where | Name | Needed | Notes |
+### 9.1 Historical verified results
+
+The following are the latest full test results recorded before commit `df8ff93`; they are historical and must not be represented as a fresh run of that commit:
+
+| Check | Last recorded result | Evidence date |
+|---|---:|---|
+| Backend tests (isolation, API client, auth/admin, geocode, dispatch lifecycle, manning) | 90/90 passed | 2026-11-29 |
+| Web tests (`web/src/__tests__/render.test.jsx`) | 72/72 passed | 2026-11-29 |
+| Web `npm run build` | Passed; bundle recorded as 457 kB JS / 133 kB gzip | 2026-11-29 |
+| Fresh-database migrate, upgrade twice, bootstrap twice | Passed | Earlier sandbox run; see original delivery history |
+| Production-style upgrade of an existing database | Passed for the 2026-11-24 Sprint 1 restore | 2026-11-24 |
+| Live smoke test of restored backend | 20/20 operations | 2026-11-24 sandbox |
+| Owner production confirmation | Build 10; test call created and unit assigned | 2026-11-25 |
+
+`df8ff93` modifies geocoding and web test files. Exact post-commit totals are **not recorded here** until the suites are rerun against the exact commit.
+
+### 9.2 Required test procedure
+
+- Backend: install with `npm ci`; use a disposable PostgreSQL 16 + PostGIS database; set `TEST_DATABASE_URL`; run `npm test` and separately run `node --test --test-concurrency=1 --test-timeout=60000 tests/dispatch-lifecycle.test.js` if the package script does not include every suite.
+- Web: from `web/`, run `npm test` and `npm run build`.
+- For DDL: create a database at the previous commit, run migrations/upgrade; switch to the new code; run only `node scripts/upgrade.js` twice; start the backend as the restricted runtime user; test the changed routes.
+- Visual/UI work: jsdom does not prove layout. Use a real browser at desktop and phone dimensions when available; inspect z-index, clipping, scroll height, focus, keyboard handling, form preservation and pointer targets.
+- Do not point destructive test suites at a database containing information you care about. Test setup can drop the public schema and reset the cluster-wide `ems_app_runtime` password.
+- The current workflow does not run tests automatically. A green deployment workflow is not evidence that the test suite passed.
+
+---
+
+## 10. Environment Variables (names only; never put values in this file)
+
+| Where | Variable | Purpose / note |
+|---|---|---|
+| Vercel backend | `DATABASE_URL` | Restricted `ems_app_runtime` connection. |
+| Vercel backend | `SESSION_SECRET` | 32+ random characters; session signing and current MFA encryption root. Never rotate casually. |
+| Vercel backend | `GEOCODE_ENABLED` | Must be exactly `true` to enable address search. |
+| Vercel backend | `ALLOWED_ORIGIN` | Recommended site origin for CORS. |
+| Vercel backend | `PG_POOL_MAX` | Pool size; default 3 on Vercel. |
+| Vercel backend | `JWT_PUBLIC_KEY` | Legacy RS256 path; normally unset. |
+| Vercel backend | `WS_REVALIDATE_MS` | WebSocket session recheck; sockets are not used on Vercel. |
+| Vercel web build | `VITE_API_URL` | Defaults to the site's own `/api`. |
+| Vercel web build | `VITE_TOMTOM_KEY` | Optional public traffic map key. It is visible in the browser bundle by design. |
+| GitHub Actions | `MIGRATION_DATABASE_URL` | Direct Neon owner/migration connection. |
+| GitHub Actions | `RUNTIME_DB_PASSWORD` | Password for restricted runtime role during first setup. |
+| GitHub Actions | `ADMIN_PASSWORD` | Company owner password; routine workflow runs must not reset it. |
+| GitHub Actions | `PLATFORM_ADMIN_PASSWORD` | Used only when creating platform admin. |
+| Tests only | `TEST_DATABASE_URL`, `NO_SHIM` | Disposable database and optional storage-shim diagnostic. |
+
+The owner alone can confirm which variables are currently set in Vercel/GitHub. Do not ask the owner to paste secret values into chat or commit them.
+
+---
+
+## 11. Known Issues (keep numbering stable)
+
+Priority labels: **P0** = unsafe/wrong dispatch-path behaviour; **P1** = important security/reliability/platform gap; **P2** = other product or maintenance debt. Append new issues; do not renumber old ones. Mark fixed issues in §15 with commit and evidence.
+
+### 11.1 Dispatch Sprint 1 restore — fixed, historically owner-confirmed
+
+Sprint 1 was restored in the 2026-11-24 release. The owner confirmed on 2026-11-25 that `/api/health` showed build 10, a test call could be created and a unit assigned. Keep this as history; do not reintroduce the old broken implementation.
+
+### 11.2 Dispatch route authorization — P0, still open; owner deferred changes
+
+Prior probes showed that roles such as `read_only_auditor` could create, assign and complete incidents, and a biller could change unit status. Incident reads also expose patient/contact fields too broadly. This is a material security gap.
+
+**Owner decision (2026-12-04): do not change dispatch permissions yet because the platform is still being developed.** No proposed permissions matrix is approved. Keep the issue open and do not change access in this development task. Before any real patient/staff data, operational pilot or production use, define the matrix, enforce it server-side, redact unnecessary patient/contact fields, and add negative tests per role. The UI menu is not a security control.
+
+### 11.3 Test discovery — P1, partially fixed
+
+The backend `npm test` script has historically used a hand-written file list. A new test can be skipped silently unless added. Confirm the current package script includes all `tests/*.test.js`; prefer automatic directory discovery where compatible.
+
+### 11.4 Documentation drift — P1
+
+`README.md`, `DEPLOYMENT.md`, `backend/README.md`, `docker-compose.yml` and related comments have historically lagged the implementation. `HANDOFF.md` is the current operational source of truth. Refresh the secondary docs when a related feature is changed; do not assume old docs are accurate.
+
+### 11.5 Update pipeline failure modes — P1
+
+The ZIP workflow cannot delete/rename files; new `.sql` and workflow files have special handling; it does not run tests; stale files can erase newer work; and the owner-reset option can change login credentials. Follow §4 and §1 exactly.
+
+### 11.6 MFA key coupling — P1
+
+`SESSION_SECRET` also protects stored MFA secrets. A future independent `MFA_ENCRYPTION_KEY` with key versions is needed before safe key rotation.
+
+### 11.7 Incident data exposure — P1
+
+Incident list/read routes return fields more broadly than the intended role policy. Resolve with the dispatch authorization work before real patient data; do not treat current access as acceptable for PHI.
+
+### 11.8 No continuous integration — P1
+
+Nothing currently guarantees that backend tests, web tests and build run on every push. A CI workflow with PostGIS is proposed; workflow-file edits must be made by the owner in the GitHub UI.
+
+### 11.9 Public free map/geocoding/routing services — P1
+
+OpenStreetMap tiles, Nominatim, US Census geocoder, public OSRM demo routing and CDN Leaflet do not provide a production SLA. Before real operations, evaluate reliable/contractually suitable providers, caching, rate limits, fallback behaviour and terms of use.
+
+### 11.10 No realtime push on Vercel — P2
+
+Polling is the current update mechanism. Decide whether polling plus a stale-data indicator is sufficient or a separate host/managed pub-sub is required.
+
+### 11.11 Not approved for real patient or staff data — P1, hard constraint
+
+The owner has confirmed the **long-term product goal** is to support real patient and staff information. The current platform is **not ready or approved** for that use. Gaps recorded in the source include missing application-level encryption for patient-identifying fields, incomplete ePCR signatures/object storage, missing controlled-substance/protocol workflows, no confirmed BAA-capable hosting, no independent penetration test/security readiness assessment, and audit-chain limitations. The public repository is an additional risk.
+
+Until these gaps are closed and hosting, compliance, security and operational readiness are independently reviewed, use invented/demo data only. Do not place real patient/staff data into the repository, test environment, screenshots, issue reports or chat. A future real-data milestone needs explicit owner approval after readiness gates are met.
+
+### 11.12 Browser/session hardening — P2
+
+The session token is stored in `localStorage["ems:session"]`; scripts running in the page can read it. Content Security Policy/security headers and broader request-rate limiting were not recorded as implemented. Review a safer session/cookie strategy and security headers without breaking MFA/session behaviour.
+
+### 11.13 Repository hygiene — P2
+
+The repository is public. The historical `.gitignore` lacked `node_modules/` and `dist/` and ignores `*.sql` and `*.zip`. Verify current ignore rules before using any local `git add -A`. Keep secrets, generated build artefacts, databases and patient/staff records out of the repo.
+
+### 11.14 Smaller technical debt — P2
+
+Date-only values may shift across time zones; destructive tests reset the runtime-role password; large console files should not be replaced wholesale; response-time metrics depend on recorded assignments/status changes; investigate stale comments and demo-only console sections when touching them.
+
+### 11.15 Code can deploy before database upgrade finishes — P1
+
+The workflow commits/pushes code before the database step completes. New code can briefly run against an old schema. The Sprint 1 call timeline requires `incident_events`; a healthy `/api/health` alone does not prove call creation works. Wait for the database step and run a synthetic call smoke test.
+
+### 11.16 Unit can return available with no crew after a mid-call crew removal — P2
+
+A prior sandbox probe showed that removing crew while the unit is on a call can leave the unit available with zero crew after the call ends, potentially allowing reassignment. Proposed fix R14: reconcile crew and vehicle state whenever a call frees the unit; update fixtures to use properly crewed units.
+
+### 11.17 Geocoder does not know every address — P2, mitigated but not eliminated
+
+Some addresses return only street-level/no exact matches. Manual pinning lets dispatchers select the actual point; nearby/cross-street search helps find the correct block. Reverse-geocoding, better intersection matching, query normalization and failure logging remain future improvements (R15). A manual pin is not a verified postal address.
+
+### 11.18 New Call window and application appearance — P2, owner-requested 2026-12-04
+
+Not yet implemented:
+- Desktop New Call intake must expand to fill the available page/window, restore to the existing compact size and minimize. Minimizing must preserve the entire draft.
+- “New call intake” title must use a clearly visible foreground in dark mode; owner reports it currently renders black and is unreadable.
+- Add Settings → Appearance with user-selectable Dark and Light modes. Apply the themes across the whole application, including all consoles and shared forms/dialogs/maps, not just the navigation shell.
+- Persist the chosen appearance for the individual user across sessions; confirm the best account-backed storage path before implementation.
+
+---
+
+## 12. Roadmap
+
+The owner decides priorities. Large or security-sensitive changes still require explicit agreement. **Current owner-selected UI work is R16/R17. R2 remains an open security issue but its permission changes are explicitly deferred for this development phase.**
+
+### Current owner-selected work
+
+| # | Item | Done when | Size |
 |---|---|---|---|
-| Vercel (backend) | `DATABASE_URL` | **yes** | Neon connection string for the restricted `ems_app_runtime` login. **[owner]** which string (pooled or direct) is set |
-| Vercel (backend) | `SESSION_SECRET` | **yes** | 32+ random characters. Signs sessions **and keys MFA encryption** — never rotate (§5.3). `/health` → `sessionSecret: "valid"` when OK |
-| Vercel (backend) | `GEOCODE_ENABLED` | for address search | Must be exactly `true`. Unset → address search returns nothing and new calls get no coordinates |
-| Vercel (backend) | `ALLOWED_ORIGIN` | recommended | Site origin for CORS and Socket.IO. The app calls `/api` on its own origin by default |
-| Vercel (backend) | `PG_POOL_MAX` | no | Default 3 per serverless instance on Vercel, 20 elsewhere |
-| Vercel (backend) | `JWT_PUBLIC_KEY` | no | Legacy RS256 path. **Leave unset** (`/health` then shows `jwtKey: "missing"`, which is normal) |
-| Vercel (backend) | `WS_REVALIDATE_MS` | no | Socket re-check interval, default 30 000 ms; not used on Vercel |
-| Vercel (automatic) | `VERCEL` | auto | Switches off sockets and `listen`, and makes the isolation check lazy |
-| Vercel (web build) | `VITE_API_URL` | no | Default is the site's own `/api` |
-| Vercel (web build) | `VITE_TOMTOM_KEY` | optional | Public map key for the traffic layer; it is visible in the browser bundle by design |
-| GitHub Actions secrets | `MIGRATION_DATABASE_URL` | **yes** | Neon **direct** string (owner role, no `-pooler`) |
-| GitHub Actions secrets | `RUNTIME_DB_PASSWORD` | **yes** | Password of `ems_app_runtime`; used by `npm run migrate` on first run only |
-| GitHub Actions secrets | `ADMIN_PASSWORD` | **yes** | Company owner's password (10+ characters); see the §4.2 trap |
-| GitHub Actions secrets | `PLATFORM_ADMIN_PASSWORD` | if a platform admin is created | 12+ characters |
-| Hard-coded in the workflow | `TENANT_ID` `610d9091-2a98-444a-8822-96370b293cfc`, `USER_ID` `3fcc880e-df88-4d68-876c-2b480074649a` | — | The first company and its owner. Not secret. Do not change; they identify the live rows |
-| Tests only | `TEST_DATABASE_URL`, `NO_SHIM` | — | Disposable Postgres; `NO_SHIM=1` shows what breaks without the storage shim |
+| **R16** | New Call desktop window controls and title contrast (issue 18) | Desktop can expand to the available page/window, restore to the existing compact size and minimize without losing draft state; title is readable in dark mode; responsive mobile behaviour remains usable. Add interaction/layout tests. | M |
+| **R17** | Application appearance settings (issue 18) | Settings offers Dark and Light; theme is applied consistently to every console, form, dialog, input, map overlay and status; per-user preference persists after sign-out/sign-in and across devices if account-backed storage is supported. Add tests for theme selection and persistence. | M/L |
 
-**`backend/.env.example` does not exist** although `DEPLOYMENT.md`, `backend/README.md`, `docker-compose.yml` and `migrate.js` all point to it (§11, issue 4). This table is the current list. Which of these are actually set in Vercel and GitHub is **[owner]** knowledge: a chat cannot see them.
-
----
-
-## 11. Known issues (priority order)
-
-Priority: **P0** = unsafe or wrong behaviour in the dispatch path today · **P1** = fix soon, it will bite · **P2** = hygiene. Numbers are referenced from other sections — do not renumber; append new issues at the end and mark fixed ones in §15.
-
-### 1. Dispatch Reliability Sprint 1 was missing from the code — **fixed; confirmed live by the owner 2026-11-25**
-
-Restored by the `ems-update.zip` of 2026-11-24 (applied as commit `b491bbb`). **Owner confirmation, 2026-11-25:** `/api/health` showed `build` 10, a test call could be created, and a unit could be assigned to it. For history: Sprint 1 was delivered 2026-11-03 (`1b0ecbb`), silently overwritten the same day (`5720fca`), re-applied 2026-11-08 (`8443a29`) and rolled back by hand the same day (`22ca61b` … `cc8205e`) — Appendix A has the dates, §13 lessons 1, 2 and 9 the causes, and `docs/DISPATCH_SPRINT1.md` the rules and behaviour changes. The restore was the Sprint 1 delta merged onto the current code; `scripts/upgrade.js` applying `upgrade_dispatch.js` (the line that matters in production, because the workflow runs only `upgrade.js` on an existing database); a fix to a test bug (`SAVEPOINT`s); and `build` 9 → 10. Before shipping it passed 85 / 85 backend tests, a production-style upgrade of an existing database, and a 20 / 20 live probe in the sandbox. **Still open from Sprint 1:** the dispatch-console follow-ups (R6) and role checks on the dispatch routes (issue 2).
-
-### 2. The server does not enforce who may dispatch — **P0, authorization**
-
-**[verified]** 2026-11-23, live, against HEAD with sessions minted for test users: a **`read_only_auditor`** could create a call (HTTP 201), assign a unit to it (201) and complete it (200); a **`biller`** could change any unit's status (200). As a control, `GET /audit` as a biller returned 403, so role gating works where it was applied. The same probe against the Sprint 1 recovery clone gave the same results for create, assign and complete.
-
-Why it matters: `App.jsx` states that the server enforces what a role may do, the menus show dispatch only to dispatcher and supervisor, and the master plan (§7.3) says billers, IT admins and auditors do not see live incidents and dispatchers do not see historical patient data. In the API none of that holds for `/incidents*` and `/units/:id/status` (`backend_routes_example.js` and `backend_routes_units.js` contain no role checks; the only guard on unit status is "a user whose *primary* role is `crew` may move only their own unit"). Reads of `GET /incidents` also return patient and contact fields to every role.
-
-Proposed fix (**[owner]** to confirm the matrix): create/patch/cancel/assign/release/complete → `dispatcher`, `supervisor`, `it_admin` (the same set that sees the call-draft tray and that Sprint 1 treats as override roles); unit status → those roles for any unit, crew only their own; decide per role what `GET /incidents` may return and strip patient/contact fields where the role has no need. Add a negative test per role to `api-client.test.js`: mint a session for a user with that role and expect 403.
-
-### 3. `npm test` was green while skipping the dispatch tests — **fixed 2026-11-24; a weaker form remains (P1)**
-
-The script hard-coded four files. `dispatch-lifecycle.test.js` was in it at `1b0ecbb` and was dropped when `package.json` was overwritten (`5720fca`, again `22ca61b`). Result: 74 passing tests coexisted with a broken dispatch path. **The restore puts the fifth file back in the list.** What remains: the list is still hand-written, so a new test file is silently not run until someone adds it — replace it with `node --test tests/` (R3).
-
-### 4. Documentation is stale and some referenced files do not exist — **P1**
-
-- `README.md`, `DEPLOYMENT.md` and `backend/README.md` were last edited on **2026-10-29**, the first day. They still say: four consoles (there are 10 screens), 50 backend tests (there are 85) and 6 web tests (55), that sign-in is a pasted development token and that there is no user management (both long since built), that crew/facilities routes are unbuilt (built), and that incidents have no BLS/ALS-needed column (it exists).
-- `docs/DISPATCH_SPRINT1.md` claimed Sprint 1 was implemented while it was not; **corrected 2026-11-24** with the restore.
-- `backend/.env.example` is referenced seven times and **does not exist**; §10 is the current variable list.
-- `docker-compose.yml` sets no `SESSION_SECRET`, so nobody can sign in, and no `GEOCODE_ENABLED`; the Dockerfile and compose file were never built or tested **[docs]**.
-- Stale comments: `backend_routes_compliance.js` says approving a chart is not built (QA approve/reopen exist in `backend_routes_qa.js`).
-- The old `docs/DISPATCH_SPRINT1.md` cited **`AGENTS.md` section 3** as its "status key"; **no `AGENTS.md` has ever been committed** (history searched). The corrected document points at the evidence tags in this file instead.
-
-### 5. The delivery pipeline fails silently in several ways — **P1**
-
-(a) New `.sql` files are dropped without warning **[verified]**. (b) A zip cannot delete or rename, so orphans accumulate (`backend_dispatch.js` was one until 2026-11-24). (c) A zip cannot change workflow files (§4.3). (d) "Create / reset the company owner login" is ticked by default and resets the owner's password (§4.2). (e) Nothing guards against building an update from a stale copy — it happened twice (issue 1). (f) A zip uploaded but never run just sits in the repo: the Nov 17 `ems-update.zip` stayed unapplied for five days and was deleted on Nov 22; its files reached the repo through manual uploads and **nothing was lost — HEAD contains each file, identical or newer [verified]**. (g) If a database step fails — or simply finishes after Vercel has deployed — the new code runs against the old database (issue 15). (h) `scripts/upgrade.js` only runs its main block when `` import.meta.url === `file://${process.argv[1]}` ``, which works on the Linux runner but silently does nothing on Windows or in paths with spaces (`migrate.js` and `upgrade_dispatch.js` already use the robust `pathToFileURL` form). Ideas: R5.
-
-### 6. `SESSION_SECRET` is also the MFA encryption key — **P1**
-
-Rotating it, or setting a different value in a new environment while keeping the database, makes every stored authenticator secret undecryptable (the `v1:` format has no key id). Fix idea: introduce a separate `MFA_ENCRYPTION_KEY` that falls back to `SESSION_SECRET`, and support more than one key version so a rotation does not force re-enrolment.
-
-### 7. The call board was "newest 100", all statuses, all fields — **board fixed by the 2026-11-24 restore (awaiting live confirmation); field exposure remains (P1)**
-
-Before the restore `GET /incidents` was `ORDER BY call_received_at DESC LIMIT 100` with no open/closed filter, so an open call older than the 100th newest vanished from the board **[code; shown by the failing board test]**. Now it returns every open call plus calls closed in the last 24 hours (`?closedHours=`, up to 168), open calls first, capped at 500 **[verified 2026-11-24]**. Still open: `SELECT i.*` returns patient and contact fields to every role — part of issue 2.
-
-### 8. There is no continuous integration — **P1**
-
-Nothing runs a test on a push, and Vercel deploys whatever lands on `main`. Fix idea: a workflow with a PostGIS service container (the compose file already names `postgis/postgis:16-3.4`) running every backend suite, the web tests and the build. It must be added through the GitHub UI (§4.3).
-
-### 9. Public free services sit in the production path — **P1**
-
-Browser: map tiles from `tile.openstreetmap.org`, routing and ETA from the **public OSRM demo server**, Leaflet from cdnjs. Server: OSM Nominatim (usage policy: light use, an identifying User-Agent — the code sends `ems-dispatch/0.1`) and the US Census geocoder. None has an SLA and the tile and routing servers are not meant for production traffic. Before real operations: a paid or self-hosted tile/routing/geocoding provider, caching, and a visible fallback when address search fails.
-
-### 10. Real-time push is not available on Vercel — **P2**
-
-Polling every 10–15 s is the only mechanism (§5.4). The status-change broadcast code exists but nothing subscribes. Decide in R9 between a managed pub/sub, a separate always-on Node host, or accepting polling plus the `X-Server-Time` stale indicator.
-
-### 11. Not ready for real patient data — **P1, standing constraint**
-
-Per `backend/README.md` and the code **[docs, code]**: patient name/date of birth/SSN columns expect application-level encryption that does not exist; ePCR signatures need object storage (`backend_routes_pcr.js` says "Not built"); no controlled-substance chain-of-custody routes; no protocol-document routes; no confirmed hosting under a BAA (Vercel and Neon plans — **[owner]**); no independent penetration test or SOC 2 readiness work; the audit chain cannot detect deletion of the newest entry. Combined with issue 2 and the **public repository**: treat the deployment as **demo/pilot with invented data only** until the owner decides otherwise.
-
-### 12. Browser and session hardening — **P2**
-
-The session token lives in `localStorage["ems:session"]` (readable by any script that runs in the page); no Content-Security-Policy or other security headers are configured anywhere **[verified by search]**; there is no request-rate limiting — only the per-account lockout (8 bad passwords → 15 minutes), and per `backend/README.md` a holder of a validly signed token for a deactivated account can add "refused" entries to that company's audit log. `App.jsx` replaces `window.fetch` globally to catch 401s. Ideas: headers in `vercel.json`, short-lived tokens or httpOnly cookies, edge rate limiting.
-
-### 13. Repository hygiene — **P2**
-
-`.gitignore` has no `node_modules/` or `dist/` (a local `git add -A` would commit them) and ignores `*.sql` and `*.zip` (§4.3). Every commit message is "Add files via upload" or "Apply update". The five newest commits (Nov 22, 18:23–18:26) are **empty** — they changed no files **[verified]**. The repository is public.
-
-### 14. Smaller defects and debt — **P2**
-
-`DATE` columns reach JSON as timestamps and can be off by a day in some time zones **[docs]**. Tests reset the cluster-wide runtime-role password (§5.2). Two files are over 1,000 lines (`dispatch_console.jsx`, `epcr_charting.jsx`): whole-file replacement of such files is exactly how work got lost. Response-time intervals exist only when dispatchers assign and crews tap statuses; Sprint 1's call timeline would make them reliable (R7).
-
-### 15. The new code can go live before the database upgrade has run — **P1**
-
-The workflow pushes the zip's files first (Vercel starts deploying at once) and runs the database step afterwards. For a short window — a minute or two, longer if the database step fails — new code can run against the old schema. With Sprint 1 restored, `POST /incidents` writes a timeline row, so **a call cannot be created until `incident_events` exists**; assigning, releasing, completing and cancelling fail the same way. **[verified 2026-11-24]** against a database without the table: `/api/health` returned 200 with `build` 10, reads worked, and creating a call returned HTTP 500 "Internal server error" with `relation "incident_events" does not exist` in the log; the failed request rolled back cleanly (no half-saved call). **A health check therefore cannot prove this deploy** — the owner's check is to create a test call (§4.2).
-
-This is very likely the failure the earlier Sprint 1 deliveries had: their routes wrote to a table the workflow never created **[hypothesis — §14, question 1]**. Mitigations now: run the workflow with "Set up / upgrade the database too" ticked, wait for the green tick before using the board, roll back in Vercel if calls fail (§4.5). Fixes (R5, workflow edits made by the owner in the GitHub UI): run the database upgrade *before* the commit and push, and have `/api/health` report whether the schema is current (for example whether `incident_events` exists). The 2026-11-24 restore went out following those steps, and creating a call worked afterwards (owner, 2026-11-25).
-
-### 16. A unit whose crew came off mid-call comes back "available" with nobody aboard — **P2**
-
-**[verified 2026-11-25]** Sandbox probe: a crewed unit holding a vehicle is assigned to a call; its crew is taken off mid-call (allowed — OPS says "On a call. Crew changes apply immediately"); the call is completed. Result: `complete` returned 200, the unit is **`available` with 0 crew and still holding its vehicle**, and a dispatcher can **assign it to a new call (HTTP 201)**. Cause: `reconcileUnit` deliberately leaves mid-call units alone, nothing re-evaluates a unit when a call frees it, and the assignment guard checks status, not crew (`docs/DISPATCH_SPRINT1.md` explains why: existing tests assign uncrewed seeded units). Fix path (R14): after a call frees a unit (complete, cancel, release, "available" from at destination) re-run the crew and vehicle reconcile so an empty unit goes out of service and releases its vehicle; the tests that seed uncrewed `available` units must crew them first. Workaround today: OPS shows "Release vehicle" on a crewless unit that still holds one, and a dispatcher can set the unit out of service.
-
-### 17. Some addresses are not found by the geocoder — **P2**
-
-**[owner report, 2026-11-27]** "475 Grand Avenue, Palisades Park NJ" returned only street-level matches (and two identical rows, now merged), so the call had no exact pin. The geocoder relies on the US Census service and OpenStreetMap Nominatim (issue 9), and neither knows every house number. **Mitigation shipped:** the dispatcher can drop the pin by hand (§5.5) and, from 2026-11-29, search a cross street or nearby address inside the picker to find the block. **Fix path (R15):** reverse-geocode a dropped pin to offer the nearest address, try the query in more shapes (unit or apartment text stripped, abbreviations expanded) or add a provider, and record which addresses failed so the gaps are visible.
-
----
-
-## 12. Roadmap (proposed — the owner decides; confirm before starting large work)
-
-Sources: the repo's own documents **[docs]** and what was verified on 2026-11-23. Order is a recommendation. Size: S under a day, M a few days, L a week or more.
-
-### Now — make what exists safe and trustworthy
-
-| # | Item | Why | Done when | Size |
-|---|---|---|---|---|
-| **R1** | **Restore Dispatch Sprint 1** (issue 1) | A dispatcher could send an out-of-service unit and close a call twice | **Done.** Delivered 2026-11-24; the owner confirmed it live on 2026-11-25 (`build` 10, a test call created, a unit assigned) | — |
-| **R2** | **Enforce roles on dispatch routes** (issue 2) | Any signed-in role can create, assign and complete calls | Matrix agreed with the owner and written into §7; a negative test per role passes; read access to patient/contact fields decided | M |
-| **R3** | **Complete the test list and add CI** (issues 3, 8) | A green run hid a broken dispatch path | `npm test` runs every file in `tests/`; a workflow with a PostGIS service container runs backend tests, web tests and the build on every push (uploaded through the GitHub UI) | M |
-| **R4** | **Refresh the documentation** (issue 4) | New chats and people are misled by three-week-old claims | `README.md` short, accurate and linking here; `DEPLOYMENT.md` and `backend/README.md` match §4 and §10; `backend/.env.example` exists; compose fixed or removed; `.gitignore` gains `node_modules/` and `dist/`; stale comments fixed | S |
-| **R5** | **Harden the pipeline** (issues 5, 15) — workflow edits are made in the GitHub UI | Silent failure modes cost work twice | "Create / reset the company owner login" defaults to **off**; the database upgrade runs **before** the push; `/api/health` also reports whether the schema is current; a post-deploy step prints `build`; the apply step honours a deletion list (for example `ems-delete.txt`) and refuses a zip containing new `.sql` or workflow files; `upgrade.js` uses the robust main-guard | M |
-
-### Next — finish what Sprint 1 started and close visible gaps
+### Security and reliability work — keep visible; sequence with owner
 
 | # | Item | Notes | Size |
 |---|---|---|---|
-| **R6** | **Dispatch console reliability UI** | From Sprint 1's "not done": stale-data indicator using `X-Server-Time`, double-submit locks on assign/complete/cancel, remove the dead capability heuristic, show the server's refusal messages. **Test in a real browser and on a phone** — no such test exists Partly done 2026-11-25: the queue and unit board are bounded, filterable panes and the layout was checked in a real Chromium; the stale indicator, double-submit locks and capability heuristic remain. | M |
-| **R7** | **Reports from the call timeline** | Compute dispatch/turnout/travel/response from `incident_events` and `dispatched_at` instead of inferring them from status taps; add a per-call timeline view | M |
-| **R8** | **Audit-trail screen** and a decision on the demo-data *Investigations* tab | `GET /audit` and `/audit/verify` exist; no screen shows them **[docs]** | M |
-| **R9** | **Real-time decision** (issue 10) | Managed pub/sub, a separate always-on Node host, or keep polling with the stale indicator | S to decide, L to build |
-| **R10** | **Mutual-aid screen and wiring** | Grant routes exist; there is no console, and the socket rooms are not connected to the grant routes **[docs]** | M |
-| **R11** | **Protect the secret** (issue 6) | Separate `MFA_ENCRYPTION_KEY` with key versions so a rotation does not lock everyone out | M |
-| **R12** | **Replace public free geo services** (issue 9) | A paid or self-hosted tile, routing and geocoding provider; caching; visible fallback | M |
-| **R13** | **Vehicle-bound location** | Today a unit's position is inferred (drawn dashed) unless a crew member opts in on the Field screen. A tracker — a tablet, a phone or an AVL box — assigned to a **vehicle number** fits the new rule that a vehicle goes with the crew: the unit's position becomes its current vehicle's device position, so swaps and crew changes need no extra step. Needs a device registration step, a device credential (not a person's sign-in), a location endpoint keyed by vehicle, and the map reading the position through the unit's current vehicle | L |
-| **R14** | **Reconcile units when a call frees them** (issue 16) | An empty unit must not come back as available or keep a vehicle. Done when the "crew came off mid-call" probe returns an out-of-service unit with its vehicle released, and the tests that seed uncrewed units crew them first | M |
-| **R15** | **Better address matching, intersections and reverse geocoding** (issue 17) | A hand-placed pin has coordinates but no verified address. Offer the nearest address for a dropped pin; find where two streets cross for "A & B" searches (search each street near the other's pin, since neither provider does intersections reliably); match more query shapes or add a provider; log the addresses that failed so the gaps are visible | M |
+| **R2** | Enforce roles on dispatch routes | Issue 2. **Deferred by owner on 2026-12-04; do not implement now.** Revisit before real-data or operational use; agree role matrix and field redaction first. | M |
+| **R3** | Complete test discovery and add CI | Ensure every backend test file runs; add PostGIS-backed CI plus web tests/build, with workflow changes made by owner. | M |
+| **R4** | Refresh secondary documentation | Make README/DEPLOYMENT/backend README and environment examples agree with this file; fix stale comments/compose or remove unsupported claims. | S |
+| **R5** | Harden the update pipeline | Owner-managed workflow improvements: safer default for owner reset, schema upgrade ordering/status, explicit deletion support, stale-file protections and robust upgrade script invocation. | M |
+| **R6** | Dispatch console reliability UI | Stale-data indicator using `X-Server-Time`, double-submit locks, remove dead capability heuristic, show clear server refusal messages; browser and phone testing. | M |
+| **R7** | Reports from call timeline | Compute dispatch/turnout/travel/response using `incident_events` and `dispatched_at`; add per-call timeline view. | M |
+| **R8** | Audit-trail screen and Investigations decision | Expose audit records/verification in an appropriate screen; decide whether demo-only Investigations remains. | M |
+| **R9** | Realtime decision | Managed pub/sub, separate always-on host, or keep polling with stale indicator. | S to decide; L to build |
+| **R10** | Mutual-aid screen and wiring | Build console and connect workflows to the existing grant routes. | M |
+| **R11** | Separate MFA encryption key | Add versioned `MFA_ENCRYPTION_KEY` with a safe migration path. | M |
+| **R12** | Replace public free geo services | Reliable/contracted or self-hosted tiles, routing and geocoding; caching and visible fallback. | M |
+| **R13** | Vehicle-bound location | Register a vehicle device, issue device credentials, add vehicle-keyed location endpoint and map current vehicle position. | L |
+| **R14** | Reconcile units when a call frees them | Ensure an empty unit becomes out of service and releases its vehicle after completion/cancel/release; fix test fixtures. | M |
+| **R15** | Better address matching/intersections/reverse geocoding | Offer nearest address for dropped pin, improve intersection/query matching, add provider if needed and log unresolved searches. | M |
 
-### Later — from the master plan **[docs]**, only after the patient-data decisions in issue 11
+### Later — only after patient-data readiness gates
 
-PHI field encryption with key management · signature capture on object storage · controlled-substance chain-of-custody routes · protocol-document routes · the ePCR schema gaps named in `backend/README.md` (chief complaint, HPI, mental status, allergies, history, transport times, facility ID) · hospital pre-notification (not built — searched) · billing and RCM hooks (a `billing_exports` table exists in the schema; no route or screen uses it) · analytics beyond response times · certified NEMSIS export (the ePCR console's `generateNemsisXml` is, in its own words, "a demonstration of the mapping, not certified output"; tags are unverified against the XSD/Schematron and medications are not resolved to RxNorm) · field PWA and facility/partner portal · NG911/EIDO interoperability · BAA-capable hosting, an independent penetration test, SOC 2 readiness and alignment with the proposed HIPAA Security Rule.
-
-**Plan status vs. build:** the build already covers most of the master plan's Phase 0 and the crew/certification/vehicle and mapping parts of Phase 1, and — ahead of the plan — multi-tenancy from Phase 2. Hospital pre-notification (Phase 1), billing hooks and analytics (Phase 2) and all of Phase 3 are not built.
-
----
-
-## 13. Decisions and lessons
-
-### Decisions to preserve (do not undo without asking)
-
-1. **Isolation is the database's job** (row-level security), not route code. One rule, tested, covering every query.
-2. **The database is the authority on every request** — no caching of the user lookup — so deactivation, role changes and suspension take effect immediately.
-3. **Own sign-in as built:** password plus mandatory authenticator code, platform admins included. An external identity provider (OIDC/SSO) is an organizational decision still open **[docs]**.
-4. **Append-only evidence:** audit, status history, chart amendments, unit checks, events. The app's database login cannot update or delete them.
-5. **A platform admin can run companies and help with accounts but can never read a call or a chart**, and each action is recorded in the affected company's audit log.
-6. **Unit ≠ vehicle** (Nov 22). Inspections belong to the vehicle; the unit keeps its crew and call history across vehicle swaps. The earlier `unit_vehicle_history` design was discarded.
-7. **Database changes are idempotent JavaScript strings in `UPGRADE_SQL`** so a phone-only, zip-based pipeline can apply them.
-8. **Vercel means polling.** Sockets are skipped there on purpose.
-9. **Honest status labelling** in every document; same wording for any failure that could reveal whether an account exists.
-10. **`/api/health` carries a hand-bumped `build` number** so a deploy can be proven (history: 3 → 5 → 6 → 7 → 8 → 9).
-11. **Free public map and geocoding services for now** (zero cost, zero setup) — a conscious trade-off recorded as issue 9.
-12. **A vehicle goes with the crew** (2026-11-25, from the owner). A unit has no vehicle of its own: OPS picks one when the unit is crewed (only vehicles in service and free are offered), the server refuses one for an empty unit, and it is released when the last person comes off an idle unit. Whether a crewed unit with no vehicle may still go in service is open (§14).
-13. **Dispatch lists are bounded panes** (2026-11-25, from the owner's feedback). Each list scrolls inside its own panel; nothing is hidden by default; chips show counts; a safety hint (a call lacking the capability it needs) is never collapsed.
-14. **A pin can always be placed by hand** (2026-11-27, from the owner). The geocoder will never know every address, so the dispatcher can place the pin on the map for the pickup and the destination. A hand pin outlives edits to the address text because the dispatcher placed it deliberately; a pin from a search does not, because it belongs to the text it was found for. The picker can also search a cross street or a nearby address, looking within about 3 km of where its map is looking, to bring the map to the right block.
-
-### Lessons from the project's own history
-
-1. **Nov 3, `5720fca`:** an update built from a base without the previous update erased it, silently. Always start from HEAD.
-2. **Nov 8, `22ca61b` … `cc8205e`:** rolling back by hand-uploading files from an old repository download reverted far more than intended, including the restored Sprint 1. Roll back with Vercel's rollback or a corrective zip built from an exact commit.
-3. **Documents drift:** three READMEs went three weeks without an edit while the product tripled. That is why §15 exists and rule 11 says to update it with every change.
-4. **A green suite can hide a skipped file.** Count the test files, not just the passes.
-5. **A status document that claims "implemented" must cite the commit and the test run.** `docs/DISPATCH_SPRINT1.md` described code that did not exist.
-6. **Tests find real bugs** (`backend/README.md` lists twelve, including views leaking across companies and an audit chain that forked under concurrency) — keep testing against real Postgres, not mocks.
-7. From `backend/README.md`: *a fix that exists only in a running environment is not safe until it is committed somewhere durable*, and *a test that leaks a database connection when it fails does not fail — it hangs*.
-8. **Very large files are the riskiest to replace whole** (`dispatch_console.jsx` 1,055 lines, `epcr_charting.jsx` 1,091). Prefer targeted edits.
-9. **Ship the schema before, or together with, the code that needs it — and prove it on an existing database** (§9.3). The earlier Sprint 1 deliveries wired routes to a table the workflow never created, and a green health check cannot reveal that (issue 15).
-10. **Look at the screen.** A real Chromium run on a seeded agency turned "a lot of scrolling" into numbers (7.0 → 1.0 screens) and caught defects the tests could not: a literal "null -" in the crew line and a 43 px overflow from `min-h-screen` sitting under a navigation bar (§9.4).
-11. **A third-party widget brings its own z-indexes.** Leaflet's layers (up to 1000) painted over the new-call sheet (40) on phones, and so did the app's own map legend (500). One rule per map (`isolation: isolate`) fixes the class; look for it whenever a floating sheet, menu or dialog is added (§5.5, §9.4).
-12. **A soft bias is not a local search.** The geocoder's location preference was a box about 100 km across, and Broad Avenue exists in four towns around Palisades Park. For "near here" ask for a small `span` (§5.5).
+PHI field encryption and key management; signature capture on secure object storage; controlled-substance chain-of-custody routes; protocol-document workflows; remaining ePCR schema/workflow gaps; hospital pre-notification; billing/RCM; advanced analytics; certified NEMSIS export and validation; field PWA; facility/partner portal; NG911/EIDO; BAA-capable hosting; independent penetration test; security/compliance readiness and operational validation. None of this roadmap means the current system is approved for real data.
 
 ---
 
-## 14. Open questions for the owner
+## 13. Architecture Decisions and Lessons to Preserve
 
-Ask these once, then record the answers in §15 and remove the question. Items 1–2 change what a chat should do next.
+### 13.1 Decisions/invariants — do not undo without asking
 
-1. **Why was the Nov 8 update rolled back** (`22ca61b` … `cc8205e`)? What broke? It decides whether anything from `8443a29` (map/unit/schedule changes) should return, and whether the Sprint 1 restore is safe to ship on top of what is live. **Hypothesis to confirm or reject:** the Sprint 1 routes write to `incident_events`, a table the workflow never created, so creating a call would have failed live (reproduced in the sandbox as HTTP 500). If that is what you saw, the 2026-11-24 restore is built to avoid it (issue 15). **[owner]**
-2. **Is this a demo or pilot with invented data, or will real patient or staff data go in?** (Issue 11 and R2 depend on it.)
-3. **Is there an `AGENTS.md` outside the repo?** The old Sprint 1 document cited its section 3 ("status key"). If yes, commit it or paste it; its rules should be merged into §1.
-4. **Which environment variables and secrets are actually set** in Vercel and GitHub (§10) — in particular `GEOCODE_ENABLED`, `ALLOWED_ORIGIN`, `VITE_TOMTOM_KEY`? Which Vercel and Neon plans are in use?
-5. **Who may do what on dispatch?** Confirm or edit the matrix in §11, issue 2.
-6. **Should the repository stay public?** (Nothing secret is committed, but the platform handles safety-critical workflows and the plan is to hold patient data.)
-7. **Is polling every 10 s acceptable for dispatch, or is true real-time push a requirement?** (R9.)
-8. **Do you want informative commit messages?** The GitHub upload box takes a one-line description; the chat can supply the text to paste.
-9. **Should a crewed unit with no vehicle be blocked from going in service?** Today it can: "Crew units as scheduled" crews units without choosing vehicles, so a hard rule would leave them out of service until someone picks one. A hard rule is safer for dispatch (a unit with no truck cannot respond) but adds a step to every scheduled crewing.
+1. Tenant isolation is enforced by database row-level security, not by frontend filtering.
+2. The database is authoritative for user/company/role state on every request.
+3. Sign-in is password plus mandatory authenticator code; platform admins use a separate session.
+4. Audit, status history, chart amendments, unit checks and call events are append-only for the runtime role.
+5. Platform admins manage companies/accounts but cannot read calls or charts.
+6. A unit is a crewed team; a fleet vehicle is the physical ambulance. Vehicle assignment follows crew in OPS.
+7. Database changes are idempotent JavaScript SQL in `UPGRADE_SQL` to fit the current upload workflow.
+8. Vercel currently uses polling; do not assume Socket.IO is active there.
+9. Be honest about evidence. Use identical account-safe wording for authentication failures.
+10. `/api/health` has a manually bumped build number, currently **13 in source at `df8ff93`**.
+11. Public free map/geocoding/routing services are an interim cost choice, not a production guarantee.
+12. Dispatch queues are bounded panes; retain the compact, scannable layout and visible safety hints.
+13. Manual map pinning is a deliberate fallback because no geocoder knows every address.
+14. Do not change dispatch permissions during the current development phase; revisit before real-data use.
+15. The owner wants eventual real patient/staff data support, but invented data only remains mandatory until security and compliance readiness is proven.
+
+### 13.2 Lessons from repository history
+
+- A build based on an older snapshot once erased completed work. Always start from `main` HEAD and compare every outgoing file against it.
+- The November 8 manual rollback reverted more than the intended commit range. The owner does not remember why it happened; **the cause is unknown**. Do not repeat an unsupported explanation as fact.
+- A test command can omit a test file; check file discovery, not just pass counts.
+- A status document must cite its commit and actual test evidence. Do not call code “implemented” based on a proposal or mock.
+- Test against real PostgreSQL/PostGIS for database behaviour; mocks alone do not validate RLS, grants, transactions or races.
+- Very large console files are risky to replace wholesale. Use targeted edits.
+- A green health endpoint does not prove database schema readiness or end-to-end call creation.
+- Inspect the actual UI in a browser. jsdom does not calculate layout, z-index, overflow or touch geometry.
+- Third-party map widgets have their own stacking contexts and z-indexes; keep map isolation and verify all dialogs/sheets remain above the map.
+- A broad geographic bias is not a local search. Use a small `span` for a nearby-address lookup.
 
 ---
 
-## 15. Status log (newest first — add a line with every delivery)
+## 14. Open Questions for the Owner
 
-| Date | Commit | Entry |
+Resolved questions have been removed from the active question list and recorded in §3 and §15.
+
+1. Which environment variables are currently configured in Vercel and GitHub Actions—especially `GEOCODE_ENABLED`, `ALLOWED_ORIGIN` and `VITE_TOMTOM_KEY`? Do not request secret values in chat.
+2. Should the public repository remain public, given the long-term patient-data goal? No secrets or real data belong in it either way.
+3. Is polling every 10 seconds acceptable for dispatch, or is true realtime push required (R9)?
+4. Does the owner want informative commit messages for each GitHub upload/workflow run?
+5. Should a crewed unit without an assigned vehicle be prevented from going in service? This affects scheduled crewing and requires an owner decision.
+6. Is there an `AGENTS.md` outside the repository that should be merged into these rules? No such file was present in the repository at the last review.
+
+**Resolved 2026-12-04:**
+- Why the November 8 rollback happened: owner does not remember; cause unknown. Do not investigate by guessing or treat the old schema-failure theory as confirmed.
+- Data-use objective: eventual support for real patient and staff information. Current deployment remains demo/development only with invented data until readiness is approved.
+- Dispatch permissions: defer changes while the product is still in development. No permission matrix approved yet.
+
+---
+
+## 15. Status Log (newest first)
+
+| Date | Commit / status | Entry |
 |---|---|---|
-| 2026-11-29 | `01338be` (baseline) | **Delivered as `ems-update.zip` (`build` 13), awaiting the owner to apply.** The pin picker can now **search a cross street or nearby address** (Enter or **Search**): the search looks within about 3 km of where the picker's map is looking (new optional `span` on `GET /geocode`), tapping a result brings the map and the pin there, the picker says which address is being placed, **Bigger map** enlarges the map, and **Use this spot** / **Cancel** stay pinned to the bottom so they are always reachable; the form and the picker share one result row. **Verified in the sandbox:** backend 90 / 90; web 72 / 72 and build OK; the new tests fail on the previous code (checked); phone-size Chromium: Enter searched without sending the call, the geocoder was asked near the map's centre with `span=0.03`, the pin followed the result, the map grew to 322×520 px with the buttons reachable, and the dragged position was saved exactly. **Not verified:** the live site, a real phone, real map tiles, and the **real geocoder** — the sandbox cannot reach it, so how well real searches find cross streets is unknown (intersections especially: R15). **No database change** |
-| 2026-11-29 | `01338be` | **Owner:** the hand pin worked, but it is hard to find the exact address on the map; suggested searching cross streets or nearby addresses and then dragging the pin to where it belongs. Addressed in the delivery above |
-| 2026-11-27 | `84a32ae` (baseline) | **Delivered as `ems-update.zip` (`build` 12); applied by the owner on 2026-11-29 (`01338be`). The hand pin was confirmed working; the map-over-sheet fix was not explicitly confirmed.** (1) *Stacking bug fixed:* on a phone the dispatch map (and its "Map key") painted over the new-call sheet and covered its fields, because Leaflet's layers (z-index up to 1000) outrank the sheet (40); every map is now its own stacking context. (2) *Pin it by hand:* a **Map** button beside **Find** for the pickup and the destination opens a map where the dispatcher taps the spot, drags to adjust, and uses it; a hand pin survives edits to the address text, a search pin does not; the street-only and not-found messages now say so. (3) *Geocoder:* rows with identical labels are listed once. **Verified in the sandbox:** backend 89 / 89; web 67 / 67 and build OK; the new tests fail on the old code (checked); phone-size Chromium reproduced the overlap before the fix and shows the sheet on top after it; the manual-pin flow saved the call at exactly the tapped coordinates. **Not verified:** the live site, a real phone, real map tiles (blocked in the sandbox), the real geocoder (mocked). **Found, not fixed:** issue 17 (R15). **No database change** |
-| 2026-11-27 | `84a32ae` | **Owner:** the build 11 vehicle change worked (OPS). Reported from a phone: (a) some addresses are not found properly (475 Grand Avenue, Palisades Park NJ gave only "Street only" matches, two of them identical), so the dispatcher must be able to pick the spot on the map; (b) the dispatch map covers the new-call form when scrolling. Both are addressed in the delivery above |
-| 2026-11-25 | `b491bbb` (baseline) | **Delivered as `ems-update.zip` (`build` 11); applied by the owner on 2026-11-27 (`84a32ae`), and the OPS vehicle change was confirmed working.** (1) *A vehicle goes with the crew:* the server refuses a vehicle for an empty unit; the last person coming off releases it (logged); OPS picks the vehicle inline (only free in-service vehicles); Team no longer shows empty units as "No vehicle"; the scheduled-crewing summary says how many crewed units still need one. (2) *Bug fixed:* deactivating someone, or taking them off the field, left their unit **available** with nobody aboard — it is now re-evaluated (out of service, vehicle released). (3) *Dispatch board:* the queue and unit board are bounded panes with filter chips and counts, available units first, compact rows, covered calls collapse their extra suggestion, a unit picked on the map scrolls into view; the page is exactly one screen on a desktop. (4) New `manning.test.js` (3) and 7 new web tests; one existing backend test now crews Rig 9 first. **Verified in the sandbox:** backend 88 / 88; web 62 / 62 and build OK; the new tests fail on the old code (checked); real Chromium on a seeded 28-unit / 24-call agency: dispatch page 7.0 → 1.0 screens (phone 10.3 → 2.6), picker contents, pick and release checked in the database, map tap scrolls its row into view. **Not verified:** the live site, real phones, an agency with real data. **Found, not fixed:** issue 16. **No database change** in this release |
-| 2026-11-25 | `b491bbb` | **The owner confirmed the 2026-11-24 restore live:** `build` 10, a test call created, a unit assigned (issue 1 fixed; the build-ordering risk in issue 15 stays open until R5). The owner's feedback that led to the delivery above: positions are estimated between pickup and drop-off until vehicle-bound devices exist (R13); the transport queue and unit board were too long to scan (dispatch board); vehicles should belong to a unit only while OPS has crewed it, be picked there, and never be offered when out of service (a vehicle goes with the crew) |
-| 2026-11-24 | `69d4b37` (baseline) | **R1 delivered as `ems-update.zip`** — Dispatch Sprint 1 restored on top of the current code (§11, issue 1): the Sprint 1 delta merged into `backend_routes_example.js`, `backend_routes_units.js`, `migrate.js` and `package.json`; `scripts/upgrade.js` now applies `upgrade_dispatch.js`; the savepoint test bug fixed; `build` 9 → 10; `docs/DISPATCH_SPRINT1.md` and this file corrected. **Verified in the sandbox:** backend 85 / 85; web 55 / 55 and build OK; a production-style upgrade of a `69d4b37` database; a live probe 20 / 20; and the new code on an un-upgraded database fails call creation with HTTP 500 while `/api/health` stays green (issue 15). **Not verified: the live site** — pending the owner applying the zip (**confirmed live on 2026-11-25** — see the entry above). Still open: issue 2 (no role checks on dispatch), issue 15, R2–R5. `HANDOFF.md` itself was uploaded as `69d4b37` |
-| 2026-11-23 | `c767532` (baseline) | **HANDOFF.md created** by a Claude chat; it is the only addition — **no application code was changed.** Verified in a sandbox (Node 22.23, PostgreSQL 16.15 + PostGIS 3.4.2): backend `npm test` 74 / 74; `dispatch-lifecycle` 1 / 11; web tests 55 / 55; web build OK; fresh-database migrate → upgrade ×2 → bootstrap ×2 OK; live smoke test 13 / 13 including MFA sign-in; `npm audit` clean. Found: Sprint 1 missing and lost twice (issue 1) with a verified recovery path giving 85 / 85; no role enforcement on dispatch writes (issue 2); stale docs and a missing `.env.example` (issue 4); pipeline traps (issue 5). Not verified: anything live (Vercel, Neon, Actions). Open questions in §14 |
+| 2026-12-04 | **Prepared handoff delta; pending upload** (based on `df8ff93`) | This documentation refresh corrects the baseline/build status, records the `df8ff93` geocoder work, records the owner's answers about the rollback and eventual real-data goal, marks dispatch permission changes deferred, and adds the New Call window / dark-light appearance work to the issue list and roadmap. No application source code is changed in this handoff-only delivery; no tests are claimed as run by this refresh. After the owner uploads/runs the ZIP, replace “pending upload” with the resulting workflow commit SHA. |
+| 2026-12-04 | `df8ff93` | **Apply update** (parent `d25a34c`; 8 files, +210/−50). Geocoding route/service now forwards and applies optional `span` for a more local search preference; the call-form map picker passes its current map centre as search context. `backend/server.js` health build is 13. Geocoding and web render tests were updated. The owner reports this update enables selecting a place that the address geocoder does not find precisely by finding the nearby block and setting the pin manually. Code read from this commit; exact test totals after this commit and live Vercel build are not verified in this handoff pass. No database schema change is recorded in this commit. |
+| 2026-11-29 | `01338be` | Owner confirmed the manual pin worked and requested cross-street/nearby address search to make exact locations easier to find. The December 4 work refines local search context. |
+| 2026-11-27 | `84a32ae` | Manual pinning, map stacking fix and geocoder duplicate-label cleanup delivered; owner later confirmed vehicle workflow. |
+| 2026-11-25 | `b491bbb` | Owner confirmed the Dispatch Sprint 1 restore live at build 10; test call creation and unit assignment succeeded. |
+| 2026-11-24 | `69d4b37` / restore delivery | Dispatch Sprint 1 restored on top of current code; `upgrade.js` applies dispatch timeline DDL; build 9 → 10. Backend 85/85 and web 55/55 recorded in sandbox, plus a 20/20 live-style probe. |
+| 2026-11-23 | `c767532` | Initial `HANDOFF.md` created. The Sprint 1 restore gap, dispatch authorization gap, stale secondary documentation and pipeline risks were documented. |
 
 ---
 
-## Appendix A — Timeline (from git; commit messages are uninformative)
+## Appendix A — Selected Repository Timeline
 
-| Date | Commit | What landed |
+| Date | Commit(s) | Milestone |
 |---|---|---|
-| 2026-10-29 | `48dc599` … `316c9a4` | Repo created; backend foundation, first consoles, deployment docs, `vercel.json`, database-setup workflow. Health `build: 3` |
-| 2026-10-30 | `c796e1f`, `f4e7627` | "Update and set up" workflow; real sign-in (passwords, auth and admin routes), Team console, geocoding. `build: 5` |
-| 2026-11-01 | `2b8203c` | Two-step sign-in (MFA), platform admin (routes + console), QA/QI (routes + console), inspections. `build: 6` |
-| 2026-11-02 | `0375503` | Facilities, OPS console, call form. `build: 7` |
-| 2026-11-03 | `1b0ecbb` | **Dispatch Sprint 1** delivered |
-| 2026-11-03 | `5720fca` | Schedule and Reports; **silently overwrote Sprint 1.** `build: 8` |
-| 2026-11-08 | `8443a29` | Zip re-applied Sprint 1 plus map, units and schedule work |
-| 2026-11-08 | `22ca61b` … `cc8205e` | Manual rollback to the `5720fca` state — second loss of Sprint 1 |
-| 2026-11-17 | `f0035c3` | `ems-update.zip` uploaded; the workflow was never run on it |
-| 2026-11-22 | `902f7c4` … `c767532` | Zip deleted; files uploaded by hand: Census-first geocoding with precision, fleet vehicles and swaps (`fleet_vehicles`), rewritten inspections, map kit, Team and OPS updates. `build: 9`. The last five commits are empty |
-| 2026-11-24 | `69d4b37` | `HANDOFF.md` added |
-| 2026-11-24 | (restore zip) | Dispatch Sprint 1 restored; `build: 10` — delivered as `ems-update.zip`, awaiting live confirmation |
-| 2026-11-24 | `c8154a3` | The restore zip uploaded by the owner |
-| 2026-11-25 | `b491bbb` | Workflow "Apply update": the restore is live (`build: 10`) |
-| 2026-11-27 | `0388aa8`, `84a32ae` | The vehicle-follows-crew, one-screen dispatch board and deactivation-fix release uploaded by the owner (15:50) and applied by the workflow (20:51); `build: 11` live |
-| 2026-11-29 | `fd742dc`, `01338be` | The 2026-11-27 release (map layering fix, pin by hand, merged geocoder rows) uploaded and applied; `build: 12` live |
-| 2026-11-29 | (this delivery) | Search a cross street or nearby address from the pin picker; bigger map; buttons pinned to the bottom; `build: 13` — awaiting the owner to apply |
+| 2026-10-29 | `48dc599` … `316c9a4` | Repository created; backend foundation, first consoles, deployment docs, Vercel routing and database workflow; health build 3. |
+| 2026-10-30 | `c796e1f`, `f4e7627` | Update/setup workflow, password sign-in, auth/admin routes, Team console and geocoding; build 5. |
+| 2026-11-01 | `2b8203c` | MFA, platform admin, QA/QI and inspections; build 6. |
+| 2026-11-02 | `0375503` | Facilities, OPS and call form; build 7. |
+| 2026-11-03 | `1b0ecbb` | Dispatch Sprint 1 first delivered. |
+| 2026-11-03 | `5720fca` | Schedule/Reports update overwrote Sprint 1; build 8. |
+| 2026-11-08 | `8443a29` then `22ca61b` … `cc8205e` | Sprint 1 was re-applied and later manually rolled back. Owner does not remember why; cause unknown. |
+| 2026-11-22 | `902f7c4` … `c767532` | Geocoding precision, fleet vehicles/swaps, inspections, map kit, Team and OPS updates; build 9. |
+| 2026-11-24 | `69d4b37` and restore delivery | Dispatch Sprint 1 restored; build 10. |
+| 2026-11-25 | `b491bbb` | Owner confirmed restored dispatch flow live; build 10. |
+| 2026-11-27 | `0388aa8`, `84a32ae` | Vehicle-follows-crew and dispatch board work, plus manual pinning/map fixes; build 11. |
+| 2026-11-29 | `fd742dc`, `01338be` | The 2026-11-27 release was uploaded/applied; build 12 was live and the owner confirmed the manual pin. A follow-up local-search/picker update was prepared in the November 29 handoff and then committed in `df8ff93` on December 4. |
+| 2026-12-04 | `df8ff93` | Current owner-supplied baseline: local geocoder span refinement, test updates, health build 13 and handoff changes. |
 
-## Appendix B — Delivery checklist (copy into your reply and tick it)
+---
 
-- [ ] Started from `git clone` at HEAD; stated the commit (`git log -1 --oneline`)
-- [ ] Changed only the files needed; `git diff --stat` against HEAD shows nothing unexpected
-- [ ] Backend: every suite run, **including `dispatch-lifecycle`**; counts reported
-- [ ] Web: `npm test` and `npm run build` run; counts reported
-- [ ] Any DDL went into `UPGRADE_SQL`, with RLS, grants and revokes in the three lists (§4.4), and was tested the production way (§9.3)
-- [ ] `build` in `backend/server.js` bumped; the owner told the number to expect
-- [ ] Deliverable is an `ems-update.zip` with repo-relative paths; **files to delete listed**; no new `.sql`; no workflow files
-- [ ] Owner's steps are tap-by-tap, and say to **untick "Create / reset the company owner login"**
-- [ ] §2, §11, §12 and §15 of this file updated in the same zip if anything they say has changed
-- [ ] The reply says what was **verified**, what was only **read**, and what **cannot be checked** from a chat
+## Appendix B — Delivery Checklist
+
+- [ ] Started from the exact current `main` HEAD and compared `git log -1` with this status log.
+- [ ] Read every source file being modified at HEAD; inspected intervening diffs if the repository was newer than this handoff.
+- [ ] Changed only necessary files; compared the outgoing file list/diff against HEAD.
+- [ ] Backend tests run, including dispatch lifecycle; exact counts and command recorded.
+- [ ] Web `npm test` and `npm run build` run; exact counts and command recorded.
+- [ ] UI changes checked in a real browser at desktop and phone sizes where possible.
+- [ ] Database DDL, if any, is idempotent in `UPGRADE_SQL`, has RLS/policy/grants/revokes, and was tested against an existing database.
+- [ ] Backend `build` number bumped for an application release and communicated to owner.
+- [ ] ZIP contains only changed/new repo-relative files, no wrapper directory, and includes updated root `HANDOFF.md`.
+- [ ] Any deletions are listed separately for manual removal; no new `.sql` or workflow files are hidden in the ZIP.
+- [ ] Owner's upload/run instructions are click-by-click; routine workflow instructions explicitly untick owner reset.
+- [ ] No real patient/staff information, credentials or secrets are included.
+- [ ] §2, §11, §12 and §15 reflect the actual changes and evidence.
+- [ ] Reply distinguishes what was run, what was only inspected and what remains unverified.
