@@ -8,12 +8,15 @@
 | Clone URL | `https://github.com/n0nam3-bot/EMS.git` |
 | Live development site | <https://ems-delta-indol.vercel.app/> |
 | Direct handoff | <https://github.com/n0nam3-bot/EMS/blob/main/HANDOFF.md> |
-| Repository HEAD used as this R4 documentation-delta baseline | **`463ee77`**, parent `b691805`; verified from GitHub's public `commit/HEAD` page on 2026-12-04. |
+| R5 delta base commit | **`c5a9796fec981f4e5dbb572f6f5e30e9200f00f4`** (`c5a9796`), parent `847cad8`; verified from the installed workflow commit on 2026-12-04. |
 | Current application-source baseline | **`9c2d989`**; backend health build marker **14**. Later commits in this baseline sequence update CI/test tooling and documentation, not application runtime behaviour. |
-| CI configuration baseline | `.github/workflows/ci.yml` at `463ee77`; current workflow has PostGIS backend tests, web tests/build, ZIP/workflow-file path ignores, and a post-success `workflow_run` trigger after `Update and set up`. |
+| CI configuration baseline | `.github/workflows/ci.yml` at `463ee77`; PostGIS backend tests, web tests/build, ZIP/workflow-file path ignores, and a post-success `workflow_run` trigger after `Update and set up`. |
 | Test tooling baseline | `backend/package.json` discovers `tests/*.test.js` serially; `web/vite.config.js` passes `--no-webstorage` to Vitest fork workers only on Node >=25. |
 | Latest CI result reported by owner | **Passed** after applying the corrected R3 files [owner, 2026-12-04]. The owner confirmed the backend PostgreSQL 16 + PostGIS job, web tests and production build passed. Exact test counts and run SHA were not supplied. |
 | Live UI status | Owner confirms the Dark/Light selector and expanded New Call control are visible. Full interaction, draft-preservation, responsive and cross-console appearance QA remains open. |
+| R4 documentation status | **Applied** in commit `847cad8` (parent `601dedd`); the refreshed README, deployment guide, backend README and handoff are already on `main`. |
+| R5 workflow status | Replacement `.github/workflows/update-and-setup.yml` is installed in commit `c5a9796`; the first R5 archive was rejected before staging because its base SHA was too old. A corrected archive is based on `c5a9796`. |
+| Latest failed run | Update and set up #23, commit `028e374`; archive validation failed on stale `HANDOFF.md`. No files were staged or published; database setup was unchecked and not run [owner log/GitHub run]. |
 | Health marker | Source baseline is build **14**. A live `/api/health` query after the latest deployment has not been independently made in this handoff pass. |
 
 ## Evidence labels
@@ -44,7 +47,7 @@ Today I want to: ...
 ## 1. AI Agent Execution Rules
 
 1. **Start from the actual current `main` HEAD.** Preferred: clone the public repository and compare `git log --oneline -8` with this status log. If clone fails, inspect GitHub's public `main` page, current HEAD commit, parent/diff and raw files at that exact SHA. Public GitHub access is sufficient; do not ask the owner for a ZIP just because local cloning is unavailable.
-2. **Verify HEAD before editing.** The SHA above is the baseline for this R4 delta, not a promise that it remains current after the owner applies the delta. The next task must re-check `main` HEAD and the complete diff since the newest status-log entry.
+2. **Verify HEAD before editing.** The SHA above is the pre-upload base for the corrected R5 archive. The currently uploaded archive is on descendant commit `028e374`; replacing it will add only another ZIP-upload commit. The next task must re-check `main` HEAD and the complete diff since the newest status-log entry.
 3. Read every complete file being changed at current HEAD. Never reconstruct a whole source file from an earlier chat, memory or stale ZIP. Make the smallest targeted change.
 4. Preserve existing working behaviour, screens, styling, workflows, APIs, routes and schema. Do not replace unrelated large files wholesale.
 5. Keep all permissions and authorization changes server-side. The menu in `web/src/App.jsx` is a presentation filter, not an access-control boundary.
@@ -81,28 +84,36 @@ The New Call form supports address search and manual pickup/destination pinning.
 
 The New Call desktop window has expand/restore controls and retains the existing minimize-to-draft-tray interaction. Settings → Appearance offers Dark and Light. Appearance preference is stored in browser `localStorage` per signed-in user; there is no account-backed preference API or cross-device synchronization.
 
-The source health marker is 14 at application-source baseline `9c2d989`. No runtime health-marker change was part of R3 or this R4 documentation work.
+The source health marker is 14 at application-source baseline `9c2d989`. R3, R4 and R5 are test/CI, documentation and deployment-tooling work; no runtime health-marker change is included.
 
 ## 4. Delivery Pipeline and Runbooks
 
-### 4.1 Existing update flow
+### 4.1 R5 validated update flow — workflow installed; corrected archive pending
 
-1. Owner uploads `ems-update*.zip` at the repository root using **Add file → Upload files**.
-2. Owner runs **Actions → Update and set up → Run workflow**.
-3. The workflow unpacks each matching ZIP directly into the repository root, deletes the ZIP, commits “Apply update” and pushes to `main`.
-4. Vercel sees the source push and redeploys the backend/web application.
-5. When database setup is selected, the workflow conditionally runs base migrations for a fresh database, then runs the idempotent upgrade script. It can optionally bootstrap/reset the company owner and optionally create/reset a separate platform administrator.
-6. On successful completion, `.github/workflows/ci.yml` is triggered through `workflow_run` and checks backend/PostGIS tests plus web tests/build.
+The replacement `.github/workflows/update-and-setup.yml` is already installed on `main` in commit `c5a9796` (parent `847cad8`). Do not replace it again for this correction.
+
+The first R5 archive was uploaded in commit `028e374` (parent `c5a9796`) and rejected during **Validate and stage the update archive** with `Stale-file protection: HANDOFF.md changed after base commit 463ee778`. This was correct: R4 documentation was applied after `463ee77` in commit `847cad8`, so the archive's declared base was stale. Validation stops before staging/writing any files. The owner had database setup unchecked; no database step ran. The corrected archive is based on `c5a9796`, which already contains the R4 documentation and installed R5 workflow.
+
+1. Replace the existing root `ems-update.zip` with the corrected archive linked with this delivery. Keep exactly one archive named `ems-update.zip` at the repository root.
+2. The corrected archive contains `.ems-update-manifest.json`, `HANDOFF.md` (update) and `backend/scripts/run_upgrade.js` (create). The manifest declares the full base commit `c5a9796fec981f4e5dbb572f6f5e30e9200f00f4` and `requires_database: false`.
+3. The manifest contract declares `schema_version`, the exact 40-character `base_commit`, `requires_database` (`true`/`false`), `files` entries (`create`/`update`) and explicit `deletions` entries.
+4. The workflow validates the archive CRC, size limits, exact member list, safe paths, no symlinks, manifest format, base-commit ancestry, path preconditions and stale-file conflicts before changing its checkout. It rejects multiple archives, missing archives, unlisted files and protected paths.
+5. It stages files/deletions only in the runner workspace. It does not commit/push them yet. If a manifest says `requires_database: true`, the workflow refuses to run with database setup disabled. This R5 archive contains no DDL and correctly declares `false`.
+6. If database setup is explicitly enabled for another release, the workflow classifies the schema as `fresh`, `ready` or `partial`. It runs ordered base migrations only for a fresh database, verifies all expected schema sentinels and `ems_app_runtime`, stops on partial schemas, then runs `node scripts/run_upgrade.js` in one transaction.
+7. Company-owner reset and platform-admin reset are separate, explicit opt-ins and both default off. Only after database/selected bootstrap work succeeds does the workflow commit and push the validated source changes (and remove the archive) to `main`.
+8. Vercel then sees the source push. A successful Update and set up run triggers `.github/workflows/ci.yml` through `workflow_run`.
 
 ### 4.2 Routine owner instructions
 
-1. Upload the delta ZIP at the repository root and commit the upload.
-2. Open **Actions → Update and set up → Run workflow**.
-3. For routine releases, leave **Set up / upgrade the database too** ticked; the upgrade script is designed to be repeatable.
-4. **Untick “Create / reset the company owner login”.** It defaults on. If selected, it resets the company owner's password to `ADMIN_PASSWORD`, clears lockouts, reactivates the account and rewrites the owner name/email from workflow inputs.
-5. Leave the platform-admin email blank unless intentionally creating/resetting a separate platform administrator. Its email must differ from all company-user emails.
-6. Wait for all workflow steps, then the post-update **EMS CI** run. Confirm backend, web tests and build are green.
-7. Check `/api/health` and perform a synthetic call/assignment smoke test. A green health route alone does not prove schema readiness or end-to-end dispatch.
+1. Open the root `ems-update.zip` currently on `main` and replace it by uploading the corrected `ems-update.zip` from this delivery. Do not leave multiple archives at the root.
+2. Commit the replacement archive to `main`. The ZIP's base commit is `c5a9796`; the intervening commits only changed the workflow and uploaded the archive, not the files targeted by this delta.
+3. Open **Actions → Update and set up → Run workflow** on `main`.
+4. Leave **Apply the validated root ems-update.zip** enabled. **Set up / upgrade the database before publishing source may remain unchecked** because this manifest declares `requires_database: false` and contains no SQL/DDL or schema change.
+5. Leave **Create / reset the company owner login** OFF. Leave **Create / reset the platform administrator** OFF. Both are separate explicit opt-ins and default off.
+6. Wait for the update workflow to finish, then the post-update **EMS CI** run. Confirm backend/PostGIS tests, web tests and production build are green.
+7. Check `/api/health` and perform a synthetic call/assignment smoke test using invented data only. A green health route alone does not prove schema readiness or end-to-end dispatch.
+
+If **Apply update** is disabled, the workflow expects no `ems-update*.zip` archive at the repository root. Remove any pending archive through GitHub's web UI before using database-only mode. If a future manifest says the update requires a database step, do not disable it.
 
 ### 4.3 CI workflow — R3 complete
 
@@ -117,13 +128,19 @@ The source health marker is 14 at application-source baseline `9c2d989`. No runt
 
 The owner reports the complete corrected CI run passed on 2026-12-04. This closes R3 as owner-reported. No exact counts were provided; do not invent counts or say this assistant independently ran the GitHub job.
 
-### 4.4 Workflow file delivery
+### 4.4 Workflow file and update-manifest delivery
 
-Do not include `.github/workflows/*` in the routine ZIP. Deliver a workflow file separately and give instructions to create/edit it through GitHub's web editor. The ZIP updater cannot delete/rename files; state any manual deletion/rename steps explicitly.
+Do not include `.github/workflows/*` in a routine ZIP. Deliver workflow changes separately and give click-by-click instructions to edit them through GitHub's web editor.
+
+The root `.ems-update-manifest.json` is control metadata inside `ems-update.zip`; the updater consumes it and does not copy it into the repository. Every archive must list each created/updated path and each deletion. The workflow supports explicit deletions and rejects any archive whose actual members do not exactly match the manifest. It rejects unsafe/protected paths, symlinks, oversized members, multiple archives and stale updates whose target files changed after the declared base commit.
+
+The owner must upload exactly one archive named `ems-update.zip`. Never combine ZIPs or upload a full-repository snapshot. Do not put loose `.sql` files or secret material into the archive.
 
 ### 4.5 Database migration invariant
 
-`backend/migrate.js` applies the ordered base migrations for a fresh database. Existing-database changes go in `UPGRADE_SQL` in `backend/scripts/upgrade.js`. Any new tenant-owned table must:
+`backend/migrate.js` applies the ordered base migrations for a fresh database. The hardened updater classifies the database using sentinel schema objects and verifies the restricted `ems_app_runtime` role. It runs base migrations only for a completely fresh schema, skips them for a complete schema, and fails closed on partial/unexpected schemas. Fresh setup requires `RUNTIME_DB_PASSWORD` so the restricted role is not silently skipped.
+
+Existing-database changes go in `UPGRADE_SQL` in `backend/scripts/upgrade.js` (with dispatch timeline SQL in `upgrade_dispatch.js`). The deployment workflow calls `backend/scripts/run_upgrade.js`, which imports those existing SQL exports, validates `MIGRATION_DATABASE_URL`, applies both SQL blocks in one transaction and sets connection/statement timeouts. Do not duplicate the SQL in the runner. Any new tenant-owned table must:
 
 1. Enable row-level security and the `tenant_isolation` policy.
 2. Be added to the explicit `GRANT` list for `ems_app_runtime`.
@@ -132,11 +149,12 @@ Do not include `.github/workflows/*` in the routine ZIP. Deliver a workflow file
 
 Tests may grant broadly in their setup, so passing tests alone does not prove the production grants are correct.
 
-### 4.6 Rollback
+### 4.6 Rollback and residual sequencing risk
 
-- Prefer a known-good Vercel deployment rollback if appropriate.
-- For a source correction, prepare a small ZIP against exact current `main` files and identify exact files to delete manually, if any.
-- Never upload an old full-repository ZIP or restore a stale snapshot. This has erased completed work before.
+- Prefer a known-good Vercel deployment rollback if appropriate; a Vercel code rollback does not reverse database DDL.
+- The hardened workflow applies the database upgrade before publishing the source commit. If the database upgrade fails, the code commit is not pushed. If the schema upgrade succeeds but the later source commit/push fails, the database may be ahead of the deployed code; keep `UPGRADE_SQL` additive and backward-compatible and inspect the workflow summary before retrying.
+- Use the manifest's exact base commit and path-level stale checks. If the branch advanced on a file being changed/deleted, rebuild the delta from the new HEAD rather than forcing an overwrite.
+- The November rollback cause is unknown. Never infer a cause or repeat a rollback without inspecting the exact commit range and intended changes.
 
 ## 5. Architecture & Invariants
 
@@ -157,6 +175,7 @@ backend/migrate.js                        ordered base migrations/fresh setup
 backend/migrations/*.sql                  base schema; preserve file names/order
 backend/scripts/upgrade.js                UPGRADE_SQL; subsequent DDL path
 backend/scripts/upgrade_dispatch.js       incident_events/call timeline DDL
+backend/scripts/run_upgrade.js            validated, bounded, transactional deployment entry point
 backend/scripts/bootstrap.js              company and owner bootstrap
 backend/scripts/bootstrap_platform.js     separate platform-admin bootstrap
 backend/tests/*.test.js                   backend integration suites
@@ -317,13 +336,13 @@ Earlier probes showed roles such as `read_only_auditor` could perform incident l
 
 `backend/package.json` now uses shell-expanded `tests/*.test.js` paths, serial execution and a 120-second per-test timeout. This replaces the manually maintained six-file list and avoids passing the test directory itself. Source at `463ee77`; owner reports the corrected CI passes.
 
-### 10.4 Documentation drift — P1, addressed by this R4 delta; owner upload pending
+### 10.4 Documentation drift — P1, fixed in commit 847cad8
 
-Older `README.md`, `DEPLOYMENT.md` and `backend/README.md` described a token-pasting prototype and stale screen/test counts. This R4 delta refreshes those three documents and this handoff against source at `463ee77`. Mark closed only after the owner applies the ZIP and the new source commit is confirmed.
+`README.md`, `DEPLOYMENT.md`, `backend/README.md` and `HANDOFF.md` were refreshed from the live application and deployment implementation. The update was applied in commit `847cad8` (parent `601dedd`), which changed those four documents and removed the uploaded R4 ZIP. This issue is closed; keep the documents synchronized as implementation changes.
 
-### 10.5 Update pipeline failure modes — P1, open
+### 10.5 Update pipeline failure modes — P1, workflow installed; corrected ZIP pending
 
-The ZIP workflow cannot delete/rename files; workflow files need separate GitHub-editor handling; code can be pushed before database upgrade ends; stale paths can overwrite newer source; owner-reset defaults on and can reset credentials. Follow §4 and never use stale full-repo archives.
+The replacement workflow is installed in commit `c5a9796`. It provides a single-archive manifest contract, explicit create/update/delete operations, exact-member/path validation, archive size/CRC limits, symlink and traversal rejection, base-commit ancestry checks, stale-file checks, owner/platform admin bootstrap toggles default-off, schema sentinel classification, fresh-only base migrations, a restricted runtime-role readiness check, a dedicated timed transactional upgrade runner, and database-before-source publication. The first R5 ZIP was correctly rejected because it declared base `463ee77`, while the R4 documentation commit `847cad8` changed `HANDOFF.md` after that base. The corrected ZIP uses base `c5a9796`; the workflow and validator are not being bypassed. R5 remains open until the corrected archive stages/publishes and the post-update CI run passes. Residual risk: schema may be ahead if DB succeeds but the later source push fails; see §4.6.
 
 ### 10.6 MFA key coupling — P1, open
 
@@ -361,9 +380,9 @@ Verify current ignore rules before broad changes. Keep secrets, `node_modules`, 
 
 Date-only values may shift by timezone; destructive test setup resets the runtime-role password; large console files are risky to replace; response-time metrics depend on correctly recorded assignments/status changes; stale comments and demo-only sections should be reviewed when touched.
 
-### 10.15 Code can deploy before database upgrade finishes — P1, open
+### 10.15 Code can deploy before database upgrade finishes — P1, workflow ordering corrected; end-to-end verification pending
 
-The workflow commits/pushes code before DB upgrade completes. A new deployment can briefly run against old schema. Wait for all steps and run a synthetic call smoke test; `/api/health` alone is insufficient.
+The installed R5 workflow stages/validates the ZIP, then runs schema classification, fresh-only base migrations, existing-schema upgrade and selected bootstrap actions before committing/pushing source. The first R5 run stopped during archive validation, before database or source publication, due solely to the stale HANDOFF base. A residual database-ahead-of-code case remains possible if database work succeeds but the subsequent source push fails; keep DDL backward-compatible and inspect the exact failed step.
 
 ### 10.16 Unit can return available with no crew after mid-call crew removal — P2, open
 
@@ -389,8 +408,8 @@ Node 25+ reserves `globalThis.localStorage`, which is undefined without a storag
 |---|---|---|
 | **R2** | Enforce roles on dispatch routes | **Deferred by owner.** Do not implement during current development phase. Revisit before real-data/operational use after agreeing the role matrix and field redaction. |
 | **R3** | Complete backend test discovery and add CI | **Complete [owner].** Owner reports backend/PostGIS, web tests and production build passed after the corrected files. Exact test totals not supplied. |
-| **R4** | Refresh secondary documentation | **This delta.** README, DEPLOYMENT, backend README and HANDOFF refreshed against `463ee77`; pending owner upload/apply. |
-| **R5** | Harden update pipeline | Safer owner-reset default, schema-upgrade ordering/status, deletion support, stale-file protection and robust script invocation. |
+| **R4** | Refresh secondary documentation | **Complete.** `README.md`, `DEPLOYMENT.md`, `backend/README.md` and `HANDOFF.md` applied in commit `847cad8`. |
+| **R5** | Harden update pipeline | **Partially applied.** Replacement workflow installed in `c5a9796`; first ZIP rejected by stale-file guard because its base was `463ee77`. Corrected ZIP now uses `c5a9796`; pending successful application and CI verification. |
 | **R6** | Dispatch console reliability UI | Stale-data indicator using `X-Server-Time`, double-submit locks, remove dead capability heuristic, show clear server refusal messages; browser/phone QA. |
 | **R7** | Reports from call timeline | Compute dispatch/turnout/travel/response from `incident_events` and `dispatched_at`; add per-call timeline view. |
 | **R8** | Audit-trail screen and Investigations decision | Expose audit records/verification in a suitable screen; decide if demo-only Investigations remains. |
@@ -458,9 +477,12 @@ Resolved 2026-12-04:
 
 | Date | Commit / status | Entry |
 |---|---|---|
-| 2026-12-04 | **R4 documentation delta prepared** (base `463ee77`) | This delta updates root `README.md`, `DEPLOYMENT.md`, `backend/README.md` and this root `HANDOFF.md`. It removes stale token-pasting/old-console/old-test-count statements and documents the actual password+MFA flow, GitHub update workflow, current API/database/CI model and data-readiness limits. Documentation-only; no source code, migrations, workflows or health build changes. Awaiting owner upload/apply. |
-| 2026-12-04 | **R3 complete [owner]** | Owner reports corrected CI now passes: PostgreSQL 16 + PostGIS backend tests, web tests and production build. The source at `463ee77` contains automatic backend test discovery and the Node >=25 Vitest/jsdom `--no-webstorage` fix; `.github/workflows/ci.yml` ignores ZIP-only/workflow-only pushes and uses `workflow_run` after successful Update and set up. Exact test totals and the successful run SHA were not provided. |
-| 2026-12-04 | `463ee77` | **Apply update** (parent `b691805`); commit page shows 3 files changed, +69/−31, including `HANDOFF.md`, uploaded `ems-update.zip` and `web/vite.config.js`. This is the R4 documentation baseline used for this delta. |
+| 2026-12-04 | **R5 corrected delta prepared** (base `c5a9796fec981f4e5dbb572f6f5e30e9200f00f4`) | Rebuilt after the first archive was correctly rejected as stale. The corrected ZIP contains only the updated root `HANDOFF.md` and new `backend/scripts/run_upgrade.js`; the four R4 documentation files are already on `main` from `847cad8` and are not re-uploaded. Manifest declares `requires_database: false`; no DDL or health build change. Local verification on 2026-12-04: workflow YAML parsed; embedded validator passed Python compilation; `run_upgrade.js` passed `node --check`; ZIP CRC, manifest and exact-member checks passed; the workflow validator accepted a valid update/create archive and rejected a stale-HANDOFF archive without modifying files in a synthetic Git repository. The live GitHub runner and hosted database have not been tested by the assistant. Awaiting owner re-upload and successful Update and set up + CI run. |
+| 2026-12-04 | **Update and set up #23 failed [owner/GitHub]** at commit `028e374ddaa54335e83c99a52ef734594a5b26f5` (parent `c5a9796`) | Stopped at “Validate and stage the update archive”: `Stale-file protection: HANDOFF.md changed after base commit 463ee778`. The R4 documentation update changed `HANDOFF.md` in `847cad8`, so `463ee77` was too old a base. The validator stopped before staging/writing; the owner had database setup unchecked, and no database step ran. Corrected package base is `c5a9796`. |
+| 2026-12-04 | `028e374` | Owner uploaded the first R5 `ems-update.zip` (33.9 KB); one file changed. This is an archive-upload commit only, not an applied source update. Update and set up #23 rejected its manifest at stale-file validation. |
+| 2026-12-04 | `c5a9796` | Owner installed the replacement `.github/workflows/update-and-setup.yml`; commit parent `847cad8`, one workflow file changed (+408/−61). This is the installed R5 workflow baseline. |
+| 2026-12-04 | `847cad8` | **Apply update** (parent `601dedd`); applied the R4 documentation refresh: `README.md`, `DEPLOYMENT.md`, `backend/README.md`, `HANDOFF.md`; also removed the uploaded archive. R4 is complete. |
+| 2026-12-04 | `463ee77` | **Apply update** (parent `b691805`); commit page shows 3 files changed, +69/−31, including `HANDOFF.md`, uploaded `ems-update.zip` and `web/vite.config.js`. This is the earlier pre-R4 documentation baseline; R4 was later applied in `847cad8`. |
 | 2026-12-04 | `fa20ff2` | Added initial `.github/workflows/ci.yml` with PostgreSQL 16 + PostGIS backend job and web tests/build. First version triggered on ZIP-only uploads; corrected later. |
 | 2026-12-04 | `20d6a611` | ZIP-only upload of the first CI companion archive; it triggered CI against the pre-unpacked source. Owner's log showed backend pass and web storage failure; build step was not reached. This is historical and superseded by the R3 fix/green run. |
 | 2026-12-04 | `9c2d989` | **Apply update** (parent `990c6c8`; 8 files, +594/−32): New Call expand/restore, appearance Settings and Dark/Light browser-local preference; health build 13 → 14; appearance preference test added. Owner confirms controls visible; behaviour/layout QA remains open. |
@@ -470,4 +492,4 @@ Resolved 2026-12-04:
 
 ---
 
-**End of handoff.** Always verify current GitHub `main` HEAD before beginning the next change; after this R4 ZIP is applied, record the resulting “Apply update” SHA in the status log at the next task.
+**End of handoff.** Always verify current GitHub `main` HEAD before beginning the next change. R4 is applied; the R5 workflow is installed; the corrected R5 ZIP uses base `c5a9796` and must be re-uploaded in place of the rejected archive, then verified through Update and set up and EMS CI.
