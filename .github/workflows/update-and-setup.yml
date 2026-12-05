@@ -112,188 +112,469 @@ jobs:
             exit 1
           fi
 
-      - name: Validate and stage the update archive
+      - name: Validate and stage the versioned update archive
         id: archive
         if: ${{ inputs.apply_update }}
         env:
           RUNNER_TEMP: ${{ runner.temp }}
           SETUP_DATABASE: ${{ inputs.setup_database }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           python3 - <<'PY'
+          import hashlib
           import json
           import os
           import re
-          import shutil
-          import stat
           import subprocess
           import tempfile
           import zipfile
+          from datetime import datetime, timezone
           from pathlib import Path, PurePosixPath
 
-          root = Path.cwd().resolve()
-          archive = root / "ems-update.zip"
-          setup_database = os.environ.get("SETUP_DATABASE", "false").lower() == "true"
-          manifest_name = ".ems-update-manifest.json"
-          max_member = 20 * 1024 * 1024
-          max_total = 50 * 1024 * 1024
+          ROOT = Path.cwd().resolve()
+          ARCHIVE = ROOT / "ems-update.zip"
+          MANIFEST_NAME = ".ems-update-manifest.json"
+          PROJECT_NAME = ".ems-project.json"
+          HANDOFF_PATH = "HANDOFF.md"
+          HANDOFF_BASE_MEMBER = ".ems-handoff-base.md"
+          EXPECTED_REPOSITORY = "n0nam3-bot/ems"
+          MAX_MEMBER_BYTES = 20 * 1024 * 1024
+          MAX_TOTAL_BYTES = 50 * 1024 * 1024
 
-          def fail(message):
+
+          def reject(message):
               raise SystemExit(f"Update archive rejected: {message}")
 
-          if archive.is_symlink() or not archive.is_file():
-              fail("Apply update is enabled, but the exact root file ems-update.zip is missing or is not a regular file.")
-          other_archives = sorted(root.glob("ems-update*.zip"))
-          if other_archives != [archive]:
-              fail("Upload exactly one archive named ems-update.zip. Multiple or renamed archives are not applied.")
 
-          def git_ok(args):
-              return subprocess.run(args, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+          def sha256(data):
+              return hashlib.sha256(data).hexdigest()
+
+
+          def git(args, *, input_bytes=None):
+              return subprocess.run(
+                  args,
+                  cwd=ROOT,
+                  input=input_bytes,
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,
+              )
+
+
+          def parse_json(raw, label):
+              try:
+                  value = json.loads(raw)
+              except Exception as exc:
+                  reject(f"Could not parse {label}: {exc}")
+              if not isinstance(value, dict):
+                  reject(f"{label} must be a JSON object.")
+              return value
+
+
+          def handoff_marker(text):
+              matches = re.findall(r"(?m)^<!-- EMS-HANDOFF-META (\{[^\n]+\}) -->$", text)
+              if len(matches) > 1:
+                  reject("HANDOFF.md contains more than one EMS-HANDOFF-META marker.")
+              if not matches:
+                  return None
+              return parse_json(matches[0].encode("utf-8"), "HANDOFF metadata marker")
+
 
           def safe_repo_path(raw):
-              if not isinstance(raw, str) or not raw or "\\" in raw or "\n" in raw or "\r" in raw or "\x00" in raw:
-                  fail(f"Invalid repository path: {raw!r}")
+              if not isinstance(raw, str) or not raw or any(ch in raw for ch in ("\\", "\n", "\r", "\x00")):
+                  reject(f"Invalid repository path: {raw!r}")
               path = PurePosixPath(raw)
               if path.is_absolute() or path.as_posix() != raw or any(part in ("", ".", "..") for part in path.parts):
-                  fail(f"Unsafe or non-normalized repository path: {raw!r}")
-              if any(part in (".git", ".github", "node_modules", "dist") for part in path.parts) or raw == manifest_name:
-                  fail(f"Protected repository path is not allowed in an update ZIP: {raw}")
-              if raw == "ems-update.zip" or raw.startswith("ems-update") and raw.endswith(".zip"):
-                  fail("An update archive cannot contain another update ZIP.")
+                  reject(f"Unsafe or non-normalized repository path: {raw!r}")
+              if any(part in (".git", ".github", "node_modules", "dist") for part in path.parts):
+                  reject(f"Protected repository path is not allowed in an update ZIP: {raw}")
+              if raw in (MANIFEST_NAME, HANDOFF_BASE_MEMBER):
+                  reject(f"Reserved update-control member cannot be written into the repository: {raw}")
+              if raw == "ems-update.zip" or (raw.startswith("ems-update") and raw.endswith(".zip")):
+                  reject("An update archive cannot contain another update ZIP.")
               if raw.lower().endswith((".sql", ".pem", ".key")) or path.name == ".env" or path.name.startswith(".env."):
-                  fail(f"Protected file type is not allowed in an update ZIP: {raw}")
-              target = (root / Path(*path.parts)).resolve()
-              if target != root and root not in target.parents:
-                  fail(f"Path escapes the repository: {raw}")
-              cursor = root
+                  reject(f"Protected file type is not allowed in an update ZIP: {raw}")
+              target = ROOT.joinpath(*path.parts)
+              resolved = target.resolve()
+              if resolved != ROOT and ROOT not in resolved.parents:
+                  reject(f"Path escapes the repository: {raw}")
+              cursor = ROOT
               for part in path.parts[:-1]:
                   cursor = cursor / part
                   if cursor.is_symlink():
-                      fail(f"Path traverses a repository symlink: {raw}")
+                      reject(f"Path traverses a repository symlink: {raw}")
               return raw
 
-          with zipfile.ZipFile(archive, "r") as zf:
+
+          def ensure_full_sha(value, label):
+              if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{40}", value):
+                  reject(f"{label} must be the full 40-character lowercase Git SHA.")
+
+
+          def ensure_sha256(value, label):
+              if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
+                  reject(f"{label} must be a 64-character SHA-256 hex digest.")
+
+
+          # Identify the checkout and exact current branch HEAD at execution time.
+          repo_id = os.environ.get("GITHUB_REPOSITORY", "").lower()
+          if repo_id != EXPECTED_REPOSITORY:
+              reject(f"This updater belongs only to {EXPECTED_REPOSITORY}; GitHub dispatched {repo_id or '<unknown repository>'}.")
+
+          head_result = git(["git", "rev-parse", "HEAD"])
+          if head_result.returncode != 0:
+              reject("Could not resolve the checked-out Git HEAD.")
+          current_head = head_result.stdout.decode().strip()
+          ensure_full_sha(current_head, "Checked-out HEAD")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as summary:
+                  summary.write("## EMS update validation context\n")
+                  summary.write(f"- Repository: **{repo_id}**\n")
+                  summary.write(f"- Full checked-out main HEAD: `{current_head}`\n")
+                  summary.write("- Canonical handoff path: `HANDOFF.md`\n")
+
+          if ARCHIVE.is_symlink() or not ARCHIVE.is_file():
+              reject("Apply update is enabled, but exact root file ems-update.zip is missing or is not a regular file.")
+          other_archives = sorted(ROOT.glob("ems-update*.zip"))
+          if other_archives != [ARCHIVE]:
+              reject("Upload exactly one archive named ems-update.zip at the repository root. Multiple or renamed archives are not applied.")
+
+          setup_database = os.environ.get("SETUP_DATABASE", "false").lower() == "true"
+
+          with zipfile.ZipFile(ARCHIVE, "r") as zf:
               infos = zf.infolist()
               names = [info.filename for info in infos]
               if len(names) != len(set(names)):
-                  fail("The archive contains duplicate paths.")
-              if manifest_name not in names:
-                  fail(f"The archive must contain {manifest_name} at its root.")
+                  reject("The archive contains duplicate paths.")
+              if MANIFEST_NAME not in names:
+                  reject(f"The archive must contain {MANIFEST_NAME} at its root.")
               if any(info.is_dir() for info in infos):
-                  fail("Directory entries are not allowed; include files at their repo-relative paths only.")
+                  reject("Directory entries are not allowed; include files at their repo-relative paths only.")
+
               total_size = 0
               for info in infos:
-                  if info.file_size > max_member:
-                      fail(f"Archive member exceeds the 20 MiB limit: {info.filename}")
+                  if info.file_size > MAX_MEMBER_BYTES:
+                      reject(f"Archive member exceeds the 20 MiB limit: {info.filename}")
                   total_size += info.file_size
                   mode = (info.external_attr >> 16) & 0o170000
-                  if mode == stat.S_IFLNK:
-                      fail(f"Symlinks are not allowed in update archives: {info.filename}")
-              if total_size > max_total:
-                  fail("Total uncompressed archive content exceeds 50 MiB.")
-              bad = zf.testzip()
-              if bad:
-                  fail(f"ZIP CRC check failed for {bad}.")
+                  if mode == 0o120000:
+                      reject(f"Symlinks are not allowed in update archives: {info.filename}")
+              if total_size > MAX_TOTAL_BYTES:
+                  reject("Total uncompressed archive content exceeds 50 MiB.")
+              bad_member = zf.testzip()
+              if bad_member:
+                  reject(f"ZIP CRC check failed for {bad_member}.")
 
-              try:
-                  manifest_bytes = zf.read(manifest_name)
-                  manifest = json.loads(manifest_bytes)
-              except Exception as exc:
-                  fail(f"Could not parse {manifest_name}: {exc}")
-              if not isinstance(manifest, dict):
-                  fail("Manifest root must be a JSON object.")
-              if manifest.get("schema_version") != 1:
-                  fail("Unsupported or missing manifest schema_version (expected 1).")
+              manifest = parse_json(zf.read(MANIFEST_NAME), MANIFEST_NAME)
+              if manifest.get("schema_version") != 2:
+                  reject("Unsupported update manifest; this updater requires schema_version 2.")
+              if str(manifest.get("project_id", "")).lower() != EXPECTED_REPOSITORY:
+                  reject(f"Manifest project_id must identify {EXPECTED_REPOSITORY}.")
+
               requires_database = manifest.get("requires_database")
               if not isinstance(requires_database, bool):
-                  fail("Manifest requires_database must be true or false.")
+                  reject("Manifest requires_database must be true or false.")
               if requires_database and not setup_database:
-                  fail("This update declares that it requires a database upgrade. Enable Set up / upgrade database before applying it.")
-              base = manifest.get("base_commit", "")
-              if not isinstance(base, str) or not re.fullmatch(r"[0-9a-f]{40}", base):
-                  fail("base_commit must be the full 40-character Git commit SHA used to prepare this delta.")
-              if not git_ok(["git", "cat-file", "-e", f"{base}^{{commit}}"]):
-                  fail("The manifest base commit is not present in this repository history.")
-              if not git_ok(["git", "merge-base", "--is-ancestor", base, "HEAD"]):
-                  fail("The repository HEAD does not descend from the manifest base commit. Rebuild the delta from current main.")
+                  reject("This update requires a database upgrade. Enable Set up / upgrade database before applying it.")
+
+              # This is provenance, not a fragile whole-tree lock. Current file hashes below
+              # are the authoritative stale-target protection. HANDOFF uses its embedded base.
+              base_commit = manifest.get("base_commit")
+              ensure_full_sha(base_commit, "Manifest base_commit")
+
+              release = manifest.get("release")
+              if not isinstance(release, dict):
+                  reject("Manifest release must be an object.")
+              sequence = release.get("sequence")
+              previous_sequence = release.get("previous_sequence")
+              release_id = release.get("id")
+              if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 1:
+                  reject("release.sequence must be a positive integer.")
+              if isinstance(previous_sequence, bool) or not isinstance(previous_sequence, int) or previous_sequence < 0:
+                  reject("release.previous_sequence must be a non-negative integer.")
+              if release_id != f"EMS-{sequence:04d}":
+                  reject(f"release.id must be EMS-{sequence:04d} to match its sequence.")
+              if summary_path:
+                  with open(summary_path, "a", encoding="utf-8") as summary:
+                      summary.write(f"- Package source snapshot (provenance): `{base_commit}`\n")
+                      summary.write(f"- EMS release: **{release_id}** (sequence {sequence})\n")
+
+              handoff_spec = manifest.get("handoff")
+              if not isinstance(handoff_spec, dict):
+                  reject("Manifest handoff must be an object.")
+              if handoff_spec.get("path") != HANDOFF_PATH or handoff_spec.get("merge_strategy") != "git-three-way":
+                  reject("Manifest handoff must identify HANDOFF.md and use git-three-way.")
+              if handoff_spec.get("base_member") != HANDOFF_BASE_MEMBER:
+                  reject(f"Manifest handoff.base_member must be {HANDOFF_BASE_MEMBER}.")
+              base_revision = handoff_spec.get("base_revision")
+              target_revision = handoff_spec.get("revision")
+              if isinstance(base_revision, bool) or not isinstance(base_revision, int) or base_revision < 0:
+                  reject("handoff.base_revision must be a non-negative integer.")
+              if isinstance(target_revision, bool) or not isinstance(target_revision, int) or target_revision != base_revision + 1:
+                  reject("handoff.revision must be exactly base_revision + 1.")
+              if summary_path:
+                  with open(summary_path, "a", encoding="utf-8") as summary:
+                      summary.write(f"- HANDOFF revision: **{target_revision}** (base {base_revision})\n")
+
+              base_handoff_bytes = zf.read(HANDOFF_BASE_MEMBER) if HANDOFF_BASE_MEMBER in names else None
+              if base_handoff_bytes is None:
+                  reject(f"Archive must include the exact base HANDOFF as {HANDOFF_BASE_MEMBER}.")
+              base_handoff_hash = handoff_spec.get("base_sha256")
+              ensure_sha256(base_handoff_hash, "handoff.base_sha256")
+              if sha256(base_handoff_bytes) != base_handoff_hash:
+                  reject("Embedded base HANDOFF SHA-256 does not match manifest handoff.base_sha256.")
+
+              # Read authoritative project version data, or safely recover a handoff-only
+              # bootstrap commit that may have been pushed before the registry existed.
+              project_path = ROOT / PROJECT_NAME
+              if project_path.is_symlink() or (project_path.exists() and not project_path.is_file()):
+                  reject(f"{PROJECT_NAME} must be a regular file when present.")
+              project_current = parse_json(project_path.read_bytes(), PROJECT_NAME) if project_path.is_file() else None
+
+              current_handoff_path = ROOT / HANDOFF_PATH
+              if current_handoff_path.is_symlink() or not current_handoff_path.is_file():
+                  reject("Current root HANDOFF.md is missing or not a regular file.")
+              current_handoff_text = current_handoff_path.read_text(encoding="utf-8")
+              current_marker = handoff_marker(current_handoff_text)
+
+              if project_current is not None:
+                  if str(project_current.get("project_id", "")).lower() != EXPECTED_REPOSITORY:
+                      reject(f"Existing {PROJECT_NAME} belongs to {project_current.get('project_id')!r}, not {EXPECTED_REPOSITORY}.")
+                  if project_current.get("update_protocol_version") != 2:
+                      reject(f"Existing {PROJECT_NAME} has unsupported update_protocol_version.")
+                  current_sequence = project_current.get("release_sequence")
+                  current_handoff_revision = project_current.get("handoff_revision")
+                  current_release_id = project_current.get("release_id")
+                  if isinstance(current_sequence, bool) or not isinstance(current_sequence, int) or current_sequence < 1:
+                      reject(f"{PROJECT_NAME} has an invalid release_sequence.")
+                  if isinstance(current_handoff_revision, bool) or not isinstance(current_handoff_revision, int) or current_handoff_revision < 1:
+                      reject(f"{PROJECT_NAME} has an invalid handoff_revision.")
+                  if current_release_id != f"EMS-{current_sequence:04d}":
+                      reject(f"{PROJECT_NAME} release_id does not match its release_sequence.")
+                  if current_marker is None:
+                      reject(".ems-project.json exists but HANDOFF.md has no EMS-HANDOFF-META marker.")
+                  if (
+                      str(current_marker.get("project_id", "")).lower() != EXPECTED_REPOSITORY
+                      or current_marker.get("revision") != current_handoff_revision
+                      or current_marker.get("release_sequence") != current_sequence
+                      or current_marker.get("release_id") != current_release_id
+                  ):
+                      reject("Current HANDOFF metadata marker does not match .ems-project.json; reconcile them before applying another release.")
+              else:
+                  # Initial installation may encounter a branch where HANDOFF was separately
+                  # uploaded from the prepared delta. Accept either its prior marker or the
+                  # exact target marker, but never guess from unrelated marker values.
+                  if current_marker is None:
+                      current_sequence = 0
+                      current_handoff_revision = 0
+                  else:
+                      marker_project = str(current_marker.get("project_id", "")).lower()
+                      marker_sequence = current_marker.get("release_sequence")
+                      marker_revision = current_marker.get("revision")
+                      marker_release_id = current_marker.get("release_id")
+                      if marker_project != EXPECTED_REPOSITORY:
+                          reject("Existing HANDOFF metadata marker belongs to another project.")
+                      if isinstance(marker_sequence, bool) or not isinstance(marker_sequence, int) or marker_sequence < 1:
+                          reject("Existing HANDOFF metadata marker has an invalid release_sequence.")
+                      if isinstance(marker_revision, bool) or not isinstance(marker_revision, int) or marker_revision < 1:
+                          reject("Existing HANDOFF metadata marker has an invalid revision.")
+                      if marker_release_id != f"EMS-{marker_sequence:04d}":
+                          reject("Existing HANDOFF marker release_id does not match its sequence.")
+                      is_previous = marker_sequence == previous_sequence and marker_revision == base_revision
+                      is_pre_published_target = marker_sequence == sequence and marker_revision == target_revision and marker_release_id == release_id
+                      if is_previous:
+                          current_sequence = marker_sequence
+                          current_handoff_revision = marker_revision
+                      elif is_pre_published_target:
+                          current_sequence = previous_sequence
+                          current_handoff_revision = base_revision
+                      else:
+                          reject("HANDOFF marker exists without .ems-project.json but does not match either the manifest base version or exact target version.")
+
+              if previous_sequence != current_sequence or sequence != current_sequence + 1:
+                  reject(
+                      f"EMS release sequence mismatch: current project version is {current_sequence} "
+                      f"({project_current.get('release_id') if project_current else 'registry not bootstrapped'}); "
+                      f"archive expects previous_sequence={previous_sequence} and next sequence={sequence}."
+                  )
+              if base_revision != current_handoff_revision or target_revision != current_handoff_revision + 1:
+                  reject(
+                      f"HANDOFF revision mismatch: current revision is {current_handoff_revision}; "
+                      f"archive expects base_revision={base_revision} and revision={target_revision}."
+                  )
 
               files = manifest.get("files")
               deletions = manifest.get("deletions", [])
               if not isinstance(files, list) or not files or not isinstance(deletions, list):
-                  fail("Manifest files must be a non-empty list and deletions must be a list.")
-              if not any(item.get("path") == "HANDOFF.md" and item.get("operation") == "update" for item in files if isinstance(item, dict)):
-                  fail("Every update must include an updated root HANDOFF.md.")
+                  reject("Manifest files must be a non-empty list and deletions must be a list.")
+              if not any(isinstance(item, dict) and item.get("path") == HANDOFF_PATH and item.get("operation") == "update" for item in files):
+                  reject("Every release must update root HANDOFF.md.")
+              project_entry = next((item for item in files if isinstance(item, dict) and item.get("path") == PROJECT_NAME), None)
+              if project_entry is None:
+                  reject("Every release must create/update root .ems-project.json.")
 
+              expected_members = {MANIFEST_NAME, HANDOFF_BASE_MEMBER}
+              seen_paths = set()
               write_paths = []
-              expected_archive_members = {manifest_name}
-              seen = set()
+              payloads = {}
               for item in files:
                   if not isinstance(item, dict):
-                      fail("Every files entry must be an object.")
+                      reject("Every files entry must be an object.")
                   path = safe_repo_path(item.get("path"))
                   operation = item.get("operation")
                   if operation not in ("create", "update"):
-                      fail(f"Unsupported operation for {path}; use create or update.")
-                  if path in seen:
-                      fail(f"Path appears more than once in the manifest: {path}")
-                  seen.add(path)
-                  expected_archive_members.add(path)
+                      reject(f"Unsupported operation for {path}; use create or update.")
+                  if path in seen_paths:
+                      reject(f"Path appears more than once in the manifest: {path}")
+                  seen_paths.add(path)
+                  expected_members.add(path)
+                  if path not in names:
+                      reject(f"Manifest file is missing from archive: {path}")
+                  payload = zf.read(path)
+                  payload_hash = item.get("sha256")
+                  ensure_sha256(payload_hash, f"files[{path}].sha256")
+                  if sha256(payload) != payload_hash:
+                      reject(f"Archive payload SHA-256 mismatch for {path}.")
+                  payloads[path] = payload
                   write_paths.append(path)
-                  exists_at_base = git_ok(["git", "cat-file", "-e", f"{base}:{path}"])
-                  target = root / Path(*PurePosixPath(path).parts)
+
+                  target = ROOT.joinpath(*PurePosixPath(path).parts)
                   if operation == "create":
-                      if exists_at_base or target.exists() or target.is_symlink():
-                          fail(f"Create precondition failed; the path already exists: {path}")
+                      if target.exists() or target.is_symlink():
+                          reject(f"Create precondition failed; path already exists at current main: {path}")
                   else:
-                      if not exists_at_base or not target.is_file() or target.is_symlink():
-                          fail(f"Update precondition failed; the path is missing or not a regular file: {path}")
-                      if not git_ok(["git", "diff", "--quiet", base, "HEAD", "--", path]):
-                          fail(f"Stale-file protection: {path} changed after base commit {base[:8]}.")
+                      if target.is_symlink() or not target.is_file():
+                          reject(f"Update precondition failed; path is missing or not a regular file: {path}")
+                      base_hash = item.get("base_sha256")
+                      ensure_sha256(base_hash, f"files[{path}].base_sha256")
+                      if path == HANDOFF_PATH:
+                          if base_hash != base_handoff_hash:
+                              reject("HANDOFF.md base_sha256 must equal embedded handoff.base_sha256.")
+                      elif sha256(target.read_bytes()) != base_hash:
+                          reject(
+                              f"Target file changed since this delta was prepared: {path} (SHA-256 mismatch). "
+                              "The HANDOFF may advance independently; source files are never overwritten when their exact base version differs."
+                          )
+
+              # Validate the new project registry and the handoff revision/release marker.
+              target_project = parse_json(payloads[PROJECT_NAME], PROJECT_NAME)
+              if str(target_project.get("project_id", "")).lower() != EXPECTED_REPOSITORY:
+                  reject(f"Archive {PROJECT_NAME} project_id does not match {EXPECTED_REPOSITORY}.")
+              if target_project.get("update_protocol_version") != 2:
+                  reject(f"Archive {PROJECT_NAME} must set update_protocol_version=2.")
+              if target_project.get("default_branch") != "main":
+                  reject(f"Archive {PROJECT_NAME} must identify main as its default branch.")
+              if target_project.get("release_sequence") != sequence or target_project.get("release_id") != release_id:
+                  reject("Archive .ems-project.json release identity does not match the manifest.")
+              if target_project.get("handoff_revision") != target_revision or target_project.get("handoff_path") != HANDOFF_PATH:
+                  reject("Archive .ems-project.json handoff metadata does not match the manifest.")
+              if project_current is None and project_entry.get("operation") != "create":
+                  reject("First versioned release must create .ems-project.json.")
+              if project_current is not None and project_entry.get("operation") != "update":
+                  reject("Existing .ems-project.json must be updated, not created.")
+
+              incoming_handoff = payloads[HANDOFF_PATH].decode("utf-8")
+              incoming_marker = handoff_marker(incoming_handoff)
+              if incoming_marker is None:
+                  reject("Archive HANDOFF.md is missing its EMS-HANDOFF-META marker.")
+              if (
+                  str(incoming_marker.get("project_id", "")).lower() != EXPECTED_REPOSITORY
+                  or incoming_marker.get("revision") != target_revision
+                  or incoming_marker.get("release_id") != release_id
+                  or incoming_marker.get("release_sequence") != sequence
+              ):
+                  reject("Archive HANDOFF metadata marker does not match the target release and revision.")
 
               delete_paths = []
               for item in deletions:
                   if not isinstance(item, dict):
-                      fail("Every deletions entry must be an object.")
+                      reject("Every deletions entry must be an object.")
                   path = safe_repo_path(item.get("path"))
-                  if path in seen:
-                      fail(f"Path appears in both files and deletions: {path}")
-                  seen.add(path)
-                  target = root / Path(*PurePosixPath(path).parts)
-                  exists_at_base = git_ok(["git", "cat-file", "-e", f"{base}:{path}"])
-                  if not exists_at_base or not target.is_file() or target.is_symlink():
-                      fail(f"Deletion precondition failed; the path is missing or not a regular file: {path}")
-                  if not git_ok(["git", "diff", "--quiet", base, "HEAD", "--", path]):
-                      fail(f"Stale-file protection: deletion target {path} changed after base commit {base[:8]}.")
+                  if path in seen_paths:
+                      reject(f"Path appears in both files and deletions: {path}")
+                  seen_paths.add(path)
+                  expected_members.add(path)
+                  target = ROOT.joinpath(*PurePosixPath(path).parts)
+                  if target.is_symlink() or not target.is_file():
+                      reject(f"Deletion precondition failed; path is missing or not a regular file: {path}")
+                  base_hash = item.get("base_sha256")
+                  ensure_sha256(base_hash, f"deletions[{path}].base_sha256")
+                  if sha256(target.read_bytes()) != base_hash:
+                      reject(f"Deletion target changed since this delta was prepared: {path} (SHA-256 mismatch).")
                   delete_paths.append(path)
 
               actual_members = set(names)
-              if actual_members != expected_archive_members:
-                  extra = sorted(actual_members - expected_archive_members)
-                  missing = sorted(expected_archive_members - actual_members)
-                  fail(f"ZIP contents do not match the manifest. Extra={extra}; missing={missing}.")
+              if actual_members != expected_members:
+                  extra = sorted(actual_members - expected_members)
+                  missing = sorted(expected_members - actual_members)
+                  reject(f"ZIP contents do not match manifest. Extra={extra}; missing={missing}.")
 
-              payloads = {path: zf.read(path) for path in write_paths}
+              # Three-way merge: the embedded base snapshot, the currently checked-out
+              # HANDOFF on main (including post-upload edits), and the incoming update.
+              with tempfile.TemporaryDirectory(prefix="ems-handoff-merge-") as temp_dir:
+                  temp_dir = Path(temp_dir)
+                  base_file = temp_dir / "base.md"
+                  current_file = temp_dir / "current.md"
+                  incoming_file = temp_dir / "incoming.md"
+                  base_file.write_bytes(base_handoff_bytes)
+                  current_file.write_bytes(current_handoff_path.read_bytes())
+                  incoming_file.write_bytes(payloads[HANDOFF_PATH])
+                  merged = subprocess.run(
+                      ["git", "merge-file", "--stdout", "--diff3", "--marker-size=7", str(current_file), str(base_file), str(incoming_file)],
+                      stdout=subprocess.PIPE,
+                      stderr=subprocess.PIPE,
+                  )
+                  if merged.returncode != 0:
+                      reject(
+                          "HANDOFF.md has genuinely overlapping edits and cannot be merged automatically. "
+                          "No files were written. The failure is no longer a stale-file/commit problem; resolve only the conflicting handoff section. "
+                          + merged.stderr.decode(errors="replace").strip()
+                      )
+                  merged_handoff = merged.stdout.decode("utf-8")
 
-          # All paths, base ancestry, preconditions and archive members are
-          # validated before touching the checkout. Save backups for rollback
-          # in the unlikely event that the filesystem write phase fails.
+              merged_marker = handoff_marker(merged_handoff)
+              if (
+                  merged_marker is None
+                  or str(merged_marker.get("project_id", "")).lower() != EXPECTED_REPOSITORY
+                  or merged_marker.get("revision") != target_revision
+                  or merged_marker.get("release_id") != release_id
+                  or merged_marker.get("release_sequence") != sequence
+              ):
+                  reject("Merged HANDOFF metadata marker did not resolve to the target release; no files were written.")
+              payloads[HANDOFF_PATH] = merged_handoff.encode("utf-8")
+
+              # Update the registry with the precise checkout that validated this package.
+              target_project["last_release"] = dict(target_project.get("last_release") or {})
+              target_project["last_release"].update({
+                  "id": release_id,
+                  "sequence": sequence,
+                  "base_commit": base_commit,
+                  "main_head_before_apply": current_head,
+                  "requires_database": requires_database,
+                  "validated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                  "state": "validated_waiting_for_database_or_publish",
+              })
+              payloads[PROJECT_NAME] = (json.dumps(target_project, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+          # All validation and merge checks are complete before any checkout file is touched.
           backups = {}
           touched = write_paths + delete_paths
           try:
               for path in touched:
-                  target = root / Path(*PurePosixPath(path).parts)
+                  target = ROOT.joinpath(*PurePosixPath(path).parts)
                   backups[path] = target.read_bytes() if target.exists() else None
               for path in write_paths:
-                  target = root / Path(*PurePosixPath(path).parts)
+                  target = ROOT.joinpath(*PurePosixPath(path).parts)
                   target.parent.mkdir(parents=True, exist_ok=True)
-                  temp_target = target.with_name(target.name + ".ems-update-tmp")
-                  temp_target.write_bytes(payloads[path])
-                  os.replace(temp_target, target)
+                  temporary_target = target.with_name(target.name + ".ems-update-tmp")
+                  temporary_target.write_bytes(payloads[path])
+                  os.replace(temporary_target, target)
               for path in delete_paths:
-                  target = root / Path(*PurePosixPath(path).parts)
+                  target = ROOT.joinpath(*PurePosixPath(path).parts)
                   target.unlink()
           except Exception:
               for path, content in backups.items():
-                  target = root / Path(*PurePosixPath(path).parts)
+                  target = ROOT.joinpath(*PurePosixPath(path).parts)
                   if content is None:
                       target.unlink(missing_ok=True)
                   else:
@@ -302,10 +583,32 @@ jobs:
               raise
 
           change_file = Path(os.environ["RUNNER_TEMP"]) / "ems-update-changes.json"
-          change_file.write_text(json.dumps({"files": write_paths, "deletions": delete_paths}), encoding="utf-8")
+          change_file.write_text(json.dumps({
+              "files": write_paths,
+              "deletions": delete_paths,
+              "project_id": EXPECTED_REPOSITORY,
+              "release_id": release_id,
+              "release_sequence": sequence,
+              "previous_sequence": previous_sequence,
+              "handoff_revision": target_revision,
+              "base_revision": base_revision,
+              "base_commit": base_commit,
+              "main_head_before_apply": current_head,
+              "requires_database": requires_database,
+          }, indent=2), encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"change_file={change_file}\n")
-          print(f"Validated base {base[:8]}; staged {len(write_paths)} file(s) and {len(delete_paths)} explicit deletion(s).")
+              output.write(f"release_id={release_id}\n")
+              output.write(f"release_sequence={sequence}\n")
+              output.write(f"handoff_revision={target_revision}\n")
+              output.write(f"base_commit={base_commit}\n")
+              output.write(f"main_head_before_apply={current_head}\n")
+              output.write(f"requires_database={str(requires_database).lower()}\n")
+
+          print(f"Validated {EXPECTED_REPOSITORY} {release_id}; HANDOFF revision {target_revision} three-way merged.")
+          print(f"Live main HEAD: {current_head}")
+          print(f"Package base (provenance only): {base_commit}")
+          print(f"Applied {len(write_paths)} file(s) and {len(delete_paths)} deletion(s); database_required={requires_database}.")
           PY
 
       - name: Set up Node.js 22 for database tasks
@@ -432,6 +735,7 @@ jobs:
         if: ${{ inputs.apply_update }}
         env:
           CHANGE_FILE: ${{ steps.archive.outputs.change_file }}
+          SETUP_DATABASE: ${{ inputs.setup_database }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -440,8 +744,18 @@ jobs:
 
           python3 - <<'PY'
           import json, os, subprocess
+          from datetime import datetime, timezone
           from pathlib import Path
           changes = json.loads(Path(os.environ["CHANGE_FILE"]).read_text(encoding="utf-8"))
+          registry_path = Path(".ems-project.json")
+          registry = json.loads(registry_path.read_text(encoding="utf-8"))
+          last_release = registry.setdefault("last_release", {})
+          if last_release.get("id") != changes["release_id"] or last_release.get("sequence") != changes["release_sequence"]:
+              raise SystemExit("Project release registry changed after validation; refusing source publication.")
+          last_release["state"] = "applied"
+          last_release["database_upgrade"] = "completed" if os.environ.get("SETUP_DATABASE", "false").lower() == "true" else "not_required"
+          last_release["published_at_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+          registry_path.write_text(json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           for path in changes["files"]:
               subprocess.run(["git", "add", "--", path], check=True)
           for path in changes["deletions"]:
@@ -449,12 +763,14 @@ jobs:
           subprocess.run(["git", "rm", "--", "ems-update.zip"], check=True)
           PY
 
+          RELEASE_ID=$(python3 -c 'import json,os; print(json.load(open(os.environ["CHANGE_FILE"]))["release_id"])')
           if git diff --cached --quiet; then
             echo "No source changes to publish after removing the validated archive."
           else
-            git commit -m "Apply validated EMS update"
+            git commit -m "Apply ${RELEASE_ID} (validated EMS update)"
             git push origin HEAD:refs/heads/main
-            echo "Validated source update pushed after database work succeeded."
+            echo "Validated ${RELEASE_ID} pushed after database work succeeded."
+            echo "Final source commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Record workflow outcome
@@ -464,9 +780,24 @@ jobs:
           SETUP_DATABASE: ${{ inputs.setup_database }}
           SETUP_COMPANY: ${{ inputs.setup_company }}
           SETUP_PLATFORM_ADMIN: ${{ inputs.setup_platform_admin }}
+          RELEASE_ID: ${{ steps.archive.outputs.release_id }}
+          RELEASE_SEQUENCE: ${{ steps.archive.outputs.release_sequence }}
+          HANDOFF_REVISION: ${{ steps.archive.outputs.handoff_revision }}
+          BASE_COMMIT: ${{ steps.archive.outputs.base_commit }}
+          MAIN_HEAD_BEFORE_APPLY: ${{ steps.archive.outputs.main_head_before_apply }}
+          REQUIRES_DATABASE: ${{ steps.archive.outputs.requires_database }}
+          CHANGE_FILE: ${{ steps.archive.outputs.change_file }}
         run: |
           {
             echo "## EMS Update and Set Up"
+            echo "- Repository: **${GITHUB_REPOSITORY}**"
+            if [[ -n "${RELEASE_ID:-}" ]]; then
+              echo "- EMS release: **${RELEASE_ID}** (sequence ${RELEASE_SEQUENCE})"
+              echo "- HANDOFF revision: **${HANDOFF_REVISION}**"
+              echo "- Full checked-out main HEAD: ${MAIN_HEAD_BEFORE_APPLY}"
+              echo "- Package source snapshot: ${BASE_COMMIT}"
+              echo "- Manifest requires database: **${REQUIRES_DATABASE}**"
+            fi
             echo "- Apply update: **${APPLY_UPDATE}**"
             echo "- Database setup/upgrade requested: **${SETUP_DATABASE}**"
             echo "- Company owner create/reset requested: **${SETUP_COMPANY}**"
@@ -477,4 +808,9 @@ jobs:
               echo "- Database steps were intentionally skipped; only use this for changes that do not require schema updates."
             fi
             echo "- A successful source push starts the separate EMS CI workflow via its workflow_run trigger."
+            echo "- Release sequence and HANDOFF revision are persisted in `.ems-project.json` and the HANDOFF metadata marker."
+            if [[ -n "${CHANGE_FILE:-}" && -f "${CHANGE_FILE}" ]]; then
+              CHANGED_PATHS=$(python3 -c 'import json,os; d=json.load(open(os.environ["CHANGE_FILE"])); print(", ".join(d["files"] + ["DELETE " + x for x in d["deletions"]]))')
+              echo "- Validated paths: ${CHANGED_PATHS}"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
