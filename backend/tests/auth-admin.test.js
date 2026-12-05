@@ -187,6 +187,9 @@ test("staffing: an ALS unit needs a paramedic to go in service, and Driver eligi
   assert.match(full.body.error, /3 crew/);
   const mvoSeat = await call("PATCH", `/crew/${ctx.mvo.crew_member_id}/seat`, { seatRole: "non_driver" }, a);
   assert.equal(mvoSeat.status, 200, "driving permission is separate from MVO level; an MVO may ride as non-driver");
+  const emtDriverSeat = await call("PATCH", `/crew/${ctx.emt.crew_member_id}/seat`, { seatRole: "driver" }, a);
+  assert.equal(emtDriverSeat.status, 200, "an explicitly eligible EMT can take over as the unit's driver");
+  assert.equal(await status(), "available", "an eligible EMT driver plus the paramedic keeps the ALS unit in service");
 });
 
 test("seats: an EMT can be the driver on an ALS unit paired with a paramedic, only one driver per unit, and dispatchers can staff units", async () => {
@@ -278,10 +281,25 @@ test("driving eligibility is independent of field level and cannot be revoked wh
   assert.equal((await call("PATCH", `/users/${emt.user_id}`, { canDrive: false }, a)).status, 409, "future scheduled Driver shifts also retain their permission");
   assert.equal((await call("PATCH", `/schedule/${scheduled.body.shiftIds[0]}`, { seatRole: "non_driver" }, a)).status, 200);
   assert.equal((await call("PATCH", `/users/${emt.user_id}`, { canDrive: false }, a)).status, 200, "permission can be disabled after all current/future Driver duties are removed");
-  assert.equal((await call("POST", "/schedule", { crewMemberId: emt.crew_member_id, unitId: unit.unit_id, seatRole: "driver", startsAt, endsAt }, a)).status, 409, "scheduled Driver creation rechecks the current permission");
-  const nonDriverShift = await call("POST", "/schedule", { crewMemberId: emt.crew_member_id, unitId: unit.unit_id, seatRole: "non_driver", startsAt, endsAt }, a);
-  assert.equal(nonDriverShift.status, 201);
-  assert.equal((await call("PATCH", `/schedule/${nonDriverShift.body.shiftIds[0]}`, { seatRole: "driver" }, a)).status, 409, "editing a scheduled seat also rechecks eligibility");
+  const refusedDriverShift = await call("POST", "/schedule", {
+    crewMemberId: emt.crew_member_id, unitId: unit.unit_id, seatRole: "driver",
+    startsAt: new Date(Date.now() + 96 * 3600000).toISOString(),
+    endsAt: new Date(Date.now() + 108 * 3600000).toISOString(),
+  }, a);
+  assert.equal(refusedDriverShift.status, 409, "scheduled Driver creation rechecks the current permission");
+  assert.match(refusedDriverShift.body.error, /not eligible to drive/i);
+  const nonDriverShift = await call("POST", "/schedule", {
+    crewMemberId: emt.crew_member_id, unitId: unit.unit_id, seatRole: "non_driver",
+    startsAt: new Date(Date.now() + 72 * 3600000).toISOString(),
+    endsAt: new Date(Date.now() + 84 * 3600000).toISOString(),
+  }, a);
+  assert.equal(nonDriverShift.status, 201, JSON.stringify(nonDriverShift.body));
+  const refusedScheduledDriver = await call("PATCH", `/schedule/${nonDriverShift.body.shiftIds[0]}`, { seatRole: "driver" }, a);
+  assert.equal(refusedScheduledDriver.status, 409, "editing a scheduled seat also rechecks eligibility");
+  assert.match(refusedScheduledDriver.body.error, /not eligible to drive/i);
+  // Keep this test's future shifts from affecting the schedule/report tests that follow.
+  assert.equal((await call("DELETE", `/schedule/${scheduled.body.shiftIds[0]}`, null, a)).status, 200);
+  assert.equal((await call("DELETE", `/schedule/${nonDriverShift.body.shiftIds[0]}`, null, a)).status, 200);
 
   const medic = await make("eligible-medic@a.test", "Eligible Medic", "paramedic", true);
   const medicUnit = (await call("POST", "/units", { designation: "Eligibility BLS 2", capabilityLevel: "BLS" }, a)).body;
@@ -401,7 +419,7 @@ test("checks: the driver does the vehicle, an EMT the BLS equipment, the paramed
   // no vehicle yet: nothing to check, and the vehicle check can't be recorded
   const before = await row("Medic 1");
   assert.equal(before.checks.vehicle.required, false);
-  const veh = await answer("vehicle", mvo);
+  const veh = await answer("vehicle", emt);
   assert.equal((await call("POST", "/unit-checks", veh.body, mvo)).status, 409, "assign a vehicle first");
   assert.equal((await call("PUT", `/units/${ctx.als.unit_id}/vehicle`, { fleetVehicleId: v1.body.fleet_vehicle_id }, emt)).status, 403, "crew can't assign vehicles");
   assert.equal((await call("PUT", `/units/${ctx.als.unit_id}/vehicle`, { fleetVehicleId: v1.body.fleet_vehicle_id }, disp)).status, 200, "a dispatcher can");
@@ -414,9 +432,9 @@ test("checks: the driver does the vehicle, an EMT the BLS equipment, the paramed
   assert.ok((await answer("bls", emt)).items.every((i) => i.section === "equipment" && i.applies_to === "BLS"));
   assert.ok((await answer("als", medic)).items.every((i) => i.applies_to === "ALS" || i.applies_to === "CCT"));
 
-  // who may record which
-  assert.equal((await call("POST", "/unit-checks", veh.body, emt)).status, 403, "an EMT who isn't driving can't do the vehicle check");
-  assert.equal((await call("POST", "/unit-checks", veh.body, mvo)).status, 201, "the driver can");
+  // who may record which: the MVO is now a non-driver; the explicitly eligible EMT holds the Driver seat.
+  assert.equal((await call("POST", "/unit-checks", veh.body, mvo)).status, 403, "a non-driver cannot do the vehicle check");
+  assert.equal((await call("POST", "/unit-checks", veh.body, emt)).status, 201, "the eligible EMT assigned as driver can");
   const bls = await answer("bls", emt);
   assert.equal((await call("POST", "/unit-checks", bls.body, mvo)).status, 403, "an MVO doesn't do the equipment check");
   assert.equal((await call("POST", "/unit-checks", bls.body, emt)).status, 201);
@@ -439,7 +457,7 @@ test("checks: the driver does the vehicle, an EMT the BLS equipment, the paramed
   // 14 hours later the crew still owes a new round
   await admin.query("UPDATE unit_checks SET performed_at = now() - interval '14 hours' WHERE unit_id = $1", [ctx.als.unit_id]);
   assert.equal((await row("Medic 1")).check_due, true);
-  await call("POST", "/unit-checks", (await answer("vehicle", mvo)).body, mvo);
+  await call("POST", "/unit-checks", (await answer("vehicle", emt)).body, emt);
   await call("POST", "/unit-checks", (await answer("bls", emt)).body, emt);
   await call("POST", "/unit-checks", (await answer("als", medic)).body, medic);
   s = await row("Medic 1");
@@ -616,6 +634,8 @@ test("units: rename, change level, delete when never used, retire when they have
   assert.equal((await call("PATCH", `/fleet/${spare.fleet_vehicle_id}`, { vehicleNumber: "214" }, a)).status, 409);
   assert.deepEqual((await call("DELETE", `/fleet/${spare.fleet_vehicle_id}`, null, a)).body, { deleted: true });
   const inUse = (await call("GET", "/fleet", null, a)).body.find((f) => f.vehicle_number === "215");
+  assert.ok(inUse?.fleet_vehicle_id, "the fleet vehicle exists");
+  assert.equal(inUse.unit_designation, "Medic 1", "the vehicle is still assigned to Medic 1 after the earlier vehicle swap");
   assert.equal((await call("DELETE", `/fleet/${inUse.fleet_vehicle_id}`, null, a)).status, 409, "a vehicle a unit is using can't be removed");
   const retired = (await call("GET", "/fleet", null, a)).body.find((f) => f.vehicle_number === "214");
   assert.deepEqual((await call("DELETE", `/fleet/${retired.fleet_vehicle_id}`, null, a)).body, { retired: true }, "a vehicle with history is retired");

@@ -240,7 +240,7 @@ router.patch("/users/:id", ADMIN, handle(async (req, res) => {
     if (b.resetMfa) sets.push("totp_secret_enc = NULL", "mfa_enabled_at = NULL", "mfa_last_step = 0", "recovery_hashes = '{}'");
     if (sets.length) { vals.push(req.params.id); await c.query(`UPDATE users SET ${sets.join(", ")} WHERE user_id = $${vals.length}`, vals); }
     if (newLevel !== undefined) await c.query(
-      "UPDATE crew_members SET field_level = $1, can_drive = CASE WHEN $1 IS NULL THEN FALSE ELSE can_drive END WHERE user_id = $2",
+      "UPDATE crew_members SET field_level = $1::text, can_drive = CASE WHEN $1::text IS NULL THEN FALSE ELSE can_drive END WHERE user_id = $2",
       [newLevel, req.params.id]);
     if (b.displayName !== undefined) {
       const [first, ...rest] = String(b.displayName).trim().split(/\s+/);
