@@ -8,16 +8,16 @@
 | Clone URL | `https://github.com/n0nam3-bot/EMS.git` |
 | Live development site | <https://ems-delta-indol.vercel.app/> |
 | Direct handoff | <https://github.com/n0nam3-bot/EMS/blob/main/HANDOFF.md> |
-| R5 delta base commit | **`c5a9796fec981f4e5dbb572f6f5e30e9200f00f4`** (`c5a9796`), parent `847cad8`; verified from the installed workflow commit on 2026-12-04. |
-| Current application-source baseline | **`9c2d989`**; backend health build marker **14**. Later commits in this baseline sequence update CI/test tooling and documentation, not application runtime behaviour. |
+| Last verified successful source commit / R6 delta base | **`edd75fd4acc8596f877717ea33dc36bf45f4e047`** (`edd75fd`), parent `a6eeefe`; GitHub commit page identifies this as “Apply validated EMS update”. Owner confirms the update workflow and subsequent EMS CI passed. |
+| Current application-source baseline | **`9c2d989`**; backend health build marker **14**. R6 Phase 1 is a runtime change and raises the source marker to **15** in this delta. |
 | CI configuration baseline | `.github/workflows/ci.yml` at `463ee77`; PostGIS backend tests, web tests/build, ZIP/workflow-file path ignores, and a post-success `workflow_run` trigger after `Update and set up`. |
 | Test tooling baseline | `backend/package.json` discovers `tests/*.test.js` serially; `web/vite.config.js` passes `--no-webstorage` to Vitest fork workers only on Node >=25. |
 | Latest CI result reported by owner | **Passed** after applying the corrected R3 files [owner, 2026-12-04]. The owner confirmed the backend PostgreSQL 16 + PostGIS job, web tests and production build passed. Exact test counts and run SHA were not supplied. |
 | Live UI status | Owner confirms the Dark/Light selector and expanded New Call control are visible. Full interaction, draft-preservation, responsive and cross-console appearance QA remains open. |
 | R4 documentation status | **Applied** in commit `847cad8` (parent `601dedd`); the refreshed README, deployment guide, backend README and handoff are already on `main`. |
-| R5 workflow status | Replacement `.github/workflows/update-and-setup.yml` is installed in commit `c5a9796`; the first R5 archive was rejected before staging because its base SHA was too old. A corrected archive is based on `c5a9796`. |
-| Latest failed run | Update and set up #23, commit `028e374`; archive validation failed on stale `HANDOFF.md`. No files were staged or published; database setup was unchecked and not run [owner log/GitHub run]. |
-| Health marker | Source baseline is build **14**. A live `/api/health` query after the latest deployment has not been independently made in this handoff pass. |
+| R5 workflow status | **Applied and owner-confirmed.** Replacement workflow is installed in `c5a9796`; corrected update was published by `edd75fd` and owner reports Update and set up plus EMS CI passed. Database setup was deliberately unchecked for this no-DDL release; live database upgrade sequencing was not exercised by that run. |
+| Historical failed run | Update and set up #23 / ZIP upload `028e374` was rejected for a stale base before staging. It was corrected; do not treat that failure as the current status. |
+| Health marker | Current source baseline is build **14**; this R6 Phase 1 runtime delta sets the expected source marker to **15**. A live `/api/health` query remains unverified until owner deployment. |
 
 ## Evidence labels
 
@@ -47,7 +47,7 @@ Today I want to: ...
 ## 1. AI Agent Execution Rules
 
 1. **Start from the actual current `main` HEAD.** Preferred: clone the public repository and compare `git log --oneline -8` with this status log. If clone fails, inspect GitHub's public `main` page, current HEAD commit, parent/diff and raw files at that exact SHA. Public GitHub access is sufficient; do not ask the owner for a ZIP just because local cloning is unavailable.
-2. **Verify HEAD before editing.** The SHA above is the pre-upload base for the corrected R5 archive. The currently uploaded archive is on descendant commit `028e374`; replacing it will add only another ZIP-upload commit. The next task must re-check `main` HEAD and the complete diff since the newest status-log entry.
+2. **Verify HEAD before editing.** The SHA above is the exact successful R5 application commit used as the R6 delta base. Re-check `main` HEAD before any later task and inspect all commits after the newest status-log entry.
 3. Read every complete file being changed at current HEAD. Never reconstruct a whole source file from an earlier chat, memory or stale ZIP. Make the smallest targeted change.
 4. Preserve existing working behaviour, screens, styling, workflows, APIs, routes and schema. Do not replace unrelated large files wholesale.
 5. Keep all permissions and authorization changes server-side. The menu in `web/src/App.jsx` is a presentation filter, not an access-control boundary.
@@ -84,34 +84,34 @@ The New Call form supports address search and manual pickup/destination pinning.
 
 The New Call desktop window has expand/restore controls and retains the existing minimize-to-draft-tray interaction. Settings → Appearance offers Dark and Light. Appearance preference is stored in browser `localStorage` per signed-in user; there is no account-backed preference API or cross-device synchronization.
 
-The source health marker is 14 at application-source baseline `9c2d989`. R3, R4 and R5 are test/CI, documentation and deployment-tooling work; no runtime health-marker change is included.
+The source health marker was 14 at application-source baseline `9c2d989`. R3, R4 and R5 did not alter runtime code. R6 Phase 1 changes runtime response headers and the Dispatch client shell, so this delta raises the marker to 15.
 
 ## 4. Delivery Pipeline and Runbooks
 
-### 4.1 R5 validated update flow — workflow installed; corrected archive pending
+### 4.1 R5 validated update flow — applied; owner reports CI passed
 
 The replacement `.github/workflows/update-and-setup.yml` is already installed on `main` in commit `c5a9796` (parent `847cad8`). Do not replace it again for this correction.
 
-The first R5 archive was uploaded in commit `028e374` (parent `c5a9796`) and rejected during **Validate and stage the update archive** with `Stale-file protection: HANDOFF.md changed after base commit 463ee778`. This was correct: R4 documentation was applied after `463ee77` in commit `847cad8`, so the archive's declared base was stale. Validation stops before staging/writing any files. The owner had database setup unchecked; no database step ran. The corrected archive is based on `c5a9796`, which already contains the R4 documentation and installed R5 workflow.
+The first R5 archive was uploaded in `028e374` and correctly rejected because its base `463ee77` predated R4’s `847cad8` handoff update. The corrected archive used `c5a9796` as its base and was successfully applied in commit `edd75fd` (parent `a6eeefe`). The owner confirms Update and set up completed and EMS CI passed. The owner deliberately left database setup unchecked because the archive declared `requires_database: false`; therefore this confirms the archive/source/CI path, not a live database-upgrade exercise.
 
-1. Replace the existing root `ems-update.zip` with the corrected archive linked with this delivery. Keep exactly one archive named `ems-update.zip` at the repository root.
-2. The corrected archive contains `.ems-update-manifest.json`, `HANDOFF.md` (update) and `backend/scripts/run_upgrade.js` (create). The manifest declares the full base commit `c5a9796fec981f4e5dbb572f6f5e30e9200f00f4` and `requires_database: false`.
+1. The installed `.github/workflows/update-and-setup.yml` consumes exactly one root archive named `ems-update.zip`; never leave multiple `ems-update*.zip` files at the repository root.
+2. The R5 archive has already been applied in `edd75fd`. This R6 Phase 1 archive is based on full commit `edd75fd4acc8596f877717ea33dc36bf45f4e047` and contains `.ems-update-manifest.json`, `HANDOFF.md` (update), `backend/server.js` (update), `web/src/main.jsx` (update), `web/src/DispatchReliability.jsx` (create), `web/src/dispatch_reliability.js` (create), and `web/src/__tests__/dispatch_reliability.test.js` (create). It declares `requires_database: false` because no schema change is included.
 3. The manifest contract declares `schema_version`, the exact 40-character `base_commit`, `requires_database` (`true`/`false`), `files` entries (`create`/`update`) and explicit `deletions` entries.
 4. The workflow validates the archive CRC, size limits, exact member list, safe paths, no symlinks, manifest format, base-commit ancestry, path preconditions and stale-file conflicts before changing its checkout. It rejects multiple archives, missing archives, unlisted files and protected paths.
-5. It stages files/deletions only in the runner workspace. It does not commit/push them yet. If a manifest says `requires_database: true`, the workflow refuses to run with database setup disabled. This R5 archive contains no DDL and correctly declares `false`.
-6. If database setup is explicitly enabled for another release, the workflow classifies the schema as `fresh`, `ready` or `partial`. It runs ordered base migrations only for a fresh database, verifies all expected schema sentinels and `ems_app_runtime`, stops on partial schemas, then runs `node scripts/run_upgrade.js` in one transaction.
+5. It stages files/deletions only in the runner workspace. If a manifest says `requires_database: true`, the workflow refuses to run with database setup disabled. This R6 archive contains no DDL and correctly declares `false`.
+6. If database setup is explicitly enabled for another release, the workflow classifies the schema as `fresh`, `ready` or `partial`. It runs ordered base migrations only for a fresh database, verifies expected schema sentinels and `ems_app_runtime`, stops on partial schemas, then runs `node scripts/run_upgrade.js` in one transaction.
 7. Company-owner reset and platform-admin reset are separate, explicit opt-ins and both default off. Only after database/selected bootstrap work succeeds does the workflow commit and push the validated source changes (and remove the archive) to `main`.
 8. Vercel then sees the source push. A successful Update and set up run triggers `.github/workflows/ci.yml` through `workflow_run`.
 
 ### 4.2 Routine owner instructions
 
-1. Open the root `ems-update.zip` currently on `main` and replace it by uploading the corrected `ems-update.zip` from this delivery. Do not leave multiple archives at the root.
-2. Commit the replacement archive to `main`. The ZIP's base commit is `c5a9796`; the intervening commits only changed the workflow and uploaded the archive, not the files targeted by this delta.
+1. Replace the existing root `ems-update.zip` with the R6 Phase 1 archive supplied in this delivery. Do not leave the previous archive alongside it.
+2. Commit the archive upload to `main`. Its manifest base is `edd75fd4acc8596f877717ea33dc36bf45f4e047`; the three updated source targets (`HANDOFF.md`, `backend/server.js`, `web/src/main.jsx`) must remain unchanged since that base, and all create paths must still be absent.
 3. Open **Actions → Update and set up → Run workflow** on `main`.
 4. Leave **Apply the validated root ems-update.zip** enabled. **Set up / upgrade the database before publishing source may remain unchecked** because this manifest declares `requires_database: false` and contains no SQL/DDL or schema change.
-5. Leave **Create / reset the company owner login** OFF. Leave **Create / reset the platform administrator** OFF. Both are separate explicit opt-ins and default off.
+5. Leave **Create / reset the company owner login** OFF. Leave **Create / reset the platform administrator** OFF.
 6. Wait for the update workflow to finish, then the post-update **EMS CI** run. Confirm backend/PostGIS tests, web tests and production build are green.
-7. Check `/api/health` and perform a synthetic call/assignment smoke test using invented data only. A green health route alone does not prove schema readiness or end-to-end dispatch.
+7. Check `/api/health` for build **15** and perform synthetic Dispatch checks with invented data only. A green health route alone does not prove the data freshness indicator or duplicate-action behavior works in a real browser.
 
 If **Apply update** is disabled, the workflow expects no `ems-update*.zip` archive at the repository root. Remove any pending archive through GitHub's web UI before using database-only mode. If a future manifest says the update requires a database step, do not disable it.
 
@@ -213,7 +213,7 @@ The frontend menu is only a presentation filter. Server-side authorization must 
 
 ### 5.5 Realtime behaviour
 
-Socket.IO code exists for non-Vercel hosting. It is not active as a long-lived service on Vercel. The deployed app uses polling (Dispatch/Field approximately every 10 seconds; OPS approximately every 15 seconds per current source notes). Do not claim deployed Vercel push realtime. Any move beyond one always-on process needs a managed pub/sub or a Redis adapter and explicit deployment design.
+Socket.IO code exists for non-Vercel hosting. It is not active as a long-lived service on Vercel. The deployed app uses polling (Dispatch/Field approximately every 10 seconds; OPS approximately every 15 seconds per current source notes). R6 Phase 1 adds a server-generated `X-Server-Time` header, exposed through CORS, and a Dispatch-only client indicator that reports last successful incident/unit sync, marks data stale after 30 seconds, and shows recent polling failures. This is a freshness cue layered over polling, not realtime push and not a guarantee that every screen has synchronized. Any move beyond one always-on process needs a managed pub/sub or a Redis adapter and explicit deployment design.
 
 ### 5.6 Maps, routing and geocoding
 
@@ -227,7 +227,8 @@ Socket.IO code exists for non-Vercel hosting. It is not active as a long-lived s
 ### 5.7 Web app and appearance
 
 - The app is a hash-routed single-page application. `ROLE_VIEWS` in `web/src/App.jsx` controls navigation visibility only.
-- `web/src/main.jsx` imports appearance styling and mounts `EMSChromeEnhancements` alongside the app.
+- `web/src/main.jsx` imports appearance styling and mounts `EMSChromeEnhancements` alongside the app; R6 also mounts `DispatchReliability` and installs a Dispatch-scoped fetch observer before React mounts.
+- `web/src/DispatchReliability.jsx` renders the Dispatch freshness/connection status; `web/src/dispatch_reliability.js` observes `/incidents` and `/units` reads, exposes the 30-second stale threshold, and coalesces identical in-flight lifecycle writes.
 - Settings → Appearance offers Dark and Light. Preference is keyed to the signed-in user in browser `localStorage`; there is no account-backed preference API or cross-device synchronization.
 - New Call has expand/restore controls and retains minimize-to-tray behaviour. Owner confirms controls are visible; interaction/layout QA remains open.
 
@@ -340,9 +341,9 @@ Earlier probes showed roles such as `read_only_auditor` could perform incident l
 
 `README.md`, `DEPLOYMENT.md`, `backend/README.md` and `HANDOFF.md` were refreshed from the live application and deployment implementation. The update was applied in commit `847cad8` (parent `601dedd`), which changed those four documents and removed the uploaded R4 ZIP. This issue is closed; keep the documents synchronized as implementation changes.
 
-### 10.5 Update pipeline failure modes — P1, workflow installed; corrected ZIP pending
+### 10.5 Update pipeline failure modes — P1, corrected archive applied; database-run verification remains open
 
-The replacement workflow is installed in commit `c5a9796`. It provides a single-archive manifest contract, explicit create/update/delete operations, exact-member/path validation, archive size/CRC limits, symlink and traversal rejection, base-commit ancestry checks, stale-file checks, owner/platform admin bootstrap toggles default-off, schema sentinel classification, fresh-only base migrations, a restricted runtime-role readiness check, a dedicated timed transactional upgrade runner, and database-before-source publication. The first R5 ZIP was correctly rejected because it declared base `463ee77`, while the R4 documentation commit `847cad8` changed `HANDOFF.md` after that base. The corrected ZIP uses base `c5a9796`; the workflow and validator are not being bypassed. R5 remains open until the corrected archive stages/publishes and the post-update CI run passes. Residual risk: schema may be ahead if DB succeeds but the later source push fails; see §4.6.
+The replacement workflow was installed in `c5a9796`; the corrected R5 update published as `edd75fd`. The workflow provides a single-archive manifest contract, explicit create/update/delete operations, exact-member/path validation, archive size/CRC limits, symlink and traversal rejection, base-commit ancestry checks, stale-file checks, owner/platform bootstrap toggles default-off, schema sentinel classification, fresh-only base migrations, runtime-role readiness checks, a bounded transactional upgrade runner and database-before-source publication. The owner reports Update and set up and EMS CI passed. Because database setup was deliberately unchecked for the no-DDL R5 archive, the live schema-classification/migration path has not yet been exercised. Residual risk: schema can be ahead if DB work succeeds but a later source push fails; see §4.6.
 
 ### 10.6 MFA key coupling — P1, open
 
@@ -382,7 +383,7 @@ Date-only values may shift by timezone; destructive test setup resets the runtim
 
 ### 10.15 Code can deploy before database upgrade finishes — P1, workflow ordering corrected; end-to-end verification pending
 
-The installed R5 workflow stages/validates the ZIP, then runs schema classification, fresh-only base migrations, existing-schema upgrade and selected bootstrap actions before committing/pushing source. The first R5 run stopped during archive validation, before database or source publication, due solely to the stale HANDOFF base. A residual database-ahead-of-code case remains possible if database work succeeds but the subsequent source push fails; keep DDL backward-compatible and inspect the exact failed step.
+The installed R5 workflow stages/validates the ZIP, then runs schema classification, fresh-only base migrations, existing-schema upgrade and selected bootstrap actions before committing/pushing source. The corrected archive was applied in `edd75fd` and the owner reports CI passed. Database setup was unchecked for that no-DDL release, so live schema classification/migration remains untested. A residual database-ahead-of-code case remains possible if a future database upgrade succeeds but the subsequent source push fails; keep DDL backward-compatible and inspect the exact failed step.
 
 ### 10.16 Unit can return available with no crew after mid-call crew removal — P2, open
 
@@ -402,6 +403,10 @@ Node 25+ reserves `globalThis.localStorage`, which is undefined without a storag
 
 ## 11. Roadmap
 
+### 10.20 Dispatch freshness and duplicate-action guard — R6 Phase 1 prepared; verification pending
+
+R6 Phase 1 adds a server-generated `X-Server-Time` response header, exposed through CORS; the Dispatch-only shell tracks `/incidents` and `/units` refreshes, shows the last server sync, flags data older than 30 seconds and displays refresh failures. Identical in-flight incident/unit lifecycle writes are coalesced, and the initiating button/select is temporarily disabled during a pending write. This is client-side protection only; database row locks and uniqueness remain authoritative. The existing Dispatch API helper already throws the server's `{ error }` message and the screen renders it, so this delta preserves rather than duplicates that refusal banner. The priority-based BLS/ALS inference remains open for a targeted `dispatch_console.jsx` change; JSX build, GitHub CI, browser/phone QA and owner deployment confirmation are pending.
+
 ### Current release / near-term
 
 | # | Item | Status / acceptance |
@@ -409,8 +414,8 @@ Node 25+ reserves `globalThis.localStorage`, which is undefined without a storag
 | **R2** | Enforce roles on dispatch routes | **Deferred by owner.** Do not implement during current development phase. Revisit before real-data/operational use after agreeing the role matrix and field redaction. |
 | **R3** | Complete backend test discovery and add CI | **Complete [owner].** Owner reports backend/PostGIS, web tests and production build passed after the corrected files. Exact test totals not supplied. |
 | **R4** | Refresh secondary documentation | **Complete.** `README.md`, `DEPLOYMENT.md`, `backend/README.md` and `HANDOFF.md` applied in commit `847cad8`. |
-| **R5** | Harden update pipeline | **Partially applied.** Replacement workflow installed in `c5a9796`; first ZIP rejected by stale-file guard because its base was `463ee77`. Corrected ZIP now uses `c5a9796`; pending successful application and CI verification. |
-| **R6** | Dispatch console reliability UI | Stale-data indicator using `X-Server-Time`, double-submit locks, remove dead capability heuristic, show clear server refusal messages; browser/phone QA. |
+| **R5** | Harden update pipeline | **Applied [owner].** Corrected archive published in `edd75fd`; owner reports Update and set up and EMS CI passed. Database upgrade behavior remains unverified because setup was unchecked for the no-DDL release. |
+| **R6** | Dispatch console reliability UI | **Phase 1 prepared in this delta:** global server timestamp + CORS exposure, Dispatch freshness/connection indicator, coalesced identical in-flight writes and temporary locking of the active action control. Existing server refusal text is already returned by the API and rendered by Dispatch. **Still open:** remove priority-based BLS/ALS inference in `dispatch_console.jsx`; full Vitest/build/CI and browser/phone QA remain. |
 | **R7** | Reports from call timeline | Compute dispatch/turnout/travel/response from `incident_events` and `dispatched_at`; add per-call timeline view. |
 | **R8** | Audit-trail screen and Investigations decision | Expose audit records/verification in a suitable screen; decide if demo-only Investigations remains. |
 | **R9** | Realtime decision | Decide managed pub/sub, separate always-on host, or polling plus stale indicator. |
@@ -438,7 +443,7 @@ Patient-field encryption and key management; signature capture/secure object sto
 7. Later DDL belongs in `UPGRADE_SQL` to fit the update workflow.
 8. Vercel currently uses polling; do not assume Socket.IO is active there.
 9. Use identical account-safe wording for authentication failures.
-10. `/api/health` uses a manually bumped source build marker; it is **14** at current application-source baseline. Do not bump for docs/tests/CI-only changes.
+10. `/api/health` uses a manually bumped source build marker; it was **14** at application-source baseline `9c2d989`. R6 Phase 1 updates it to **15**. Do not bump for docs/tests/CI-only changes.
 11. Public map/geocoding/routing services are an interim cost choice, not production guarantees.
 12. Dispatch queues are bounded panes; retain compact, scannable layout and visible safety hints.
 13. Manual map pinning is intentional because no geocoder knows every address.
@@ -477,6 +482,8 @@ Resolved 2026-12-04:
 
 | Date | Commit / status | Entry |
 |---|---|---|
+| 2026-12-04 | **R6 Phase 1 delta prepared** (base `edd75fd4acc8596f877717ea33dc36bf45f4e047`) | Adds server-generated `X-Server-Time` to responses and CORS exposed headers; mounts a Dispatch-only freshness/connection indicator; coalesces identical in-flight incident/unit lifecycle writes and temporarily disables the initiating control; adds focused request-classification/deduplication tests; bumps health build 14 → 15. Existing API error text remains the source of dispatch refusal messages. Not included: direct removal of the BLS/ALS priority fallback in the large `dispatch_console.jsx`; keep that part open until a complete targeted source edit is possible. Local Node syntax checks, TypeScript JSX transpile/parser checks for `main.jsx` and `DispatchReliability.jsx`, and focused Node smoke checks passed for request classification, duplicate-write coalescing, response cloning and `X-Server-Time` capture. The full Vitest suite, Vite production build, GitHub CI and real-browser/browser-phone checks remain unrun. No DDL or dispatch permission changes. |
+| 2026-12-04 | **R5 applied [owner]** — `edd75fd4acc8596f877717ea33dc36bf45f4e047` (parent `a6eeefe`) | Corrected archive published `backend/scripts/run_upgrade.js` and updated `HANDOFF.md`; archive removed by the update workflow. Owner confirms Update and set up succeeded and EMS CI passed. Database setup was unchecked as this was a no-DDL release, so the hosted database-upgrade branch was not exercised. |
 | 2026-12-04 | **R5 corrected delta prepared** (base `c5a9796fec981f4e5dbb572f6f5e30e9200f00f4`) | Rebuilt after the first archive was correctly rejected as stale. The corrected ZIP contains only the updated root `HANDOFF.md` and new `backend/scripts/run_upgrade.js`; the four R4 documentation files are already on `main` from `847cad8` and are not re-uploaded. Manifest declares `requires_database: false`; no DDL or health build change. Local verification on 2026-12-04: workflow YAML parsed; embedded validator passed Python compilation; `run_upgrade.js` passed `node --check`; ZIP CRC, manifest and exact-member checks passed; the workflow validator accepted a valid update/create archive and rejected a stale-HANDOFF archive without modifying files in a synthetic Git repository. The live GitHub runner and hosted database have not been tested by the assistant. Awaiting owner re-upload and successful Update and set up + CI run. |
 | 2026-12-04 | **Update and set up #23 failed [owner/GitHub]** at commit `028e374ddaa54335e83c99a52ef734594a5b26f5` (parent `c5a9796`) | Stopped at “Validate and stage the update archive”: `Stale-file protection: HANDOFF.md changed after base commit 463ee778`. The R4 documentation update changed `HANDOFF.md` in `847cad8`, so `463ee77` was too old a base. The validator stopped before staging/writing; the owner had database setup unchecked, and no database step ran. Corrected package base is `c5a9796`. |
 | 2026-12-04 | `028e374` | Owner uploaded the first R5 `ems-update.zip` (33.9 KB); one file changed. This is an archive-upload commit only, not an applied source update. Update and set up #23 rejected its manifest at stale-file validation. |
@@ -492,4 +499,4 @@ Resolved 2026-12-04:
 
 ---
 
-**End of handoff.** Always verify current GitHub `main` HEAD before beginning the next change. R4 is applied; the R5 workflow is installed; the corrected R5 ZIP uses base `c5a9796` and must be re-uploaded in place of the rejected archive, then verified through Update and set up and EMS CI.
+**End of handoff.** Always verify current GitHub `main` HEAD before beginning the next change. R3 and R4 are complete; R5 was successfully applied at `edd75fd` and the owner reports CI passed. R6 Phase 1 is prepared from `edd75fd`; full Vitest/Vite CI, owner deployment and browser/phone QA remain pending. The priority-based BLS/ALS capability heuristic remains open for a separate targeted edit.

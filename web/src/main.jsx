@@ -5,9 +5,14 @@ import "./index.css";
 import "./appearance.css";
 import App from "./App.jsx";
 import EMSChromeEnhancements from "./EMSChromeEnhancements.jsx";
+import DispatchReliability from "./DispatchReliability.jsx";
+import { installDispatchReliability } from "./dispatch_reliability.js";
+
+// Install before React mounts so the first Dispatch polling cycle is observed.
+if (typeof window !== "undefined") installDispatchReliability(window);
 
 function EMSRoot() {
-  return <><App /><EMSChromeEnhancements /></>;
+  return <><App /><EMSChromeEnhancements /><DispatchReliability /></>;
 }
 
 createRoot(document.getElementById("root")).render(<EMSRoot />);

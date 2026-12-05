@@ -43,7 +43,6 @@ import { publicKeyStatus, sessionSecretStatus } from "./backend_auth.js";
 // no long-lived WebSocket. Everywhere else (local, Docker, tests) it behaves
 // exactly as before.
 const ON_VERCEL = Boolean(process.env.VERCEL);
-
 // Fail closed: see assertIsolationEnforced. Done before anything listens.
 if (!ON_VERCEL) {
   try {
@@ -54,7 +53,17 @@ if (!ON_VERCEL) {
   }
 }
 const app = express();
-app.use(cors({ origin: process.env.ALLOWED_ORIGIN }));
+app.use(cors({
+  origin: process.env.ALLOWED_ORIGIN,
+  exposedHeaders: ["X-Server-Time"],
+}));
+// Every API response carries a server-generated timestamp. Dispatch uses it
+// to distinguish fresh server data from an old client-side board snapshot.
+// The incident-list route may set a slightly later value after its query.
+app.use((req, res, next) => {
+  res.setHeader("X-Server-Time", new Date().toISOString());
+  next();
+});
 app.use(express.json());
 if (ON_VERCEL) {
   // Depending on how the platform routes /api/* to this function, the
@@ -86,9 +95,8 @@ if (!ON_VERCEL) {
   const io = attachWebSocket(httpServer);
   app.set("io", io);
 }
-
 // Before the routers: they require a login, health must not.
-app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 14, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
+app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 15, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
 // Sign-in first: every router below demands a session, login is the one thing that can't.
 app.use("/api", authRoutes);
 app.use("/api", platformRoutes);
@@ -112,7 +120,6 @@ app.use("/api", auditRoutes);
 // what's already here) each need a route file of their own,
 // following the exact same withTenant pattern as these six. That's
 // real work still to do, not a placeholder — see README.md.
-
 // Safety net for anything a route handler didn't already turn into a
 // specific 4xx response — not a replacement for the business-logic
 // error handling already in each route file, which stays as-is.
@@ -136,6 +143,5 @@ if (httpServer) {
     console.log(`EMS dispatch API listening on port ${PORT}`);
   });
 }
-
 // Vercel's Express support runs the exported app.
 export default app;
