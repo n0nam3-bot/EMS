@@ -272,6 +272,13 @@ jobs:
               if str(manifest.get("project_id", "")).lower() != EXPECTED_REPOSITORY:
                   reject(f"Manifest project_id must identify {EXPECTED_REPOSITORY}.")
 
+              project_registry_spec = manifest.get("project_registry", {"mode": "replace"})
+              if not isinstance(project_registry_spec, dict):
+                  reject("Manifest project_registry must be an object when supplied.")
+              registry_mode = project_registry_spec.get("mode", "replace")
+              if registry_mode not in ("replace", "merge_current"):
+                  reject("project_registry.mode must be replace or merge_current.")
+
               requires_database = manifest.get("requires_database")
               if not isinstance(requires_database, bool):
                   reject("Manifest requires_database must be true or false.")
@@ -299,6 +306,7 @@ jobs:
                   with open(summary_path, "a", encoding="utf-8") as summary:
                       summary.write(f"- Package source snapshot (provenance): `{base_commit}`\n")
                       summary.write(f"- EMS release: **{release_id}** (sequence {sequence})\n")
+                      summary.write(f"- Project registry handling: `{registry_mode}`\n")
 
               handoff_spec = manifest.get("handoff")
               if not isinstance(handoff_spec, dict):
@@ -413,6 +421,9 @@ jobs:
               project_entry = next((item for item in files if isinstance(item, dict) and item.get("path") == PROJECT_NAME), None)
               if project_entry is None:
                   reject("Every release must create/update root .ems-project.json.")
+              if registry_mode == "merge_current":
+                  if project_current is None or project_entry.get("operation") != "update":
+                      reject("project_registry.mode=merge_current requires an existing .ems-project.json update target.")
 
               expected_members = {MANIFEST_NAME, HANDOFF_BASE_MEMBER}
               seen_paths = set()
@@ -446,19 +457,51 @@ jobs:
                   else:
                       if target.is_symlink() or not target.is_file():
                           reject(f"Update precondition failed; path is missing or not a regular file: {path}")
-                      base_hash = item.get("base_sha256")
-                      ensure_sha256(base_hash, f"files[{path}].base_sha256")
-                      if path == HANDOFF_PATH:
-                          if base_hash != base_handoff_hash:
-                              reject("HANDOFF.md base_sha256 must equal embedded handoff.base_sha256.")
-                      elif sha256(target.read_bytes()) != base_hash:
-                          reject(
-                              f"Target file changed since this delta was prepared: {path} (SHA-256 mismatch). "
-                              "The HANDOFF may advance independently; source files are never overwritten when their exact base version differs."
-                          )
+                      if path == PROJECT_NAME and registry_mode == "merge_current":
+                          # The registry is generated metadata: its last_release timestamp and state
+                          # change during each apply. Requiring a prepared SHA for this one file
+                          # would make every subsequent release depend on a timestamp the author
+                          # cannot know. Verify the signed-by-archive payload hash above, preserve
+                          # the current registry, and advance only its version fields below.
+                          pass
+                      else:
+                          base_hash = item.get("base_sha256")
+                          ensure_sha256(base_hash, f"files[{path}].base_sha256")
+                          if path == HANDOFF_PATH:
+                              if base_hash != base_handoff_hash:
+                                  reject("HANDOFF.md base_sha256 must equal embedded handoff.base_sha256.")
+                          elif sha256(target.read_bytes()) != base_hash:
+                              reject(
+                                  f"Target file changed since this delta was prepared: {path} (SHA-256 mismatch). "
+                                  "The HANDOFF may advance independently; source files are never overwritten when their exact base version differs."
+                              )
 
               # Validate the new project registry and the handoff revision/release marker.
-              target_project = parse_json(payloads[PROJECT_NAME], PROJECT_NAME)
+              if registry_mode == "merge_current":
+                  if project_current is None:
+                      reject("Cannot merge project registry because current .ems-project.json is missing.")
+                  registry_signal = parse_json(payloads[PROJECT_NAME], "project registry update signal")
+                  expected_signal = {
+                      "_ems_registry_mode": "merge_current",
+                      "project_id": EXPECTED_REPOSITORY,
+                      "release_id": release_id,
+                      "release_sequence": sequence,
+                      "handoff_revision": target_revision,
+                  }
+                  if registry_signal != expected_signal:
+                      reject(".ems-project.json merge_current signal does not exactly match this manifest release and HANDOFF revision.")
+                  target_project = dict(project_current)
+                  target_project.update({
+                      "project_id": EXPECTED_REPOSITORY,
+                      "default_branch": "main",
+                      "update_protocol_version": 2,
+                      "release_sequence": sequence,
+                      "release_id": release_id,
+                      "handoff_path": HANDOFF_PATH,
+                      "handoff_revision": target_revision,
+                  })
+              else:
+                  target_project = parse_json(payloads[PROJECT_NAME], PROJECT_NAME)
               if str(target_project.get("project_id", "")).lower() != EXPECTED_REPOSITORY:
                   reject(f"Archive {PROJECT_NAME} project_id does not match {EXPECTED_REPOSITORY}.")
               if target_project.get("update_protocol_version") != 2:
@@ -676,9 +719,11 @@ jobs:
                   "If an actual source target hash differs or the three-way merge finds overlapping edits, preserve the current branch and rebuild only the affected delta from current source; never weaken the checks.":
                       "If an actual source target hash differs, preserve the current branch and rebuild only that affected source delta. Overlapping HANDOFF edits are preserved side-by-side for review; they do not block source publication.",
                   "Use update protocol v2: payload and per-file SHA-256 checks, exact archive membership, persistent release/handoff counters, embedded base HANDOFF and three-way merge.":
-                      "Use update protocol v2.1: payload and per-file SHA-256 checks, exact archive membership, persistent release/handoff counters, embedded base HANDOFF and conflict-preserving three-way reconciliation.",
+                      "Use update protocol v2.2: payload and source-target SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry.",
                   "Genuine overlapping HANDOFF edits or changed source targets still fail closed.":
-                      "Changed source targets still fail closed. Overlapping HANDOFF edits are preserved in clearly labeled collapsible comparison blocks; they no longer block unrelated source publication."
+                      "Changed source targets still fail closed. Overlapping HANDOFF edits are preserved in clearly labeled collapsible comparison blocks; they no longer block unrelated source publication.",
+                  "The canonical .ems-project.json is protected by the exact current hash like an ordinary source target.":
+                      "The canonical .ems-project.json is generated metadata. For releases using project_registry.mode=merge_current, the updater preserves the checked-out registry and advances only validated release/HANDOFF fields at runtime; it does not depend on a timestamp-sensitive prepared registry hash."
               }
               for old_text, new_text in documentation_replacements.items():
                   merged_body = merged_body.replace(old_text, new_text)
@@ -766,6 +811,7 @@ jobs:
               "base_commit": base_commit,
               "main_head_before_apply": current_head,
               "requires_database": requires_database,
+              "project_registry_mode": registry_mode,
               "handoff_merge_conflicts_preserved": handoff_conflict_count,
               "handoff_merge_strategy": "git-three-way-preserve-both",
           }, indent=2), encoding="utf-8")
@@ -928,6 +974,7 @@ jobs:
               raise SystemExit("Project release registry changed after validation; refusing source publication.")
           last_release["state"] = "applied"
           last_release["database_upgrade"] = "completed" if os.environ.get("SETUP_DATABASE", "false").lower() == "true" else "not_required"
+          last_release["project_registry_mode"] = changes.get("project_registry_mode", "replace")
           last_release["published_at_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
           registry_path.write_text(json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           for path in changes["files"]:
