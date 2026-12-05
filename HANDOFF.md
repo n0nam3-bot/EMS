@@ -8,16 +8,16 @@
 | Clone URL | `https://github.com/n0nam3-bot/EMS.git` |
 | Live development site | <https://ems-delta-indol.vercel.app/> |
 | Direct handoff | <https://github.com/n0nam3-bot/EMS/blob/main/HANDOFF.md> |
-| Last verified successful source commit / R6 delta base | **`edd75fd4acc8596f877717ea33dc36bf45f4e047`** (`edd75fd`), parent `a6eeefe`; GitHub commit page identifies this as “Apply validated EMS update”. Owner confirms the update workflow and subsequent EMS CI passed. |
-| Current application-source baseline | **`9c2d989`**; backend health build marker **14**. R6 Phase 1 is a runtime change and raises the source marker to **15** in this delta. |
+| Last verified successful source commit / R17 delta base | **`dc74f1b60f938eb10756f62cf91b4b588fbff18c`** (`dc74f1b`), parent `7e2e958`; GitHub identifies it as “Apply validated EMS update”. R6 Phase 1 is applied. |
+| Current application-source baseline | **`dc74f1b`**; backend health build marker **15**. This R17 Light-mode follow-up is CSS-only and does not change the marker. |
 | CI configuration baseline | `.github/workflows/ci.yml` at `463ee77`; PostGIS backend tests, web tests/build, ZIP/workflow-file path ignores, and a post-success `workflow_run` trigger after `Update and set up`. |
 | Test tooling baseline | `backend/package.json` discovers `tests/*.test.js` serially; `web/vite.config.js` passes `--no-webstorage` to Vitest fork workers only on Node >=25. |
-| Latest CI result reported by owner | **Passed** after applying the corrected R3 files [owner, 2026-12-04]. The owner confirmed the backend PostgreSQL 16 + PostGIS job, web tests and production build passed. Exact test counts and run SHA were not supplied. |
-| Live UI status | Owner confirms the Dark/Light selector and expanded New Call control are visible. Full interaction, draft-preservation, responsive and cross-console appearance QA remains open. |
+| Latest CI result | **EMS CI #12 passed** on `dc74f1b` (2026-12-04 America/New_York; GitHub timestamp Dec 5 UTC). GitHub lists PostgreSQL 16 + PostGIS backend tests and web tests/production build as successful. Exact test counts were not shown. |
+| Live UI status | Owner confirms the Dark/Light selector and expanded New Call control are visible. Owner has since reported Light-mode contrast gaps in Team, OPS, Schedule and the map key. R17 provides a supplemental CSS pass; desktop/phone visual QA remains open. |
 | R4 documentation status | **Applied** in commit `847cad8` (parent `601dedd`); the refreshed README, deployment guide, backend README and handoff are already on `main`. |
-| R5 workflow status | **Applied and owner-confirmed.** Replacement workflow is installed in `c5a9796`; corrected update was published by `edd75fd` and owner reports Update and set up plus EMS CI passed. Database setup was deliberately unchecked for this no-DDL release; live database upgrade sequencing was not exercised by that run. |
-| Historical failed run | Update and set up #23 / ZIP upload `028e374` was rejected for a stale base before staging. It was corrected; do not treat that failure as the current status. |
-| Health marker | Current source baseline is build **14**; this R6 Phase 1 runtime delta sets the expected source marker to **15**. A live `/api/health` query remains unverified until owner deployment. |
+| R5 workflow status | **Applied.** Replacement workflow is installed in `c5a9796`; corrected update was published by `edd75fd`. The no-DDL R5 run left database setup unchecked, so that run did not exercise live schema migration sequencing. |
+| R6 status | **Applied** by successful Update and set up run **#28**; source commit `dc74f1b`. Follow-up **EMS CI #12 passed**. R6 did not alter the dispatch permission matrix or database schema. |
+| Health marker | Current source marker is build **15** at `dc74f1b`. A live `/api/health` query remains unverified. |
 
 ## Evidence labels
 
@@ -47,7 +47,7 @@ Today I want to: ...
 ## 1. AI Agent Execution Rules
 
 1. **Start from the actual current `main` HEAD.** Preferred: clone the public repository and compare `git log --oneline -8` with this status log. If clone fails, inspect GitHub's public `main` page, current HEAD commit, parent/diff and raw files at that exact SHA. Public GitHub access is sufficient; do not ask the owner for a ZIP just because local cloning is unavailable.
-2. **Verify HEAD before editing.** The SHA above is the exact successful R5 application commit used as the R6 delta base. Re-check `main` HEAD before any later task and inspect all commits after the newest status-log entry.
+2. **Verify HEAD before editing.** The SHA above is the exact successful R6 application commit used as the R17 Light-mode delta base. Re-check `main` HEAD before any later task and inspect all commits after the newest status-log entry.
 3. Read every complete file being changed at current HEAD. Never reconstruct a whole source file from an earlier chat, memory or stale ZIP. Make the smallest targeted change.
 4. Preserve existing working behaviour, screens, styling, workflows, APIs, routes and schema. Do not replace unrelated large files wholesale.
 5. Keep all permissions and authorization changes server-side. The menu in `web/src/App.jsx` is a presentation filter, not an access-control boundary.
@@ -70,7 +70,7 @@ The owner works exclusively through GitHub's web UI and does not use local Git. 
 | Current data | Invented/demo data only until security, privacy, compliance, hosting and operational readiness is independently reviewed and the owner explicitly approves a real-data milestone. |
 | Dispatch permission changes | Deferred while EMS is still in development. No final permission matrix has been approved. Do not change permissions now. |
 | New Call window | Expand/restore and minimize-to-draft-tray controls are visible per owner report. Verify the full interaction and preservation of every draft field. |
-| Appearance | Dark/Light selector is visible per owner report. Preference is browser-local per signed-in user, not account-synced across devices. |
+| Appearance | Dark/Light selector is visible; preference remains browser-local per signed-in user. Owner reported low-contrast/missed dark surfaces in Team, OPS, Schedule and map legend. R17 provides supplemental Light-mode CSS; browser QA is pending. |
 | CI | Owner reports that the corrected CI run passed backend/PostGIS, web tests and production build. Exact run counts/SHA were not supplied. |
 | Owner's delivery preference | Delta-only ZIP, no full-repository archive. Include root `HANDOFF.md` whenever changed. Workflow files are separate and edited directly in GitHub. |
 
@@ -82,9 +82,9 @@ The backend includes route modules for authentication, platform administration, 
 
 The New Call form supports address search and manual pickup/destination pinning. The server geocoder uses US Census and OpenStreetMap Nominatim; manual pinning remains necessary because no geocoder resolves every address. A manually dropped coordinate is the dispatcher's chosen point, not an independently verified postal address.
 
-The New Call desktop window has expand/restore controls and retains the existing minimize-to-draft-tray interaction. Settings → Appearance offers Dark and Light. Appearance preference is stored in browser `localStorage` per signed-in user; there is no account-backed preference API or cross-device synchronization.
+The New Call desktop window has expand/restore controls and retains the existing minimize-to-draft-tray interaction. Settings → Appearance offers Dark and Light. Appearance preference is stored in browser `localStorage` per signed-in user; there is no account-backed preference API or cross-device synchronization. R17 adds a supplemental Light-mode stylesheet for missed inline-hex styling, date/time selections and map-key/Leaflet contrast; actual browser QA remains pending.
 
-The source health marker was 14 at application-source baseline `9c2d989`. R3, R4 and R5 did not alter runtime code. R6 Phase 1 changes runtime response headers and the Dispatch client shell, so this delta raises the marker to 15.
+The source health marker was 14 at application-source baseline `9c2d989`. R6 Phase 1 added `X-Server-Time`, the Dispatch freshness/connection indicator and duplicate-write protection; it was applied at `dc74f1b` and the source marker is now 15. The current R17 Light-mode follow-up is CSS-only and does not change the marker.
 
 ## 4. Delivery Pipeline and Runbooks
 
@@ -95,23 +95,23 @@ The replacement `.github/workflows/update-and-setup.yml` is already installed on
 The first R5 archive was uploaded in `028e374` and correctly rejected because its base `463ee77` predated R4’s `847cad8` handoff update. The corrected archive used `c5a9796` as its base and was successfully applied in commit `edd75fd` (parent `a6eeefe`). The owner confirms Update and set up completed and EMS CI passed. The owner deliberately left database setup unchecked because the archive declared `requires_database: false`; therefore this confirms the archive/source/CI path, not a live database-upgrade exercise.
 
 1. The installed `.github/workflows/update-and-setup.yml` consumes exactly one root archive named `ems-update.zip`; never leave multiple `ems-update*.zip` files at the repository root.
-2. The R5 archive has already been applied in `edd75fd`. This R6 Phase 1 archive is based on full commit `edd75fd4acc8596f877717ea33dc36bf45f4e047` and contains `.ems-update-manifest.json`, `HANDOFF.md` (update), `backend/server.js` (update), `web/src/main.jsx` (update), `web/src/DispatchReliability.jsx` (create), `web/src/dispatch_reliability.js` (create), and `web/src/__tests__/dispatch_reliability.test.js` (create). It declares `requires_database: false` because no schema change is included.
+2. R6 Phase 1 was applied in `dc74f1b60f938eb10756f62cf91b4b588fbff18c`; Update and set up #28 succeeded and EMS CI #12 passed. The R17 Light-mode follow-up in this delivery is based on full commit `dc74f1b60f938eb10756f62cf91b4b588fbff18c` and contains `.ems-update-manifest.json`, `HANDOFF.md` (update), `web/src/main.jsx` (update), and `web/src/appearance_light_fixes.css` (create). It declares `requires_database: false` because it contains only client-side styling and no schema changes.
 3. The manifest contract declares `schema_version`, the exact 40-character `base_commit`, `requires_database` (`true`/`false`), `files` entries (`create`/`update`) and explicit `deletions` entries.
 4. The workflow validates the archive CRC, size limits, exact member list, safe paths, no symlinks, manifest format, base-commit ancestry, path preconditions and stale-file conflicts before changing its checkout. It rejects multiple archives, missing archives, unlisted files and protected paths.
-5. It stages files/deletions only in the runner workspace. If a manifest says `requires_database: true`, the workflow refuses to run with database setup disabled. This R6 archive contains no DDL and correctly declares `false`.
+5. It stages files/deletions only in the runner workspace. If a manifest says `requires_database: true`, the workflow refuses to run with database setup disabled. This R17 archive contains no DDL and correctly declares `false`.
 6. If database setup is explicitly enabled for another release, the workflow classifies the schema as `fresh`, `ready` or `partial`. It runs ordered base migrations only for a fresh database, verifies expected schema sentinels and `ems_app_runtime`, stops on partial schemas, then runs `node scripts/run_upgrade.js` in one transaction.
 7. Company-owner reset and platform-admin reset are separate, explicit opt-ins and both default off. Only after database/selected bootstrap work succeeds does the workflow commit and push the validated source changes (and remove the archive) to `main`.
 8. Vercel then sees the source push. A successful Update and set up run triggers `.github/workflows/ci.yml` through `workflow_run`.
 
 ### 4.2 Routine owner instructions
 
-1. Replace the existing root `ems-update.zip` with the R6 Phase 1 archive supplied in this delivery. Do not leave the previous archive alongside it.
-2. Commit the archive upload to `main`. Its manifest base is `edd75fd4acc8596f877717ea33dc36bf45f4e047`; the three updated source targets (`HANDOFF.md`, `backend/server.js`, `web/src/main.jsx`) must remain unchanged since that base, and all create paths must still be absent.
+1. Upload the supplied archive as exactly one root-level file named `ems-update.zip`. Do not put it inside `uploads/`, do not leave `ems-update (1).zip` alongside it, and replace rather than duplicate any pending root archive.
+2. Commit the upload to `main`. The manifest base is `dc74f1b60f938eb10756f62cf91b4b588fbff18c`; the updated targets (`HANDOFF.md`, `web/src/main.jsx`) must remain unchanged since that base, and `web/src/appearance_light_fixes.css` must still be absent.
 3. Open **Actions → Update and set up → Run workflow** on `main`.
-4. Leave **Apply the validated root ems-update.zip** enabled. **Set up / upgrade the database before publishing source may remain unchecked** because this manifest declares `requires_database: false` and contains no SQL/DDL or schema change.
+4. Leave **Apply the validated root ems-update.zip** enabled. **Set up / upgrade the database before publishing source must remain unchecked** because this manifest declares `requires_database: false` and contains no SQL/DDL or schema change.
 5. Leave **Create / reset the company owner login** OFF. Leave **Create / reset the platform administrator** OFF.
-6. Wait for the update workflow to finish, then the post-update **EMS CI** run. Confirm backend/PostGIS tests, web tests and production build are green.
-7. Check `/api/health` for build **15** and perform synthetic Dispatch checks with invented data only. A green health route alone does not prove the data freshness indicator or duplicate-action behavior works in a real browser.
+6. Confirm the Update and set up run succeeds, then confirm the post-update **EMS CI** run is green (backend/PostGIS tests, web tests and production build).
+7. Check `/api/health` remains build **15**. Then inspect Light mode in Team (Users, Units, Vehicles, Places), OPS, Schedule date/time controls and map legend on desktop and phone. These real-browser checks are still required; a green build does not prove contrast/layout.
 
 If **Apply update** is disabled, the workflow expects no `ems-update*.zip` archive at the repository root. Remove any pending archive through GitHub's web UI before using database-only mode. If a future manifest says the update requires a database step, do not disable it.
 
@@ -227,7 +227,7 @@ Socket.IO code exists for non-Vercel hosting. It is not active as a long-lived s
 ### 5.7 Web app and appearance
 
 - The app is a hash-routed single-page application. `ROLE_VIEWS` in `web/src/App.jsx` controls navigation visibility only.
-- `web/src/main.jsx` imports appearance styling and mounts `EMSChromeEnhancements` alongside the app; R6 also mounts `DispatchReliability` and installs a Dispatch-scoped fetch observer before React mounts.
+- `web/src/main.jsx` imports `appearance.css` followed by `appearance_light_fixes.css` and mounts `EMSChromeEnhancements`; R6 also mounts `DispatchReliability` and installs a Dispatch-scoped fetch observer before React mounts.
 - `web/src/DispatchReliability.jsx` renders the Dispatch freshness/connection status; `web/src/dispatch_reliability.js` observes `/incidents` and `/units` reads, exposes the 30-second stale threshold, and coalesces identical in-flight lifecycle writes.
 - Settings → Appearance offers Dark and Light. Preference is keyed to the signed-in user in browser `localStorage`; there is no account-backed preference API or cross-device synchronization.
 - New Call has expand/restore controls and retains minimize-to-tray behaviour. Owner confirms controls are visible; interaction/layout QA remains open.
@@ -395,17 +395,25 @@ Some searches return only street-level matches. Manual pinning and nearby/cross-
 
 ### 10.18 New Call window and application appearance — P2, visible; QA open
 
-Implemented at application-source commit `9c2d989`; owner confirms Dark/Light and expanded New Call controls are visible. Still verify expand → restore → minimize → reopen draft preservation, title contrast, focus/keyboard/Escape, map resize, z-index, scrolling, mobile layout, and all consoles/dialogues. Appearance preference is local per signed-in user in the browser, not cloud-synced. Owner confirmation covers visibility only.
+Implemented at application-source commit `9c2d989`; owner confirms Dark/Light and expanded New Call controls are visible. R17 adds a supplemental Light-mode stylesheet for missed inline-hex dark panels, input/date/time controls, selected states, Leaflet controls and map legend contrast. Still verify expand → restore → minimize → reopen draft preservation, title contrast, focus/keyboard/Escape, map resize, z-index, scrolling, mobile layout, and screen-by-screen contrast in real browsers. Appearance preference is local per signed-in user in the browser, not cloud-synced. The CSS delta is prepared; actual browser QA remains pending.
 
 ### 10.19 Vitest/jsdom Web Storage collision on Node 25+ — P1, fixed in source; owner CI green
 
 Node 25+ reserves `globalThis.localStorage`, which is undefined without a storage file. Vitest 2/jsdom could then fail when render tests call `localStorage.clear()`/`setItem()`. `web/vite.config.js` now uses `poolOptions.forks.execArgv: ["--no-webstorage"]` only on Node >=25 so jsdom can provide browser storage. Node 22/24 receive no flag. This is a test-runner configuration fix; do not alter production authentication or remove the app's storage use. Owner reports full corrected CI now passes.
 
+### 10.20 Light-mode contrast gaps — P2, supplemental CSS delta prepared; visual QA open
+
+Owner reported that several Team detail panels (Users, Units, Vehicles and Places), OPS surfaces/fields, Schedule date/time controls and the map key remain too dark or have weak selected-state contrast when Light mode is enabled. The current consoles use inline hex colors (for example Team detail panels use `#111823`; OPS/Schedule use `#0D131B` and `#0A0E13`), while the original appearance overrides primarily matched serialized `rgb(...)` strings. R17 adds a supplemental stylesheet that catches these hex values, improves date/time/selected/focus states, and styles Leaflet controls and map-legend containers. The CSS update is prepared but must still pass the repository update/CI workflow and real desktop/phone visual QA; do not mark the issue fixed until the owner verifies it in the app.
+
+### 10.21 Field Personnel assignment and driver eligibility — P1, owner requirement captured; implementation open
+
+The Team person-details panel currently exposes editable Crewing unit and Seat controls that call the crew/unit assignment API. The owner requires these details to be read-only in Team: show the person's current unit, current Driver/Non-driver seat, and the vehicle number assigned to that unit. All crew/unit/seat changes remain in OPS. Add a separate per-employee driving-eligibility flag (for example `can_drive`) that is independent of MVO/EMT/AEMT/paramedic level; an EMT or medic may be eligible to drive. Preserve existing current crew assignments during migration and enforce the eligibility flag in the server-side OPS assignment path, while retaining one-driver-per-unit and existing clinical/certification constraints. Requires a carefully scoped frontend/backend/schema update plus disposable PostgreSQL/PostGIS tests; not included in R17.
+
 ## 11. Roadmap
 
-### 10.20 Dispatch freshness and duplicate-action guard — R6 Phase 1 prepared; verification pending
+### R6 Dispatch freshness and duplicate-action guard — Phase 1 applied; browser QA open
 
-R6 Phase 1 adds a server-generated `X-Server-Time` response header, exposed through CORS; the Dispatch-only shell tracks `/incidents` and `/units` refreshes, shows the last server sync, flags data older than 30 seconds and displays refresh failures. Identical in-flight incident/unit lifecycle writes are coalesced, and the initiating button/select is temporarily disabled during a pending write. This is client-side protection only; database row locks and uniqueness remain authoritative. The existing Dispatch API helper already throws the server's `{ error }` message and the screen renders it, so this delta preserves rather than duplicates that refusal banner. The priority-based BLS/ALS inference remains open for a targeted `dispatch_console.jsx` change; JSX build, GitHub CI, browser/phone QA and owner deployment confirmation are pending.
+R6 Phase 1 adds a server-generated `X-Server-Time` response header, exposed through CORS; the Dispatch-only shell tracks `/incidents` and `/units` refreshes, shows the last server sync, flags data older than 30 seconds and displays refresh failures. Identical in-flight incident/unit lifecycle writes are coalesced, and the initiating button/select is temporarily disabled during a pending write. This is client-side protection only; database row locks and uniqueness remain authoritative. The existing Dispatch API helper already throws the server's `{ error }` message and the screen renders it. The R6 update was applied at `dc74f1b`; EMS CI #12 passed. The priority-based BLS/ALS inference remains open for a targeted `dispatch_console.jsx` change; real-browser/phone QA remains pending.
 
 ### Current release / near-term
 
@@ -415,7 +423,7 @@ R6 Phase 1 adds a server-generated `X-Server-Time` response header, exposed thro
 | **R3** | Complete backend test discovery and add CI | **Complete [owner].** Owner reports backend/PostGIS, web tests and production build passed after the corrected files. Exact test totals not supplied. |
 | **R4** | Refresh secondary documentation | **Complete.** `README.md`, `DEPLOYMENT.md`, `backend/README.md` and `HANDOFF.md` applied in commit `847cad8`. |
 | **R5** | Harden update pipeline | **Applied [owner].** Corrected archive published in `edd75fd`; owner reports Update and set up and EMS CI passed. Database upgrade behavior remains unverified because setup was unchecked for the no-DDL release. |
-| **R6** | Dispatch console reliability UI | **Phase 1 prepared in this delta:** global server timestamp + CORS exposure, Dispatch freshness/connection indicator, coalesced identical in-flight writes and temporary locking of the active action control. Existing server refusal text is already returned by the API and rendered by Dispatch. **Still open:** remove priority-based BLS/ALS inference in `dispatch_console.jsx`; full Vitest/build/CI and browser/phone QA remain. |
+| **R6** | Dispatch console reliability UI | **Phase 1 applied** at `dc74f1b`; Update and set up #28 and EMS CI #12 succeeded. Server timestamp + CORS exposure, Dispatch freshness/connection indicator, coalesced identical in-flight writes and temporary locking of the active action control. **Still open:** remove priority-based BLS/ALS inference in `dispatch_console.jsx` and perform browser/phone QA. |
 | **R7** | Reports from call timeline | Compute dispatch/turnout/travel/response from `incident_events` and `dispatched_at`; add per-call timeline view. |
 | **R8** | Audit-trail screen and Investigations decision | Expose audit records/verification in a suitable screen; decide if demo-only Investigations remains. |
 | **R9** | Realtime decision | Decide managed pub/sub, separate always-on host, or polling plus stale indicator. |
@@ -426,7 +434,8 @@ R6 Phase 1 adds a server-generated `X-Server-Time` response header, exposed thro
 | **R14** | Reconcile units when a call frees them | Empty unit becomes out of service and releases its vehicle after completion/cancel/release; fix fixtures. |
 | **R15** | Better address matching/intersections/reverse geocoding | Nearest address for dropped pin, intersection/query matching, provider if needed, unresolved-search logging. |
 | **R16** | New Call window controls/title contrast | Implemented and visible; verify end-to-end state transitions, draft preservation, title contrast, map resize, focus, z-index, desktop/mobile. |
-| **R17** | Application appearance settings | Dark/Light UI implemented and visible; verify refresh/sign-in persistence and screen-by-screen contrast; account sync is future work. |
+| **R17** | Light-mode contrast across the application | Existing Dark/Light preference remains browser-local. This delta adds hex-aware Team/OPS surface overrides, clearer date/time and selected-choice styling, focus indicators, and readable map controls/legend. Desktop/phone QA remains pending; cross-device preference sync is future work. |
+| **R18** | Field Personnel assignment details and driver eligibility | Team should display the current unit, assigned seat/role and assigned vehicle number read-only; assignment changes remain in OPS. Add a separate per-employee `can_drive` eligibility independent of EMT/AEMT/paramedic/MVO level, preserve existing assignments during migration, and enforce eligibility server-side when assigning a Driver seat. Not implemented in the R17 package; requires targeted frontend/backend/schema change and PostgreSQL/PostGIS tests. |
 
 ### Later — only after patient-data readiness gates
 
@@ -443,7 +452,7 @@ Patient-field encryption and key management; signature capture/secure object sto
 7. Later DDL belongs in `UPGRADE_SQL` to fit the update workflow.
 8. Vercel currently uses polling; do not assume Socket.IO is active there.
 9. Use identical account-safe wording for authentication failures.
-10. `/api/health` uses a manually bumped source build marker; it was **14** at application-source baseline `9c2d989`. R6 Phase 1 updates it to **15**. Do not bump for docs/tests/CI-only changes.
+10. `/api/health` uses a manually bumped source build marker; it was **14** at application-source baseline `9c2d989`. R6 Phase 1 updates it to **15** (applied in `dc74f1b`). Do not bump for CSS-only, docs/tests/CI-only changes.
 11. Public map/geocoding/routing services are an interim cost choice, not production guarantees.
 12. Dispatch queues are bounded panes; retain compact, scannable layout and visible safety hints.
 13. Manual map pinning is intentional because no geocoder knows every address.
@@ -471,6 +480,7 @@ Lessons:
 4. Does the owner want informative commit messages for each GitHub upload/workflow run?
 5. Should a crewed unit without an assigned vehicle be prevented from going in service? This affects scheduled crewing and needs an owner decision.
 6. Is there an `AGENTS.md` outside the repository to merge into these rules? None was present in the last repository review.
+7. R18 staffing behavior is specified by the owner: Team assignment details are read-only; OPS remains the assignment surface; driver eligibility is a separate per-employee setting independent of clinical level. No further product decision is currently required, but preserve existing assignments and enforce the new eligibility server-side.
 
 Resolved 2026-12-04:
 
@@ -482,7 +492,8 @@ Resolved 2026-12-04:
 
 | Date | Commit / status | Entry |
 |---|---|---|
-| 2026-12-04 | **R6 Phase 1 delta prepared** (base `edd75fd4acc8596f877717ea33dc36bf45f4e047`) | Adds server-generated `X-Server-Time` to responses and CORS exposed headers; mounts a Dispatch-only freshness/connection indicator; coalesces identical in-flight incident/unit lifecycle writes and temporarily disables the initiating control; adds focused request-classification/deduplication tests; bumps health build 14 → 15. Existing API error text remains the source of dispatch refusal messages. Not included: direct removal of the BLS/ALS priority fallback in the large `dispatch_console.jsx`; keep that part open until a complete targeted source edit is possible. Local Node syntax checks, TypeScript JSX transpile/parser checks for `main.jsx` and `DispatchReliability.jsx`, and focused Node smoke checks passed for request classification, duplicate-write coalescing, response cloning and `X-Server-Time` capture. The full Vitest suite, Vite production build, GitHub CI and real-browser/browser-phone checks remain unrun. No DDL or dispatch permission changes. |
+| 2026-12-04 | **R17 Light-mode contrast delta prepared** (base `dc74f1b60f938eb10756f62cf91b4b588fbff18c`) | Adds `web/src/appearance_light_fixes.css` after existing `appearance.css` and imports it in `web/src/main.jsx`. Overrides missed inline hex color values used by Team expanded detail panels and OPS surfaces/fields; strengthens date/time input contrast, dropdown options, selected schedule/date/time states and keyboard focus; lightens Leaflet controls and app map-legend containers without changing map tiles or marker colors. Includes updated root handoff. No DDL, API or health marker change. ZIP manifest/member/CRC validation performed locally; repository CI/build and desktop/phone visual QA remain pending after owner upload. Field Personnel read-only assignment display and independent driver-eligibility enforcement are recorded as R18 and are not included in this CSS-only package. |
+| 2026-12-04 | **R6 Phase 1 applied [GitHub]** — `dc74f1b60f938eb10756f62cf91b4b588fbff18c` (parent `7e2e958`) | Update and set up #28 completed successfully and created this source commit. EMS CI #12 passed on `dc74f1b`; GitHub lists the PostgreSQL 16 + PostGIS backend job and web tests/production build as successful. R6 adds `X-Server-Time`, CORS exposure, Dispatch freshness/connection indicator, duplicate in-flight request coalescing and action-control pending locks; health marker 14 → 15. The R6 delivery does not alter dispatch permissions or database schema. Browser/phone QA and the priority-based BLS/ALS inference removal remain open. |
 | 2026-12-04 | **R5 applied [owner]** — `edd75fd4acc8596f877717ea33dc36bf45f4e047` (parent `a6eeefe`) | Corrected archive published `backend/scripts/run_upgrade.js` and updated `HANDOFF.md`; archive removed by the update workflow. Owner confirms Update and set up succeeded and EMS CI passed. Database setup was unchecked as this was a no-DDL release, so the hosted database-upgrade branch was not exercised. |
 | 2026-12-04 | **R5 corrected delta prepared** (base `c5a9796fec981f4e5dbb572f6f5e30e9200f00f4`) | Rebuilt after the first archive was correctly rejected as stale. The corrected ZIP contains only the updated root `HANDOFF.md` and new `backend/scripts/run_upgrade.js`; the four R4 documentation files are already on `main` from `847cad8` and are not re-uploaded. Manifest declares `requires_database: false`; no DDL or health build change. Local verification on 2026-12-04: workflow YAML parsed; embedded validator passed Python compilation; `run_upgrade.js` passed `node --check`; ZIP CRC, manifest and exact-member checks passed; the workflow validator accepted a valid update/create archive and rejected a stale-HANDOFF archive without modifying files in a synthetic Git repository. The live GitHub runner and hosted database have not been tested by the assistant. Awaiting owner re-upload and successful Update and set up + CI run. |
 | 2026-12-04 | **Update and set up #23 failed [owner/GitHub]** at commit `028e374ddaa54335e83c99a52ef734594a5b26f5` (parent `c5a9796`) | Stopped at “Validate and stage the update archive”: `Stale-file protection: HANDOFF.md changed after base commit 463ee778`. The R4 documentation update changed `HANDOFF.md` in `847cad8`, so `463ee77` was too old a base. The validator stopped before staging/writing; the owner had database setup unchecked, and no database step ran. Corrected package base is `c5a9796`. |
@@ -499,4 +510,4 @@ Resolved 2026-12-04:
 
 ---
 
-**End of handoff.** Always verify current GitHub `main` HEAD before beginning the next change. R3 and R4 are complete; R5 was successfully applied at `edd75fd` and the owner reports CI passed. R6 Phase 1 is prepared from `edd75fd`; full Vitest/Vite CI, owner deployment and browser/phone QA remain pending. The priority-based BLS/ALS capability heuristic remains open for a separate targeted edit.
+**End of handoff.** Always verify current GitHub `main` HEAD before beginning the next change. R3–R6 are applied; R6 source commit `dc74f1b` passed Update and set up #28 and EMS CI #12. R17 is a CSS-only Light-mode contrast follow-up prepared from `dc74f1b`; after upload, verify the Update and set up run, EMS CI, and desktop/phone appearance. R18 captures the Field Personnel read-only assignment summary and independent driver-eligibility requirement; it needs a separate backend/schema-aware implementation. The priority-based BLS/ALS capability heuristic remains open for a separate targeted edit.

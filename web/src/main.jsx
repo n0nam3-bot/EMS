@@ -3,6 +3,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import "./appearance.css";
+import "./appearance_light_fixes.css";
 import App from "./App.jsx";
 import EMSChromeEnhancements from "./EMSChromeEnhancements.jsx";
 import DispatchReliability from "./DispatchReliability.jsx";

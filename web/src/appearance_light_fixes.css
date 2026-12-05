@@ -1,0 +1,246 @@
+/*
+ * EMS supplemental Light-mode contrast fixes.
+ * Keep this stylesheet after appearance.css. All overrides are scoped to the
+ * Light theme so the existing Dark theme remains unchanged.
+ */
+
+html[data-ems-theme="light"] #root,
+body[data-ems-theme="light"] #root {
+  --ems-light-bg: #F3F6FA;
+  --ems-light-surface: #FFFFFF;
+  --ems-light-surface-muted: #F8FAFC;
+  --ems-light-surface-hover: #EFF6FF;
+  --ems-light-border: #CBD5E1;
+  --ems-light-text: #172033;
+  --ems-light-muted: #475569;
+  --ems-light-accent: #1D4ED8;
+  color: var(--ems-light-text);
+}
+
+/* Team's expanded Users, Units, Vehicles and Places detail panels, plus the
+   dark OPS shells and controls. Match both source hex values and their common
+   CSSOM rgb() serialization. */
+html[data-ems-theme="light"] #root [style*="background-color: #111823"],
+html[data-ems-theme="light"] #root [style*="background: #111823"],
+html[data-ems-theme="light"] #root [style*="background-color: rgb(17, 24, 35)"],
+html[data-ems-theme="light"] #root [style*="background: rgb(17, 24, 35)"],
+html[data-ems-theme="light"] #root [style*="background-color: #131A24"],
+html[data-ems-theme="light"] #root [style*="background: #131A24"],
+html[data-ems-theme="light"] #root [style*="background-color: rgb(19, 26, 36)"],
+html[data-ems-theme="light"] #root [style*="background: rgb(19, 26, 36)"] {
+  background-color: var(--ems-light-surface) !important;
+  background: var(--ems-light-surface) !important;
+}
+
+html[data-ems-theme="light"] #root [style*="background-color: #0A0E13"],
+html[data-ems-theme="light"] #root [style*="background: #0A0E13"],
+html[data-ems-theme="light"] #root [style*="background-color: rgb(10, 14, 19)"],
+html[data-ems-theme="light"] #root [style*="background: rgb(10, 14, 19)"],
+html[data-ems-theme="light"] #root [style*="background-color: #06090D"],
+html[data-ems-theme="light"] #root [style*="background: #06090D"],
+html[data-ems-theme="light"] #root [style*="background-color: rgb(6, 9, 13)"],
+html[data-ems-theme="light"] #root [style*="background: rgb(6, 9, 13)"] {
+  background-color: var(--ems-light-bg) !important;
+  background: var(--ems-light-bg) !important;
+}
+
+html[data-ems-theme="light"] #root [style*="background-color: #0D131B"],
+html[data-ems-theme="light"] #root [style*="background: #0D131B"],
+html[data-ems-theme="light"] #root [style*="background-color: rgb(13, 19, 27)"],
+html[data-ems-theme="light"] #root [style*="background: rgb(13, 19, 27)"] {
+  background-color: var(--ems-light-surface-muted) !important;
+  background: var(--ems-light-surface-muted) !important;
+}
+
+/* Open/expanded Team rows should read as selected rather than nearly black. */
+html[data-ems-theme="light"] #root [style*="background-color: #17202C"],
+html[data-ems-theme="light"] #root [style*="background: #17202C"],
+html[data-ems-theme="light"] #root [style*="background-color: rgb(23, 32, 44)"],
+html[data-ems-theme="light"] #root [style*="background: rgb(23, 32, 44)"] {
+  background-color: var(--ems-light-surface-hover) !important;
+  background: var(--ems-light-surface-hover) !important;
+}
+
+/* The original consoles use inline hex values for borders and text. The
+   existing appearance.css handles some rgb() forms; these cover the hex form
+   used by Team and OPS as well. */
+html[data-ems-theme="light"] #root [style*="border: 1px solid #232C3A"],
+html[data-ems-theme="light"] #root [style*="border: 1px solid #1B2330"],
+html[data-ems-theme="light"] #root [style*="border-top: 1px solid #1B2330"],
+html[data-ems-theme="light"] #root [style*="border: 1px solid #354254"],
+html[data-ems-theme="light"] #root [style*="border: 1px solid #2A3443"] {
+  border-color: var(--ems-light-border) !important;
+}
+
+html[data-ems-theme="light"] #root [style*="color: #E7ECF2"],
+html[data-ems-theme="light"] #root [style*="color: #DCE4EE"] {
+  color: var(--ems-light-text) !important;
+}
+
+html[data-ems-theme="light"] #root [style*="color: #A9B6C6"] {
+  color: var(--ems-light-muted) !important;
+}
+
+html[data-ems-theme="light"] #root [style*="color: #8795AB"],
+html[data-ems-theme="light"] #root [style*="color: #8593A3"] {
+  color: #64748B !important;
+}
+
+/* Keep status colors meaningful while retaining readable contrast. */
+html[data-ems-theme="light"] #root [style*="color: #34D399"],
+html[data-ems-theme="light"] #root [style*="color: #86EFAC"] {
+  color: #047857 !important;
+}
+
+html[data-ems-theme="light"] #root [style*="color: #F5934A"],
+html[data-ems-theme="light"] #root [style*="color: #F5A623"],
+html[data-ems-theme="light"] #root [style*="color: #F5C542"] {
+  color: #B45309 !important;
+}
+
+html[data-ems-theme="light"] #root [style*="color: #F0554A"] {
+  color: #B91C1C !important;
+}
+
+html[data-ems-theme="light"] #root [style*="color: #4EA1F0"] {
+  color: #1D4ED8 !important;
+}
+
+html[data-ems-theme="light"] #root [style*="background-color: #1E3A2E"],
+html[data-ems-theme="light"] #root [style*="background: #1E3A2E"],
+html[data-ems-theme="light"] #root [style*="background-color: rgb(30, 58, 46)"],
+html[data-ems-theme="light"] #root [style*="background: rgb(30, 58, 46)"] {
+  background-color: #DCFCE7 !important;
+  background: #DCFCE7 !important;
+}
+
+html[data-ems-theme="light"] #root [style*="border: 1px solid #2E5943"] {
+  border-color: #86EFAC !important;
+}
+
+/* Inputs, native date/time controls, and dropdown options. */
+html[data-ems-theme="light"] #root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-ems-theme="light"] #root textarea,
+html[data-ems-theme="light"] #root select,
+html[data-ems-theme="light"] #root [role="combobox"] {
+  color: var(--ems-light-text) !important;
+  background-color: #FFFFFF !important;
+  border-color: var(--ems-light-border) !important;
+  color-scheme: light;
+}
+
+html[data-ems-theme="light"] #root input[type="date"],
+html[data-ems-theme="light"] #root input[type="datetime-local"],
+html[data-ems-theme="light"] #root input[type="time"],
+html[data-ems-theme="light"] #root input[type="month"],
+html[data-ems-theme="light"] #root input[type="week"] {
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 1px solid #B8C5D5 !important;
+  border-radius: 7px;
+  background: #FFFFFF !important;
+  color: #172033 !important;
+  color-scheme: light;
+  accent-color: #2563EB;
+}
+
+html[data-ems-theme="light"] #root option {
+  background: #FFFFFF;
+  color: #172033;
+}
+
+html[data-ems-theme="light"] #root option:checked {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+
+html[data-ems-theme="light"] #root input::placeholder,
+html[data-ems-theme="light"] #root textarea::placeholder {
+  color: #64748B !important;
+  opacity: 1;
+}
+
+html[data-ems-theme="light"] #root input[type="checkbox"],
+html[data-ems-theme="light"] #root input[type="radio"] {
+  accent-color: #2563EB;
+}
+
+html[data-ems-theme="light"] #root input::-webkit-calendar-picker-indicator {
+  opacity: 0.82;
+  filter: none;
+  cursor: pointer;
+}
+
+/* High-contrast keyboard focus and selected schedule/date/time choices. */
+html[data-ems-theme="light"] #root input:focus-visible,
+html[data-ems-theme="light"] #root textarea:focus-visible,
+html[data-ems-theme="light"] #root select:focus-visible,
+html[data-ems-theme="light"] #root button:focus-visible,
+html[data-ems-theme="light"] #root [role="button"]:focus-visible,
+html[data-ems-theme="light"] #root [role="option"]:focus-visible {
+  outline: 3px solid #2563EB !important;
+  outline-offset: 2px;
+}
+
+html[data-ems-theme="light"] #root button[aria-pressed="true"],
+html[data-ems-theme="light"] #root button[aria-selected="true"],
+html[data-ems-theme="light"] #root [role="option"][aria-selected="true"],
+html[data-ems-theme="light"] #root [data-selected="true"],
+html[data-ems-theme="light"] #root [data-state="active"],
+html[data-ems-theme="light"] #root .is-selected,
+html[data-ems-theme="light"] #root .selected {
+  background-color: #DBEAFE !important;
+  border-color: #2563EB !important;
+  color: #1E3A8A !important;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.12);
+}
+
+html[data-ems-theme="light"] #root ::selection {
+  background: #BFDBFE;
+  color: #172033;
+}
+
+/* Leaflet's controls and the app's map-key/legend containers. These selectors
+   leave map tiles and route/vehicle marker colors untouched. */
+html[data-ems-theme="light"] #root .leaflet-control,
+html[data-ems-theme="light"] #root .leaflet-control-layers-expanded,
+html[data-ems-theme="light"] #root .leaflet-popup-content-wrapper,
+html[data-ems-theme="light"] #root .leaflet-popup-tip,
+html[data-ems-theme="light"] #root .leaflet-tooltip,
+html[data-ems-theme="light"] #root [class*="map-legend"],
+html[data-ems-theme="light"] #root [class*="mapLegend"],
+html[data-ems-theme="light"] #root [class*="MapLegend"],
+html[data-ems-theme="light"] #root [class*="legend"],
+html[data-ems-theme="light"] #root [aria-label*="map legend" i] {
+  border-color: #CBD5E1 !important;
+  background-color: rgba(255, 255, 255, 0.97) !important;
+  color: #172033 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+}
+
+html[data-ems-theme="light"] #root .leaflet-control a,
+html[data-ems-theme="light"] #root .leaflet-control button,
+html[data-ems-theme="light"] #root [class*="map-legend"] label,
+html[data-ems-theme="light"] #root [class*="mapLegend"] label,
+html[data-ems-theme="light"] #root [class*="MapLegend"] label,
+html[data-ems-theme="light"] #root [class*="legend"] label,
+html[data-ems-theme="light"] #root [class*="legend"] span,
+html[data-ems-theme="light"] #root [class*="legend"] strong {
+  color: #172033 !important;
+}
+
+html[data-ems-theme="light"] #root .leaflet-bar a,
+html[data-ems-theme="light"] #root .leaflet-bar a:hover {
+  border-bottom-color: #CBD5E1 !important;
+  background: #FFFFFF !important;
+  color: #172033 !important;
+}
+
+html[data-ems-theme="light"] #root .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #475569 !important;
+}
+
+html[data-ems-theme="light"] #root .leaflet-control-attribution a {
+  color: #1D4ED8 !important;
+}
