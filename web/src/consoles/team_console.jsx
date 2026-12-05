@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { apiRequest, apiRequestPaged } from "../api.js";
 
-const HAIRLINE = "#232C3A", PANEL = "#131A24", VOID = "#0A0E13", SUNKEN = "#0D131B";
-const TEXT_PRIMARY = "#E7ECF2", TEXT_SECONDARY = "#A9B6C6", TEXT_FAINT = "#8795AB";
-const GREEN = "#34D399", RED = "#F0554A", AMBER = "#F5934A", BLUE = "#4EA1F0";
+const HAIRLINE = "var(--ems-border, #232C3A)", PANEL = "var(--ems-panel, #131A24)", VOID = "var(--ems-page, #0A0E13)", SUNKEN = "var(--ems-sunken, #0D131B)";
+const TEXT_PRIMARY = "var(--ems-text, #E7ECF2)", TEXT_SECONDARY = "var(--ems-muted, #A9B6C6)", TEXT_FAINT = "var(--ems-subtle, #8795AB)";
+const GREEN = "var(--ems-success, #34D399)", RED = "var(--ems-danger, #F0554A)", AMBER = "var(--ems-warning, #F5934A)", BLUE = "var(--ems-accent, #4EA1F0)";
 const PAGE = 25;
 
 // Office roles. "crew" isn't listed: working on a unit is expressed by a field level.
@@ -12,7 +12,7 @@ const OFFICE_ROLES = [
   ["it_admin", "IT admin"], ["biller", "Biller"], ["read_only_auditor", "Read-only auditor"],
 ];
 const OFFICE_ROLE_LABEL = Object.fromEntries(OFFICE_ROLES);
-const FIELD_LEVELS = [["mvo", "MVO (driver, doesn't chart)"], ["emt", "EMT"], ["aemt", "AEMT"], ["paramedic", "Paramedic"]];
+const FIELD_LEVELS = [["mvo", "MVO (doesn't chart)"], ["emt", "EMT"], ["aemt", "AEMT"], ["paramedic", "Paramedic"]];
 const LEVEL_LABEL = { mvo: "MVO", emt: "EMT", aemt: "AEMT", paramedic: "Paramedic" };
 const STATUS_LABEL = { available: "Available", assigned: "Assigned", en_route: "En route", on_scene: "On scene", transporting: "Transporting", at_destination: "At destination", out_of_service: "Out of service" };
 const INSPECTION_KINDS = [["dmv_inspection", "DMV inspection"], ["mechanical", "Mechanical / maintenance"], ["doh_inspection", "DOH inspection"], ["other", "Other"]];
@@ -22,7 +22,7 @@ const PLACE_LABEL = Object.fromEntries(PLACE_TYPES);
 
 const field = { backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}`, color: TEXT_PRIMARY };
 const btn = { backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}`, color: TEXT_SECONDARY };
-const btnGreen = { backgroundColor: "#1E3A2E", border: "1px solid #2E5943", color: GREEN };
+const btnGreen = { backgroundColor: "var(--ems-success-bg, #1E3A2E)", border: "1px solid var(--ems-success-border, #2E5943)", color: GREEN };
 
 function randomPassword() {
   const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -54,12 +54,12 @@ export default function TeamConsole({ session }) {
         <div className="text-xs tracking-widest uppercase" style={{ color: TEXT_FAINT }}>{session.agency}</div>
         <div className="text-lg font-semibold">Team</div>
         <div className="flex gap-2 mt-3 flex-wrap">
-          {tabs.map(([k, l]) => <button key={k} onClick={() => { setTab(k); setError(""); setNotice(""); }} className="text-sm px-3 py-1.5 rounded-md" style={{ backgroundColor: tab === k ? BLUE : SUNKEN, color: tab === k ? "#06090D" : TEXT_PRIMARY, border: `1px solid ${HAIRLINE}`, fontWeight: tab === k ? 600 : 400 }}>{l}</button>)}
+          {tabs.map(([k, l]) => <button key={k} onClick={() => { setTab(k); setError(""); setNotice(""); }} className="text-sm px-3 py-1.5 rounded-md" style={{ backgroundColor: tab === k ? BLUE : SUNKEN, color: tab === k ? "var(--ems-accent-contrast, #06090D)" : TEXT_PRIMARY, border: `1px solid ${HAIRLINE}`, fontWeight: tab === k ? 600 : 400 }}>{l}</button>)}
         </div>
       </div>
       <div className="p-4 flex flex-col gap-3" style={{ maxWidth: "980px" }}>
-        {error && <div className="text-sm px-3 py-2 rounded-md" style={{ color: RED, backgroundColor: "rgba(240,85,74,0.1)", border: "1px solid #593434" }}>{error}</div>}
-        {notice && <div className="text-sm px-3 py-2 rounded-md" style={{ color: GREEN, backgroundColor: "rgba(52,211,153,0.08)", border: "1px solid #2E5943" }}>{notice}</div>}
+        {error && <div className="text-sm px-3 py-2 rounded-md" style={{ color: RED, backgroundColor: "var(--ems-danger-soft, rgba(240,85,74,0.1))", border: "1px solid var(--ems-danger-border, #593434)" }}>{error}</div>}
+        {notice && <div className="text-sm px-3 py-2 rounded-md" style={{ color: GREEN, backgroundColor: "var(--ems-success-soft, rgba(52,211,153,0.08))", border: "1px solid var(--ems-success-border, #2E5943)" }}>{notice}</div>}
         {(tab === "field" || tab === "office") && <People key={tab} kind={tab} session={session} act={act} />}
         {tab === "units" && <UnitsAndInspections session={session} act={act} />}
         {tab === "vehicles" && <Vehicles session={session} act={act} />}
@@ -101,7 +101,6 @@ function People({ kind, session, act }) {
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState(null);
-  const [units, setUnits] = useState([]);
   const [certTypes, setCertTypes] = useState([]);
   const [loadError, setLoadError] = useState("");
   const timer = useRef();
@@ -113,8 +112,8 @@ function People({ kind, session, act }) {
     } catch (e) { setLoadError(e.message); }
   }, [session, kind, status, page, q]);
   useEffect(() => { clearTimeout(timer.current); timer.current = setTimeout(load, q ? 250 : 0); return () => clearTimeout(timer.current); }, [load, q]);
-  useEffect(() => { apiRequest(session, "GET", "/units").then(setUnits).catch(() => {}); apiRequest(session, "GET", "/certification-types").then(setCertTypes).catch(() => {}); }, [session]);
-  const change = async (fn, ok) => { const done = await act(fn, ok); if (done) { await load(); apiRequest(session, "GET", "/units").then(setUnits).catch(() => {}); } return done; };
+  useEffect(() => { apiRequest(session, "GET", "/certification-types").then(setCertTypes).catch(() => {}); }, [session]);
+  const change = async (fn, ok) => { const done = await act(fn, ok); if (done) await load(); return done; };
 
   return (
     <>
@@ -124,7 +123,7 @@ function People({ kind, session, act }) {
       </div>
       {adding && <AddPerson kind={kind} session={session} act={act} onCreated={(c) => { setCreated(c); setAdding(false); load(); }} />}
       {created && (
-        <div className="rounded-lg border p-4 text-sm" style={{ backgroundColor: "rgba(52,211,153,0.06)", borderColor: "#2E5943" }}>
+        <div className="rounded-lg border p-4 text-sm" style={{ backgroundColor: "var(--ems-success-soft, rgba(52,211,153,0.06))", borderColor: "var(--ems-success-border, #2E5943)" }}>
           <div className="font-semibold mb-1" style={{ color: GREEN }}>Account created. Give them these sign-in details:</div>
           <div className="mono">{created.email}</div><div className="mono">{created.password}</div>
           <div className="text-xs mt-2" style={{ color: TEXT_SECONDARY }}>Not shown again. On first sign-in they set up their authenticator app, and can change this password (top right).</div>
@@ -132,7 +131,7 @@ function People({ kind, session, act }) {
         </div>
       )}
       <ListBar q={q} setQ={setQ} placeholder="Search name, email or employee #" total={total} shown={(rows || []).length} page={page} setPage={setPage}>
-        {["active", "inactive"].map((s) => <button key={s} onClick={() => { setStatus(s); setPage(0); }} className="text-xs px-2.5 py-1.5 rounded-full" style={{ backgroundColor: status === s ? BLUE : SUNKEN, color: status === s ? "#06090D" : TEXT_PRIMARY, border: `1px solid ${HAIRLINE}` }}>{s === "active" ? "Active" : "Deactivated"}</button>)}
+        {["active", "inactive"].map((s) => <button key={s} onClick={() => { setStatus(s); setPage(0); }} className="text-xs px-2.5 py-1.5 rounded-full" style={{ backgroundColor: status === s ? BLUE : SUNKEN, color: status === s ? "var(--ems-accent-contrast, #06090D)" : TEXT_PRIMARY, border: `1px solid ${HAIRLINE}` }}>{s === "active" ? "Active" : "Deactivated"}</button>)}
       </ListBar>
       {loadError && <div className="text-sm" style={{ color: RED }}>{loadError}</div>}
       {rows === null && !loadError && <div className="text-sm" style={{ color: TEXT_FAINT }}>Loading…</div>}
@@ -140,7 +139,7 @@ function People({ kind, session, act }) {
       <div className="rounded-lg border overflow-hidden" style={{ borderColor: HAIRLINE, backgroundColor: PANEL, display: rows && rows.length ? "block" : "none" }}>
         {(rows || []).map((u) => (
           <PersonRow key={u.user_id} u={u} me={session.user.id} open={open === u.user_id} toggle={() => setOpen(open === u.user_id ? null : u.user_id)}
-            units={units} certTypes={certTypes} act={change} session={session} />
+            certTypes={certTypes} act={change} session={session} />
         ))}
       </div>
     </>
@@ -149,14 +148,14 @@ function People({ kind, session, act }) {
 
 function AddPerson({ kind, session, act, onCreated }) {
   const isField = kind === "field";
-  const [form, setForm] = useState({ displayName: "", email: "", employeeNumber: "", fieldLevel: isField ? "emt" : "", officeRoles: isField ? [] : ["dispatcher"], alsoField: false, password: randomPassword() });
+  const [form, setForm] = useState({ displayName: "", email: "", employeeNumber: "", fieldLevel: isField ? "emt" : "", officeRoles: isField ? [] : ["dispatcher"], alsoField: false, canDrive: false, password: randomPassword() });
   const set = (p) => setForm({ ...form, ...p });
   async function add(e) {
     e.preventDefault();
     const level = isField ? form.fieldLevel : form.alsoField ? form.fieldLevel || "emt" : null;
     const roles = [...form.officeRoles, ...(level ? ["crew"] : [])];
     const shown = { email: form.email.trim(), password: form.password };
-    if (await act(() => apiRequest(session, "POST", "/users", { email: form.email, displayName: form.displayName, employeeNumber: form.employeeNumber, password: form.password, roles, fieldLevel: level }))) onCreated(shown);
+    if (await act(() => apiRequest(session, "POST", "/users", { email: form.email, displayName: form.displayName, employeeNumber: form.employeeNumber, password: form.password, roles, fieldLevel: level, canDrive: Boolean(level && form.canDrive) }))) onCreated(shown);
   }
   return (
     <form onSubmit={add} className="rounded-lg border p-4 flex flex-col gap-3" style={{ backgroundColor: PANEL, borderColor: HAIRLINE }}>
@@ -175,9 +174,15 @@ function AddPerson({ kind, session, act, onCreated }) {
       </div>
       {!isField && (
         <div className="flex items-center gap-3 flex-wrap">
-          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={form.alsoField} onChange={(e) => set({ alsoField: e.target.checked, fieldLevel: form.fieldLevel || "emt" })} />Also works on a unit</label>
+          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={form.alsoField} onChange={(e) => set({ alsoField: e.target.checked, fieldLevel: form.fieldLevel || "emt", canDrive: e.target.checked ? form.canDrive : false })} />Also works on a unit</label>
           {form.alsoField && <select value={form.fieldLevel} onChange={(e) => set({ fieldLevel: e.target.value })} className="text-sm rounded px-2 py-1.5" style={field}>{FIELD_LEVELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
         </div>
+      )}
+      {(isField || form.alsoField) && (
+        <label className="flex items-start gap-2 text-sm rounded-md border p-3" style={{ borderColor: HAIRLINE, backgroundColor: SUNKEN }}>
+          <input type="checkbox" checked={form.canDrive} onChange={(e) => set({ canDrive: e.target.checked })} />
+          <span><b>Eligible to drive agency vehicles</b><span className="block text-xs mt-0.5" style={{ color: TEXT_SECONDARY }}>This is separate from medical level. OPS controls whether they are currently assigned as the unit's Driver.</span></span>
+        </label>
       )}
       <button type="submit" disabled={!isField && form.officeRoles.length === 0} className="text-sm font-medium rounded px-3 py-2.5" style={{ ...btnGreen, opacity: !isField && form.officeRoles.length === 0 ? 0.5 : 1 }}>Create account</button>
     </form>
@@ -185,11 +190,11 @@ function AddPerson({ kind, session, act, onCreated }) {
 }
 
 // One line per person. Everything else is behind the row, shown only for the person you open.
-function PersonRow({ u, me, open, toggle, units, certTypes, act, session }) {
+function PersonRow({ u, me, open, toggle, certTypes, act, session }) {
   const officeNow = u.roles.filter((r) => r !== "crew");
   return (
-    <div className="border-b last:border-b-0" style={{ borderColor: "#1B2330", opacity: u.is_active ? 1 : 0.65 }}>
-      <button onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-3 px-3 py-2.5 text-left" style={{ backgroundColor: open ? "#17202C" : "transparent" }}>
+    <div className="border-b last:border-b-0" style={{ borderColor: "var(--ems-border-muted, #1B2330)", opacity: u.is_active ? 1 : 0.65 }}>
+      <button onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-3 px-3 py-2.5 text-left" style={{ backgroundColor: open ? "var(--ems-row-selected, #17202C)" : "transparent" }}>
         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: !u.is_active ? TEXT_FAINT : u.mfa_enabled ? GREEN : AMBER }} title={!u.is_active ? "Deactivated" : u.mfa_enabled ? "Two-step on" : "Two-step not set up yet"} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium truncate">{u.display_name}{u.user_id === me ? " (you)" : ""}</span>
@@ -200,22 +205,24 @@ function PersonRow({ u, me, open, toggle, units, certTypes, act, session }) {
           {officeNow.slice(0, 2).map((r) => <Chip key={r}>{OFFICE_ROLE_LABEL[r] || r}</Chip>)}
           {officeNow.length > 2 && <Chip>+{officeNow.length - 2}</Chip>}
         </span>
-        <span className="text-xs w-24 text-right truncate shrink-0" style={{ color: u.unit_designation ? TEXT_PRIMARY : TEXT_FAINT }}>{u.field_level ? u.unit_designation || "no unit" : ""}</span>
+        <span className="hidden sm:block text-xs max-w-48 text-right truncate shrink-0" style={{ color: u.unit_designation ? TEXT_PRIMARY : TEXT_FAINT }} title={u.field_level ? (u.unit_designation ? `${u.unit_designation} · ${u.seat_role === "driver" ? "Driver" : "Non-driver"}${u.vehicle_number ? ` · Vehicle ${u.vehicle_number}` : ""}` : "Not currently assigned to a unit") : ""}>
+          {u.field_level ? (u.unit_designation ? `${u.unit_designation} · ${u.seat_role === "driver" ? "Driver" : "Non-driver"}${u.vehicle_number ? ` · #${u.vehicle_number}` : ""}` : "no unit") : ""}
+        </span>
         <span className="text-xs shrink-0" style={{ color: TEXT_FAINT }}>{open ? "▲" : "▼"}</span>
       </button>
-      {open && <PersonDetails u={u} me={me} units={units} certTypes={certTypes} act={act} session={session} />}
+      {open && <PersonDetails u={u} me={me} certTypes={certTypes} act={act} session={session} />}
     </div>
   );
 }
 
-function PersonDetails({ u, me, units, certTypes, act, session }) {
+function PersonDetails({ u, me, certTypes, act, session }) {
   const officeNow = u.roles.filter((r) => r !== "crew");
   const isMe = u.user_id === me;
   const [d, setD] = useState({ displayName: u.display_name, email: u.email, employeeNumber: u.employee_number || "" });
   const [roles, setRoles] = useState(officeNow);
   const [level, setLevel] = useState(u.field_level || "");
-  const [unitId, setUnitId] = useState(u.unit_id || "");
-  const [seat, setSeat] = useState(u.seat_role || "non_driver");
+  const [canDrive, setCanDrive] = useState(Boolean(u.can_drive));
+  useEffect(() => setCanDrive(Boolean(u.can_drive)), [u.can_drive]);
   const [resetting, setResetting] = useState(false);
   const [newPw, setNewPw] = useState("");
   const [certs, setCerts] = useState(null);
@@ -226,12 +233,11 @@ function PersonDetails({ u, me, units, certTypes, act, session }) {
 
   const detailsDirty = d.displayName !== u.display_name || d.email !== u.email || d.employeeNumber !== (u.employee_number || "");
   const rolesDirty = [...roles].sort().join() !== [...officeNow].sort().join() || level !== (u.field_level || "");
-  const unitDirty = (u.unit_id || "") !== unitId || (u.unit_id && (u.seat_role || "non_driver") !== seat);
   const patch = (body, ok) => act(() => apiRequest(session, "PATCH", `/users/${u.user_id}`, body), ok);
-  const section = { borderTop: `1px solid #1B2330` };
+  const section = { borderTop: "1px solid var(--ems-border-muted, #1B2330)" };
 
   return (
-    <div className="px-4 pb-4 pt-1 flex flex-col gap-4" style={{ backgroundColor: "#111823" }}>
+    <div className="px-4 pb-4 pt-1 flex flex-col gap-4" style={{ backgroundColor: "var(--ems-row-raised, #111823)" }}>
       <div className="flex flex-col gap-2">
         <div className="text-xs font-semibold tracking-wide" style={{ color: TEXT_FAINT }}>DETAILS</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -260,12 +266,18 @@ function PersonDetails({ u, me, units, certTypes, act, session }) {
         </div>
       )}
 
-      {u.is_active && u.field_level && (
-        <div className="flex items-end gap-2 flex-wrap pt-3" style={section}>
-          <Labeled label="Crewing unit"><select value={unitId} onChange={(e) => setUnitId(e.target.value)} className="text-sm rounded px-2 py-1.5" style={field}><option value="">Not on a unit</option>{units.map((x) => <option key={x.unit_id} value={x.unit_id}>{x.unit_designation} ({x.capability_level})</option>)}</select></Labeled>
-          <Labeled label="Seat"><select value={seat} onChange={(e) => setSeat(e.target.value)} className="text-sm rounded px-2 py-1.5" style={field}><option value="driver">Driver</option><option value="non_driver">Non-driver</option></select></Labeled>
-          {unitDirty && <button onClick={() => act(() => apiRequest(session, "PUT", `/crew/${u.crew_member_id}/unit`, { unitId: unitId || null, seatRole: seat }), unitId ? "Crew updated." : "Removed from unit.")} className="text-sm px-3 py-1.5 rounded" style={btnGreen}>Save</button>}
-          <span className="text-xs" style={{ color: TEXT_FAINT }}>Easier in bulk: use the OPS screen.</span>
+      {u.field_level && (
+        <div className="flex flex-col gap-3 pt-3" style={section}>
+          <div className="text-xs font-semibold tracking-wide" style={{ color: TEXT_FAINT }}>CURRENT UNIT ASSIGNMENT · MANAGED IN OPS</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <Labeled label="Assigned unit"><div className="text-sm rounded px-2 py-2 border min-h-9" style={{ borderColor: HAIRLINE, backgroundColor: SUNKEN }}>{u.unit_id ? (u.unit_designation || "Assigned unit") : "Not currently assigned"}</div></Labeled>
+            <Labeled label="Current role"><div className="text-sm rounded px-2 py-2 border min-h-9" style={{ borderColor: HAIRLINE, backgroundColor: SUNKEN }}>{u.unit_id ? (u.seat_role === "driver" ? "Driver" : "Non-driver") : "—"}</div></Labeled>
+            <Labeled label="Assigned vehicle"><div className="text-sm rounded px-2 py-2 border min-h-9" style={{ borderColor: HAIRLINE, backgroundColor: SUNKEN }}>{u.unit_id ? (u.vehicle_number ? `Vehicle ${u.vehicle_number}` : "No vehicle assigned") : "—"}</div></Labeled>
+          </div>
+          <label className="flex items-start gap-2 text-sm rounded-md border p-3" style={{ borderColor: HAIRLINE, backgroundColor: SUNKEN }}>
+            <input type="checkbox" checked={canDrive} disabled={!u.is_active} onChange={async (e) => { const next = e.target.checked; if (await patch({ canDrive: next }, next ? "Employee is eligible to drive agency vehicles." : "Driving eligibility removed.")) setCanDrive(next); }} />
+            <span><b>Eligible to drive agency vehicles</b><span className="block text-xs mt-0.5" style={{ color: TEXT_SECONDARY }}>Independent of MVO, EMT, AEMT or paramedic level. This does not make them the current Driver; OPS manages unit and seat assignments. To disable eligibility, first remove any current or future Driver assignment.</span></span>
+          </label>
         </div>
       )}
 
@@ -308,7 +320,7 @@ function PersonDetails({ u, me, units, certTypes, act, session }) {
           </>
         ) : <button onClick={() => { setResetting(true); setNewPw(randomPassword()); }} className="text-xs px-2 py-1.5 rounded" style={btn}>Reset password</button>}
         <button onClick={() => patch({ resetMfa: true }, `Two-step sign-in reset. ${u.display_name.split(" ")[0]} sets it up again at next sign-in (lost phone).`)} className="text-xs px-2 py-1.5 rounded" style={btn}>Reset 2-step</button>
-        {!isMe && <button onClick={() => patch({ isActive: !u.is_active }, u.is_active ? "Deactivated. They're signed out immediately." : "Reactivated.")} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: u.is_active ? "#F0857D" : GREEN }}>{u.is_active ? "Deactivate" : "Reactivate"}</button>}
+        {!isMe && <button onClick={() => patch({ isActive: !u.is_active }, u.is_active ? "Deactivated. They're signed out immediately." : "Reactivated.")} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: u.is_active ? RED : GREEN }}>{u.is_active ? "Deactivate" : "Reactivate"}</button>}
       </div>
     </div>
   );
@@ -373,8 +385,8 @@ function UnitRow({ u, status, open, toggle, act, session }) {
   const next = (status?.periodic || []).filter((p) => p.nextDue).sort((a, b) => new Date(a.nextDue) - new Date(b.nextDue))[0];
   const nd = next ? daysUntil(next.nextDue) : null;
   return (
-    <div className="border-b last:border-b-0" style={{ borderColor: "#1B2330" }}>
-      <button onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-3 px-3 py-2.5 text-left" style={{ backgroundColor: open ? "#17202C" : "transparent" }}>
+    <div className="border-b last:border-b-0" style={{ borderColor: "var(--ems-border-muted, #1B2330)" }}>
+      <button onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-3 px-3 py-2.5 text-left" style={{ backgroundColor: open ? "var(--ems-row-selected, #17202C)" : "transparent" }}>
         <span className="min-w-0 flex-1 text-sm font-medium truncate">{u.unit_designation} <span className="text-xs" style={{ color: TEXT_SECONDARY }}>{u.capability_level}</span></span>
         {u.vehicle_number ? <span className="text-xs shrink-0" style={{ color: TEXT_SECONDARY }}>{`Vehicle ${u.vehicle_number}`}</span>
           : (u.crew || []).length > 0 ? <span className="text-xs shrink-0" style={{ color: AMBER }}>Needs a vehicle</span> : null}
@@ -396,7 +408,7 @@ function UnitDetails({ u, status, act, session }) {
   const [f, setF] = useState({ kind: "dmv_inspection", result: "pass", performedOn: "", nextDue: "", notes: "" });
   const dirty = editing.designation !== u.unit_designation || editing.capabilityLevel !== u.capability_level;
   return (
-    <div className="px-4 pb-4 pt-1 flex flex-col gap-3" style={{ backgroundColor: "#111823" }}>
+    <div className="px-4 pb-4 pt-1 flex flex-col gap-3" style={{ backgroundColor: "var(--ems-row-raised, #111823)" }}>
       <div className="flex items-end gap-2 flex-wrap">
         <Labeled label="Unit name"><input value={editing.designation} onChange={(e) => setEditing({ ...editing, designation: e.target.value })} className="text-sm rounded px-2 py-1.5" style={field} /></Labeled>
         <Labeled label="Level"><select value={editing.capabilityLevel} onChange={(e) => setEditing({ ...editing, capabilityLevel: e.target.value })} className="text-sm rounded px-2 py-1.5" style={field}><option value="BLS">BLS</option><option value="ALS">ALS</option><option value="CCT">CCT</option></select></Labeled>
@@ -434,14 +446,14 @@ function UnitDetails({ u, status, act, session }) {
       ) : <button onClick={() => setAdding(true)} className="self-start text-xs px-2 py-1 rounded" style={btn}>+ Record an inspection of vehicle {u.vehicle_number}</button>)}
       {!u.fleet_vehicle_id && <div className="text-xs" style={{ color: TEXT_FAINT }}>Vehicle inspections belong to the vehicle: record them here once the unit has one, or on the Vehicles tab.</div>}
 
-      <div className="flex items-center gap-2 flex-wrap pt-2" style={{ borderTop: "1px solid #1B2330" }}>
+      <div className="flex items-center gap-2 flex-wrap pt-2" style={{ borderTop: "1px solid var(--ems-border-muted, #1B2330)" }}>
         {confirmDelete ? (
           <>
             <span className="text-xs" style={{ color: AMBER }}>Delete {u.unit_designation}? If it has any history it's retired instead: hidden, with its records kept.</span>
-            <button onClick={async () => { const done = await act(() => apiRequest(session, "DELETE", `/units/${u.unit_id}`).then((r) => ({ warning: r.deleted ? `${u.unit_designation} deleted.` : `${u.unit_designation} retired. Its history is kept.` }))); if (!done) setConfirmDelete(false); }} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: "#F0857D" }}>Yes, delete</button>
+            <button onClick={async () => { const done = await act(() => apiRequest(session, "DELETE", `/units/${u.unit_id}`).then((r) => ({ warning: r.deleted ? `${u.unit_designation} deleted.` : `${u.unit_designation} retired. Its history is kept.` }))); if (!done) setConfirmDelete(false); }} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: RED }}>Yes, delete</button>
             <button onClick={() => setConfirmDelete(false)} className="text-xs px-2 py-1.5 rounded" style={btn}>Keep it</button>
           </>
-        ) : <button onClick={() => setConfirmDelete(true)} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: "#F0857D" }}>Delete unit</button>}
+        ) : <button onClick={() => setConfirmDelete(true)} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: RED }}>Delete unit</button>}
       </div>
     </div>
   );
@@ -509,8 +521,8 @@ function VehicleRow({ v, open, toggle, act, session }) {
   const due = v.next_inspection_due ? daysUntil(v.next_inspection_due) : null;
   const out = v.status === "out_of_service";
   return (
-    <div className="border-b last:border-b-0" style={{ borderColor: "#1B2330", opacity: v.retired_at ? 0.55 : 1 }}>
-      <button onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-3 px-3 py-2.5 text-left" style={{ backgroundColor: open ? "#17202C" : "transparent" }}>
+    <div className="border-b last:border-b-0" style={{ borderColor: "var(--ems-border-muted, #1B2330)", opacity: v.retired_at ? 0.55 : 1 }}>
+      <button onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-3 px-3 py-2.5 text-left" style={{ backgroundColor: open ? "var(--ems-row-selected, #17202C)" : "transparent" }}>
         <span className="min-w-0 flex-1"><span className="block text-sm font-medium truncate">Vehicle {v.vehicle_number}{v.retired_at ? " (retired)" : ""}</span><span className="block text-xs truncate" style={{ color: TEXT_FAINT }}>{[v.make_model, v.plate].filter(Boolean).join(" · ") || "no details"}</span></span>
         <span className="text-xs shrink-0" style={{ color: v.unit_designation ? TEXT_PRIMARY : TEXT_FAINT }}>{v.unit_designation ? `on ${v.unit_designation}` : "not assigned"}</span>
         {out && <Chip color={AMBER}>Out of service</Chip>}
@@ -518,7 +530,7 @@ function VehicleRow({ v, open, toggle, act, session }) {
         <span className="text-xs shrink-0" style={{ color: TEXT_FAINT }}>{open ? "▲" : "▼"}</span>
       </button>
       {open && !v.retired_at && (
-        <div className="px-4 pb-4 pt-1 flex flex-col gap-3" style={{ backgroundColor: "#111823" }}>
+        <div className="px-4 pb-4 pt-1 flex flex-col gap-3" style={{ backgroundColor: "var(--ems-row-raised, #111823)" }}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <Labeled label="Number"><input value={e.vehicleNumber} onChange={(x) => setE({ ...e, vehicleNumber: x.target.value })} className="text-sm rounded px-2 py-1.5" style={field} /></Labeled>
             <Labeled label="Make and model"><input value={e.makeModel} onChange={(x) => setE({ ...e, makeModel: x.target.value })} className="text-sm rounded px-2 py-1.5" style={field} /></Labeled>
@@ -529,7 +541,7 @@ function VehicleRow({ v, open, toggle, act, session }) {
           <div className="text-xs" style={{ color: TEXT_SECONDARY }}>{v.last_inspection_date ? `Last inspected ${new Date(v.last_inspection_date).toLocaleDateString()}. ` : ""}{v.next_inspection_due ? `Next due ${new Date(v.next_inspection_due).toLocaleDateString()}.` : "No inspection date on file."}</div>
           {adding ? <InspectionForm f={f} setF={setF} onSave={async () => { if (await act(() => apiRequest(session, "POST", "/unit-checks/inspection", { fleetVehicleId: v.fleet_vehicle_id, ...f, performedOn: f.performedOn || undefined, nextDue: f.nextDue || undefined }), "Inspection recorded.")) setAdding(false); }} onCancel={() => setAdding(false)} />
             : <button onClick={() => setAdding(true)} className="self-start text-xs px-2 py-1 rounded" style={btn}>+ Record an inspection</button>}
-          <div className="flex items-center gap-2 flex-wrap pt-2" style={{ borderTop: "1px solid #1B2330" }}>
+          <div className="flex items-center gap-2 flex-wrap pt-2" style={{ borderTop: "1px solid var(--ems-border-muted, #1B2330)" }}>
             {out ? <button onClick={() => act(() => apiRequest(session, "POST", `/fleet/${v.fleet_vehicle_id}/return-to-service`, {}), "Back in service.")} className="text-xs px-2 py-1.5 rounded" style={btnGreen}>Return to service</button>
               : asking ? (
                 <>
@@ -541,10 +553,10 @@ function VehicleRow({ v, open, toggle, act, session }) {
             {confirmDelete ? (
               <>
                 <span className="text-xs" style={{ color: AMBER }}>Delete vehicle {v.vehicle_number}? With history it's retired instead.</span>
-                <button onClick={async () => { const done = await act(() => apiRequest(session, "DELETE", `/fleet/${v.fleet_vehicle_id}`).then((r) => ({ warning: r.deleted ? `Vehicle ${v.vehicle_number} deleted.` : `Vehicle ${v.vehicle_number} retired. Its history is kept.` }))); if (!done) setConfirmDelete(false); }} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: "#F0857D" }}>Yes, delete</button>
+                <button onClick={async () => { const done = await act(() => apiRequest(session, "DELETE", `/fleet/${v.fleet_vehicle_id}`).then((r) => ({ warning: r.deleted ? `Vehicle ${v.vehicle_number} deleted.` : `Vehicle ${v.vehicle_number} retired. Its history is kept.` }))); if (!done) setConfirmDelete(false); }} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: RED }}>Yes, delete</button>
                 <button onClick={() => setConfirmDelete(false)} className="text-xs px-2 py-1.5 rounded" style={btn}>Keep it</button>
               </>
-            ) : <button onClick={() => setConfirmDelete(true)} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: "#F0857D" }}>Delete vehicle</button>}
+            ) : <button onClick={() => setConfirmDelete(true)} className="text-xs px-2 py-1.5 rounded" style={{ ...btn, color: RED }}>Delete vehicle</button>}
           </div>
         </div>
       )}
@@ -566,7 +578,7 @@ function Checklist({ session, items, act }) {
         <button onClick={() => setOpen(!open)} className="text-xs px-2 py-1.5 rounded shrink-0" style={btn}>{open ? "Hide" : `Edit (${items.filter((i) => i.is_active).length} items)`}</button>
       </div>
       {starter && (
-        <div className="text-xs px-3 py-2 rounded-md" style={{ color: AMBER, backgroundColor: "rgba(245,147,74,0.08)", border: "1px solid #4A3A1E" }}>
+        <div className="text-xs px-3 py-2 rounded-md" style={{ color: AMBER, backgroundColor: "var(--ems-warning-soft, rgba(245,147,74,0.08))", border: "1px solid var(--ems-warning-border, #4A3A1E)" }}>
           This is a short generic starter list, not your agency's required equipment. Replace it with your current equipment inventory under NYS DOH Part 800 (those requirements were revised in 2026, so use the version in force now and confirm with your medical director). Use "Paste a list" below to bring it in.
         </div>
       )}
@@ -646,14 +658,14 @@ function Places({ session, act }) {
       {rows && rows.length === 0 && <div className="text-sm" style={{ color: TEXT_FAINT }}>{q ? "No place matches." : "No saved places yet."}</div>}
       <div className="rounded-lg border overflow-hidden" style={{ borderColor: HAIRLINE, backgroundColor: PANEL, display: rows && rows.length ? "block" : "none" }}>
         {(rows || []).map((p) => (
-          <div key={p.facility_id} className="border-b last:border-b-0" style={{ borderColor: "#1B2330", opacity: p.is_active ? 1 : 0.55 }}>
-            <button onClick={() => setOpen(open === p.facility_id ? null : p.facility_id)} aria-expanded={open === p.facility_id} className="w-full flex items-center gap-3 px-3 py-2.5 text-left" style={{ backgroundColor: open === p.facility_id ? "#17202C" : "transparent" }}>
+          <div key={p.facility_id} className="border-b last:border-b-0" style={{ borderColor: "var(--ems-border-muted, #1B2330)", opacity: p.is_active ? 1 : 0.55 }}>
+            <button onClick={() => setOpen(open === p.facility_id ? null : p.facility_id)} aria-expanded={open === p.facility_id} className="w-full flex items-center gap-3 px-3 py-2.5 text-left" style={{ backgroundColor: open === p.facility_id ? "var(--ems-row-selected, #17202C)" : "transparent" }}>
               <span className="min-w-0 flex-1"><span className="block text-sm font-medium truncate">{p.name}{!p.is_active ? " (removed)" : ""}</span><span className="block text-xs truncate" style={{ color: TEXT_FAINT }}>{p.address}</span></span>
               <Chip>{PLACE_LABEL[p.facility_type] || p.facility_type}</Chip>
               <span className="text-xs" style={{ color: p.lat != null ? GREEN : AMBER }}>{p.lat != null ? "pinned" : "no pin"}</span>
               <span className="text-xs shrink-0" style={{ color: TEXT_FAINT }}>{open === p.facility_id ? "▲" : "▼"}</span>
             </button>
-            {open === p.facility_id && <div className="px-4 pb-4 pt-1" style={{ backgroundColor: "#111823" }}><PlaceForm session={session} act={change} place={p} onDone={() => setOpen(null)} /></div>}
+            {open === p.facility_id && <div className="px-4 pb-4 pt-1" style={{ backgroundColor: "var(--ems-row-raised, #111823)" }}><PlaceForm session={session} act={change} place={p} onDone={() => setOpen(null)} /></div>}
           </div>
         ))}
       </div>
@@ -677,7 +689,7 @@ function PlaceForm({ session, act, place, onDone }) {
       <Labeled label="Access notes (gate codes, which door)"><input value={f.accessNotes} onChange={(e) => set({ accessNotes: e.target.value })} className="text-sm rounded px-2 py-1.5" style={field} /></Labeled>
       <div className="flex gap-2 sm:col-span-2">
         <button onClick={save} className="text-sm px-3 py-1.5 rounded" style={btnGreen}>{place ? "Save" : "Add place"}</button>
-        {place && <button onClick={async () => { if (await act(() => apiRequest(session, "PATCH", `/facilities/${place.facility_id}`, { isActive: !place.is_active }), place.is_active ? "Removed from the list." : "Restored.")) onDone(); }} className="text-sm px-3 py-1.5 rounded" style={{ ...btn, color: place.is_active ? "#F0857D" : GREEN }}>{place.is_active ? "Remove" : "Restore"}</button>}
+        {place && <button onClick={async () => { if (await act(() => apiRequest(session, "PATCH", `/facilities/${place.facility_id}`, { isActive: !place.is_active }), place.is_active ? "Removed from the list." : "Restored.")) onDone(); }} className="text-sm px-3 py-1.5 rounded" style={{ ...btn, color: place.is_active ? RED : GREEN }}>{place.is_active ? "Remove" : "Restore"}</button>}
       </div>
     </div>
   );

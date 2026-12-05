@@ -30,7 +30,8 @@ const handle = (fn) => async (req, res) => {
 const when = (v, what) => { const d = new Date(v); if (!v || Number.isNaN(d.getTime())) fail(400, `${what} isn't a valid date and time`); return d; };
 
 const SHIFT_SELECT = `
-  SELECT s.shift_id, s.crew_member_id, cm.first_name || ' ' || cm.last_name AS name, cm.field_level, s.unit_id, v.unit_designation,
+  SELECT s.shift_id, s.crew_member_id, cm.first_name || ' ' || cm.last_name AS name, cm.field_level,
+         COALESCE(cm.can_drive, FALSE) AS can_drive, s.unit_id, v.unit_designation,
          s.seat_role, s.starts_at, s.ends_at, s.notes
   FROM shifts s JOIN crew_members cm ON cm.crew_member_id = s.crew_member_id
   LEFT JOIN units u ON u.unit_id = s.unit_id LEFT JOIN vehicles v ON v.vehicle_id = u.vehicle_id`;
@@ -70,11 +71,12 @@ router.post("/schedule", STAFFING, handle(async (req, res) => {
     if (o.endsAt - o.startsAt > 24 * 3600000) fail(400, "A shift can be at most 24 hours");
   }
   const created = await withTenant(req.user.tenantId, async (c) => {
-    const cm = (await c.query("SELECT first_name, last_name, field_level FROM crew_members WHERE crew_member_id = $1 AND is_active", [b.crewMemberId])).rows[0];
+    const cm = (await c.query("SELECT first_name, last_name, field_level, COALESCE(can_drive, FALSE) AS can_drive FROM crew_members WHERE crew_member_id = $1 AND is_active FOR UPDATE", [b.crewMemberId])).rows[0];
     if (!cm) fail(404, "Person not found, or deactivated");
     if (!cm.field_level) fail(409, `${cm.first_name} ${cm.last_name} doesn't work in the field, so can't be scheduled on a unit.`);
     if (b.unitId && !(await c.query("SELECT 1 FROM units WHERE unit_id = $1", [b.unitId])).rows.length) fail(404, "Unit not found");
-    const seat = cm.field_level === "mvo" ? "driver" : b.seatRole === "driver" ? "driver" : b.seatRole === "non_driver" ? "non_driver" : null;
+    const seat = b.seatRole === "driver" ? "driver" : b.seatRole === "non_driver" ? "non_driver" : null;
+    if (seat === "driver" && !cm.can_drive) fail(409, `${cm.first_name} ${cm.last_name} is not eligible to drive an agency vehicle. Update their driving eligibility in Team first.`);
     const ids = [];
     for (const o of occ) {
       const clash = await overlapWith(c, b.crewMemberId, o.startsAt, o.endsAt);
@@ -93,7 +95,7 @@ router.patch("/schedule/:id", STAFFING, handle(async (req, res) => {
   if (!UUID_RE.test(req.params.id)) fail(400, "Bad id");
   const b = req.body || {};
   await withTenant(req.user.tenantId, async (c) => {
-    const cur = (await c.query("SELECT s.*, cm.field_level, cm.first_name, cm.last_name FROM shifts s JOIN crew_members cm ON cm.crew_member_id = s.crew_member_id WHERE s.shift_id = $1", [req.params.id])).rows[0];
+    const cur = (await c.query("SELECT s.*, cm.field_level, COALESCE(cm.can_drive, FALSE) AS can_drive, cm.first_name, cm.last_name FROM shifts s JOIN crew_members cm ON cm.crew_member_id = s.crew_member_id WHERE s.shift_id = $1 FOR UPDATE OF cm", [req.params.id])).rows[0];
     if (!cur) fail(404, "Shift not found");
     const startsAt = b.startsAt !== undefined ? when(b.startsAt, "Start") : cur.starts_at;
     const endsAt = b.endsAt !== undefined ? when(b.endsAt, "End") : cur.ends_at;
@@ -103,7 +105,8 @@ router.patch("/schedule/:id", STAFFING, handle(async (req, res) => {
     if (clash) fail(409, `${cur.first_name} ${cur.last_name} already has a shift that overlaps.`, { conflict: { startsAt: clash.starts_at, endsAt: clash.ends_at } });
     const unitId = b.unitId !== undefined ? b.unitId : cur.unit_id;
     if (unitId && !UUID_RE.test(String(unitId))) fail(400, "Pick a unit");
-    const seat = cur.field_level === "mvo" ? "driver" : b.seatRole !== undefined ? (b.seatRole === "driver" ? "driver" : b.seatRole === "non_driver" ? "non_driver" : null) : cur.seat_role;
+    const seat = b.seatRole !== undefined ? (b.seatRole === "driver" ? "driver" : b.seatRole === "non_driver" ? "non_driver" : null) : cur.seat_role;
+    if (seat === "driver" && !cur.can_drive) fail(409, `${cur.first_name} ${cur.last_name} is not eligible to drive an agency vehicle. Update their driving eligibility in Team first.`);
     await c.query("UPDATE shifts SET starts_at = $2, ends_at = $3, unit_id = $4, seat_role = $5, notes = $6 WHERE shift_id = $1",
       [req.params.id, startsAt, endsAt, unitId || null, seat, b.notes !== undefined ? String(b.notes ?? "").trim().slice(0, 300) || null : cur.notes]);
   });
@@ -125,7 +128,8 @@ router.post("/schedule/apply", STAFFING, handle(async (req, res) => {
   const dryRun = Boolean(req.body?.dryRun);
   const plan = await withTenant(req.user.tenantId, async (c) => {
     const due = (await c.query(
-      `SELECT s.crew_member_id, cm.first_name || ' ' || cm.last_name AS name, cm.field_level, s.unit_id, s.seat_role, v.unit_designation, v.capability_level
+      `SELECT s.crew_member_id, cm.first_name || ' ' || cm.last_name AS name, cm.field_level,
+              COALESCE(cm.can_drive, FALSE) AS can_drive, s.unit_id, s.seat_role, v.unit_designation, v.capability_level
        FROM shifts s JOIN crew_members cm ON cm.crew_member_id = s.crew_member_id AND cm.is_active
        JOIN units u ON u.unit_id = s.unit_id JOIN vehicles v ON v.vehicle_id = u.vehicle_id
        WHERE s.starts_at <= now() AND s.ends_at > now() AND s.unit_id IS NOT NULL AND u.retired_at IS NULL`)).rows;
@@ -139,15 +143,13 @@ router.post("/schedule/apply", STAFFING, handle(async (req, res) => {
       const wantedIds = new Set(wanted.map((w) => w.crew_member_id));
       const onIds = new Set(now.map((n) => n.crew_member_id));
       for (const n of now) if (!wantedIds.has(n.crew_member_id)) remove.push({ crewMemberId: n.crew_member_id, name: n.name, unitId, unit: wanted[0].unit_designation });
-      // Seats: what the shift says; otherwise an MVO drives, and with no driver named, a non-paramedic
-      // paired with a paramedic on an ALS/CCT unit drives.
-      const explicitDriver = wanted.some((w) => w.seat_role === "driver" || w.field_level === "mvo");
-      const hasMedic = wanted.some((w) => w.field_level === "paramedic");
-      let driverGiven = explicitDriver;
+      // The schedule's explicit Driver is respected. Otherwise the first explicitly
+      // eligible employee gets the Driver seat; clinical level never grants permission.
+      const explicitDriver = wanted.find((w) => w.seat_role === "driver");
+      const automaticDriver = explicitDriver || wanted.find((w) => !w.seat_role && w.can_drive);
       for (const w of wanted) {
         if (onIds.has(w.crew_member_id)) continue;
-        let seat = w.seat_role || (w.field_level === "mvo" ? "driver" : "non_driver");
-        if (!w.seat_role && !driverGiven && hasMedic && w.field_level !== "paramedic" && w.capability_level !== "BLS") { seat = "driver"; driverGiven = true; }
+        const seat = w.seat_role || (automaticDriver?.crew_member_id === w.crew_member_id ? "driver" : "non_driver");
         place.push({ crewMemberId: w.crew_member_id, name: w.name, unitId, unit: w.unit_designation, seat });
       }
     }

@@ -244,3 +244,128 @@ html[data-ems-theme="light"] #root .leaflet-control-attribution {
 html[data-ems-theme="light"] #root .leaflet-control-attribution a {
   color: #1D4ED8 !important;
 }
+
+
+/* Component-specific controls whose inline colors previously bypassed the
+   generic appearance rules. Theme variables are also consumed by Team, OPS,
+   Schedule and Dispatch component tokens. */
+html[data-ems-theme="light"] #root .ems-map-legend-panel,
+html[data-ems-theme="light"] #root .ems-map-legend-toggle {
+  background: var(--ems-map-legend-bg) !important;
+  color: var(--ems-map-legend-text) !important;
+  border: 1px solid #94A3B8 !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22) !important;
+  font-weight: 600;
+}
+html[data-ems-theme="light"] #root .ems-map-legend-panel {
+  min-width: 220px;
+  max-width: min(280px, calc(100vw - 32px));
+  padding: 12px !important;
+  color: #172033 !important;
+}
+html[data-ems-theme="light"] #root .ems-map-legend-panel span,
+html[data-ems-theme="light"] #root .ems-map-legend-panel b {
+  color: #172033 !important;
+}
+html[data-ems-theme="light"] #root .ems-map-legend-hide {
+  color: #1D4ED8 !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+html[data-ems-theme="light"] #root .ems-schedule-date-time {
+  min-height: 46px;
+  width: 100%;
+  padding: 9px 11px !important;
+  border: 1px solid #94A3B8 !important;
+  border-radius: 8px !important;
+  background: #FFFFFF !important;
+  color: #172033 !important;
+  font-size: 16px !important;
+  font-weight: 600;
+  color-scheme: light;
+  accent-color: #1D4ED8;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+html[data-ems-theme="light"] #root .ems-schedule-date-time:focus {
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16) !important;
+}
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit,
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit-fields-wrapper,
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit-text,
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit-month-field,
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit-day-field,
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit-year-field,
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit-hour-field,
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit-minute-field,
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit-ampm-field {
+  color: #172033 !important;
+  font-weight: 600;
+}
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  filter: none;
+  width: 19px;
+  height: 19px;
+}
+html[data-ems-theme="light"] #root input:not([type="checkbox"]):not([type="radio"]),
+html[data-ems-theme="light"] #root textarea,
+html[data-ems-theme="light"] #root select {
+  border-color: #A7B4C5;
+}
+html[data-ems-theme="light"] #root select:focus,
+html[data-ems-theme="light"] #root input:focus,
+html[data-ems-theme="light"] #root textarea:focus {
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+}
+html[data-ems-theme="light"] #root button:disabled,
+html[data-ems-theme="light"] #root input:disabled,
+html[data-ems-theme="light"] #root select:disabled {
+  color: #64748B !important;
+  opacity: 0.62;
+}
+
+
+/* Strong component semantic colors in Light mode. These tokens replace the
+   original low-contrast dark-theme status hues in Team, OPS and Schedule. */
+html[data-ems-theme="light"] #root button[style*="--ems-accent"],
+html[data-ems-theme="light"] #root .ems-action-primary {
+  color: #FFFFFF !important;
+}
+html[data-ems-theme="light"] #root [style*="--ems-success"],
+html[data-ems-theme="light"] #root [style*="--ems-danger"],
+html[data-ems-theme="light"] #root [style*="--ems-warning"] {
+  color: inherit;
+}
+html[data-ems-theme="light"] #root .ems-map-legend-panel {
+  font-size: 13px;
+  line-height: 1.45;
+  border: 1px solid #94A3B8 !important;
+  background: #FFFFFF !important;
+  color: #172033 !important;
+}
+html[data-ems-theme="light"] #root .ems-map-legend-panel > div {
+  color: #172033 !important;
+}
+html[data-ems-theme="light"] #root .ems-schedule-date-time {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: rgba(37, 99, 235, 0.18);
+}
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-datetime-edit {
+  padding: 0 2px;
+}
+html[data-ems-theme="light"] #root .ems-schedule-date-time::-webkit-calendar-picker-indicator {
+  padding: 5px;
+  margin-inline-start: 4px;
+  cursor: pointer;
+}
+html[data-ems-theme="light"] #root .ems-schedule-date-time:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.28) !important;
+  outline-offset: 1px;
+}

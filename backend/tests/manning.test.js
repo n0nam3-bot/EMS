@@ -73,7 +73,7 @@ after(async () => { server?.close(); await admin?.end(); Date.now = realNow; });
 
 // ---- small builders ---------------------------------------------------------------------------
 let n = 0;
-const person = async (level) => (await call("POST", "/users", { email: `p${++n}@a.test`, displayName: `Person ${n}`, roles: ["crew"], fieldLevel: level, password: PW }, boss)).body;
+const person = async (level) => (await call("POST", "/users", { email: `p${++n}@a.test`, displayName: `Person ${n}`, roles: ["crew"], fieldLevel: level, canDrive: true, password: PW }, boss)).body;
 const unitOf = async (designation) => (await call("POST", "/units", { designation, capabilityLevel: "BLS" }, boss)).body;
 const vehicleOf = async (number) => (await call("POST", "/fleet", { vehicleNumber: number }, boss)).body;
 const seat = (who, unit, role = "non_driver") => call("PUT", `/crew/${who.crew_member_id}/unit`, { unitId: unit ? unit.unit_id : null, seatRole: role }, boss);

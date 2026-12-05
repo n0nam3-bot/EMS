@@ -16,13 +16,13 @@ import {
   WifiOff,
 } from "lucide-react";
 
-const HAIRLINE = "#232C3A";
-const PANEL = "#131A24";
-const VOID = "#0A0E13";
-const SUNKEN = "#0D131B";
-const TEXT_PRIMARY = "#E7ECF2";
-const TEXT_SECONDARY = "#A9B6C6";
-const TEXT_FAINT = "#8795AB";
+const HAIRLINE = "var(--ems-border, #232C3A)";
+const PANEL = "var(--ems-panel, #131A24)";
+const VOID = "var(--ems-page, #0A0E13)";
+const SUNKEN = "var(--ems-sunken, #0D131B)";
+const TEXT_PRIMARY = "var(--ems-text, #E7ECF2)";
+const TEXT_SECONDARY = "var(--ems-muted, #A9B6C6)";
+const TEXT_FAINT = "var(--ems-subtle, #8795AB)";
 const BLUE = "#4EA1F0";
 const AMBER = "#F5934A";
 const GREEN = "#34D399";
@@ -37,7 +37,7 @@ const STATUS_CONFIG = {
   on_scene: { label: "On Scene", color: "#4EA1F0", icon: MapPin },
   transporting: { label: "Transporting", color: "#6C7FF0", icon: Truck },
   at_destination: { label: "At Destination", color: "#5EEAD4", icon: Activity },
-  out_of_service: { label: "Out of Service", color: "#55627A", icon: XCircle },
+  out_of_service: { label: "Out of Service", color: "#64748B", icon: XCircle },
 };
 
 const PRIORITY_CONFIG = {
@@ -878,12 +878,16 @@ function MapLegend() {
   const [open, setOpen] = useState(false);
   const row = (swatch, text) => <div className="flex items-center gap-2">{swatch}<span>{text}</span></div>;
   const dot = (c, dashed) => <span style={{ width: 12, height: 12, borderRadius: "50%", backgroundColor: dashed ? "transparent" : c, border: `2px ${dashed ? "dashed" : "solid"} ${c}`, display: "inline-block" }} />;
-  const pd = (c, t, small) => <span style={{ width: small ? 11 : 16, height: small ? 11 : 16, borderRadius: "50%", backgroundColor: small ? c : "rgba(10,14,19,.9)", border: `2px solid ${c}`, color: "#fff", fontSize: small ? 7 : 9, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{t}</span>;
+  const pd = (c, t, small) => {
+    const lightMarker = String(c).toUpperCase() === "#FFFFFF";
+    const markerBorder = lightMarker ? "var(--ems-map-marker-label-border, #64748B)" : c;
+    return <span style={{ width: small ? 11 : 16, height: small ? 11 : 16, borderRadius: "50%", backgroundColor: small ? c : lightMarker ? markerBorder : "var(--ems-map-marker-label-bg, rgba(10,14,19,.9))", border: `2px solid ${markerBorder}`, color: lightMarker ? "#FFFFFF" : "var(--ems-map-marker-label-text, #fff)", fontSize: small ? 7 : 9, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{t}</span>;
+  };
   return (
-    <div className="absolute" style={{ left: 8, bottom: 8, zIndex: 500, pointerEvents: "auto" }}>
+    <div className="absolute ems-map-legend" style={{ left: 8, bottom: 8, zIndex: 500, pointerEvents: "auto" }}>
       {open ? (
-        <div className="rounded-md text-xs flex flex-col gap-1 p-2" style={{ backgroundColor: "rgba(10,14,19,0.92)", border: `1px solid ${HAIRLINE}`, color: TEXT_PRIMARY, maxWidth: 230 }}>
-          <div className="flex items-center justify-between"><b>Map key</b><button onClick={() => setOpen(false)} style={{ color: TEXT_FAINT }}>Hide</button></div>
+        <div className="ems-map-legend-panel rounded-md text-xs flex flex-col gap-1 p-2">
+          <div className="flex items-center justify-between gap-3"><b>Map key</b><button className="ems-map-legend-hide" onClick={() => setOpen(false)}>Hide</button></div>
           {Object.entries(STATUS_CONFIG).map(([k, v]) => <div key={k}>{row(dot(v.color), v.label)}</div>)}
           {row(dot("#9CA3AF", true), "Dashed: position estimated from status (no GPS yet)")}
           {row(pd(PICKUP_COLOR, "P"), "Pickup of an ongoing call")}
@@ -891,7 +895,7 @@ function MapLegend() {
           {row(pd(QUEUED_COLOR, "P", true), "Small and dull: call waiting for a unit")}
           {row(pd("#FFFFFF", "?"), "Pulsing: a call being typed, not saved")}
         </div>
-      ) : <button onClick={() => setOpen(true)} className="rounded-md text-xs px-2 py-1.5" style={{ backgroundColor: "rgba(10,14,19,0.92)", border: `1px solid ${HAIRLINE}`, color: TEXT_PRIMARY }}>Map key</button>}
+      ) : <button onClick={() => setOpen(true)} className="ems-map-legend-toggle rounded-md text-xs px-2 py-1.5">Map key</button>}
     </div>
   );
 }

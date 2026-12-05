@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { apiRequest } from "../api.js";
 
-const HAIRLINE = "#232C3A", PANEL = "#131A24", VOID = "#0A0E13", SUNKEN = "#0D131B";
-const TEXT_PRIMARY = "#E7ECF2", TEXT_SECONDARY = "#A9B6C6", TEXT_FAINT = "#8795AB";
-const GREEN = "#34D399", RED = "#F0554A", AMBER = "#F5934A", BLUE = "#4EA1F0";
+const HAIRLINE = "var(--ems-border, #232C3A)", PANEL = "var(--ems-panel, #131A24)", VOID = "var(--ems-page, #0A0E13)", SUNKEN = "var(--ems-sunken, #0D131B)";
+const TEXT_PRIMARY = "var(--ems-text, #E7ECF2)", TEXT_SECONDARY = "var(--ems-muted, #A9B6C6)", TEXT_FAINT = "var(--ems-subtle, #8795AB)";
+const GREEN = "var(--ems-success, #34D399)", RED = "var(--ems-danger, #F0554A)", AMBER = "var(--ems-warning, #F5934A)", BLUE = "var(--ems-accent, #4EA1F0)";
 const LEVEL = { mvo: "MVO", emt: "EMT", aemt: "AEMT", paramedic: "Paramedic" };
-const LEVEL_COLOR = { mvo: TEXT_SECONDARY, emt: BLUE, aemt: "#7DD3FC", paramedic: GREEN };
+const LEVEL_COLOR = { mvo: TEXT_SECONDARY, emt: BLUE, aemt: "var(--ems-level-aemt, #0369A1)", paramedic: GREEN };
 const field = { backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}`, color: TEXT_PRIMARY };
 const btn = { backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}`, color: TEXT_SECONDARY };
-const btnGreen = { backgroundColor: "#1E3A2E", border: "1px solid #2E5943", color: GREEN };
+const btnGreen = { backgroundColor: "var(--ems-success-bg, #1E3A2E)", border: "1px solid var(--ems-success-border, #2E5943)", color: GREEN };
 const Labeled = ({ label, children }) => <label className="flex flex-col gap-1 min-w-0"><span className="text-xs" style={{ color: TEXT_SECONDARY }}>{label}</span>{children}</label>;
 
 // ---- dates, in the browser's own time zone --------------------------------------------------
@@ -44,8 +44,8 @@ export default function ScheduleConsole({ session }) {
   const rows = [...units.map((u) => ({ id: u.unit_id, label: u.unit_designation, sub: u.capability_level })), { id: null, label: "No unit yet", sub: "on duty, not assigned" }];
   const cellShifts = (unitId, day) => (shifts || []).filter((s) => (s.unit_id || null) === unitId && sameDay(new Date(s.starts_at), day));
   const today = new Date();
-  const openAdd = (unitId, day) => setForm({ crewMemberId: "", personName: "", unitId: unitId || "", seatRole: "", date: dateInput(day), time: "07:00", hours: 12, repeat: 1, notes: "" });
-  const openEdit = (s) => setForm({ shift: s, crewMemberId: s.crew_member_id, personName: s.name, unitId: s.unit_id || "", seatRole: s.seat_role || "", date: dateInput(new Date(s.starts_at)), time: hhmm(new Date(s.starts_at)), hours: Math.round((new Date(s.ends_at) - new Date(s.starts_at)) / 3600000), repeat: 1, notes: s.notes || "" });
+  const openAdd = (unitId, day) => setForm({ crewMemberId: "", personName: "", canDrive: false, unitId: unitId || "", seatRole: "", date: dateInput(day), time: "07:00", hours: 12, repeat: 1, notes: "" });
+  const openEdit = (s) => setForm({ shift: s, crewMemberId: s.crew_member_id, personName: s.name, canDrive: Boolean(s.can_drive), unitId: s.unit_id || "", seatRole: s.seat_role || "", date: dateInput(new Date(s.starts_at)), time: hhmm(new Date(s.starts_at)), hours: Math.round((new Date(s.ends_at) - new Date(s.starts_at)) / 3600000), repeat: 1, notes: s.notes || "" });
 
   return (
     <div style={{ backgroundColor: VOID, color: TEXT_PRIMARY, fontFamily: "'Inter', system-ui, sans-serif" }} className="min-h-screen w-full">
@@ -65,23 +65,23 @@ export default function ScheduleConsole({ session }) {
       </div>
 
       <div className="p-4 flex flex-col gap-3">
-        {error && <div className="text-sm px-3 py-2 rounded-md" style={{ color: RED, backgroundColor: "rgba(240,85,74,0.1)", border: "1px solid #593434" }}>{error}</div>}
-        {notice && <div className="text-sm px-3 py-2 rounded-md" style={{ color: GREEN, backgroundColor: "rgba(52,211,153,0.08)", border: "1px solid #2E5943" }}>{notice}</div>}
+        {error && <div className="text-sm px-3 py-2 rounded-md" style={{ color: RED, backgroundColor: "var(--ems-danger-soft, rgba(240,85,74,0.1))", border: "1px solid var(--ems-danger-border, #593434)" }}>{error}</div>}
+        {notice && <div className="text-sm px-3 py-2 rounded-md" style={{ color: GREEN, backgroundColor: "var(--ems-success-soft, rgba(52,211,153,0.08))", border: "1px solid var(--ems-success-border, #2E5943)" }}>{notice}</div>}
         {form && <ShiftForm key={form.shift?.shift_id || "new"} session={session} units={units} initial={form} onClose={() => setForm(null)} onSaved={(msg) => { setForm(null); setNotice(msg); load(); }} />}
 
         <div className="rounded-lg border overflow-x-auto" style={{ borderColor: HAIRLINE, backgroundColor: PANEL }}>
           <div style={{ minWidth: "860px" }}>
             <div className="grid" style={{ gridTemplateColumns: "150px repeat(7, minmax(0, 1fr))" }}>
               <div className="px-3 py-2 text-xs" style={{ color: TEXT_FAINT, borderBottom: `1px solid ${HAIRLINE}` }}>Unit</div>
-              {days.map((d) => <div key={d.toISOString()} className="px-2 py-2 text-xs text-center" style={{ color: sameDay(d, today) ? BLUE : TEXT_SECONDARY, fontWeight: sameDay(d, today) ? 600 : 400, borderBottom: `1px solid ${HAIRLINE}`, borderLeft: `1px solid #1B2330` }}>{dayLabel(d)}</div>)}
+              {days.map((d) => <div key={d.toISOString()} className="px-2 py-2 text-xs text-center" style={{ color: sameDay(d, today) ? BLUE : TEXT_SECONDARY, fontWeight: sameDay(d, today) ? 600 : 400, borderBottom: `1px solid ${HAIRLINE}`, borderLeft: `1px solid var(--ems-border-muted, #1B2330)` }}>{dayLabel(d)}</div>)}
               {shifts === null && !error && <div className="px-3 py-4 text-sm col-span-8" style={{ color: TEXT_FAINT }}>Loading…</div>}
               {shifts !== null && rows.map((r) => (
                 <React.Fragment key={r.id || "none"}>
-                  <div className="px-3 py-2 text-sm" style={{ borderBottom: `1px solid #1B2330` }}>
+                  <div className="px-3 py-2 text-sm" style={{ borderBottom: `1px solid var(--ems-border-muted, #1B2330)` }}>
                     <div className="font-medium truncate">{r.label}</div><div className="text-xs" style={{ color: TEXT_FAINT }}>{r.sub}</div>
                   </div>
                   {days.map((d) => (
-                    <div key={d.toISOString() + r.id} className="p-1 flex flex-col gap-1 group" style={{ borderBottom: `1px solid #1B2330`, borderLeft: `1px solid #1B2330`, minHeight: "56px", backgroundColor: sameDay(d, today) ? "rgba(78,161,240,0.04)" : undefined }}>
+                    <div key={d.toISOString() + r.id} className="p-1 flex flex-col gap-1 group" style={{ borderBottom: `1px solid var(--ems-border-muted, #1B2330)`, borderLeft: `1px solid var(--ems-border-muted, #1B2330)`, minHeight: "56px", backgroundColor: sameDay(d, today) ? "var(--ems-calendar-today, rgba(78,161,240,0.04))" : undefined }}>
                       {cellShifts(r.id, d).map((s) => {
                         const st = new Date(s.starts_at), en = new Date(s.ends_at);
                         return (
@@ -159,8 +159,8 @@ function ShiftForm({ session, units, initial, onClose, onSaved }) {
             {!f.crewMemberId && people.length > 0 && (
               <div className="rounded border mt-1 overflow-hidden" style={{ borderColor: HAIRLINE }}>
                 {people.slice(0, 8).map((p) => (
-                  <button key={p.crew_member_id} onClick={() => { set({ crewMemberId: p.crew_member_id, personName: p.name, seatRole: p.field_level === "mvo" ? "driver" : f.seatRole }); setPeople([]); }} className="w-full flex justify-between text-left text-sm px-2 py-2 border-b" style={{ borderColor: "#1B2330", backgroundColor: PANEL }}>
-                    <span>{p.name}</span><span className="text-xs" style={{ color: LEVEL_COLOR[p.field_level] }}>{LEVEL[p.field_level]}</span>
+                  <button key={p.crew_member_id} onClick={() => { set({ crewMemberId: p.crew_member_id, personName: p.name, canDrive: Boolean(p.can_drive), seatRole: f.seatRole === "driver" && !p.can_drive ? "non_driver" : f.seatRole }); setPeople([]); }} className="w-full flex justify-between text-left text-sm px-2 py-2 border-b" style={{ borderColor: "var(--ems-border-muted, #1B2330)", backgroundColor: PANEL }}>
+                    <span>{p.name}</span><span className="text-xs" style={{ color: LEVEL_COLOR[p.field_level] }}>{LEVEL[p.field_level]} · {p.can_drive ? "Driver eligible" : "Not driver eligible"}</span>
                   </button>
                 ))}
               </div>
@@ -168,17 +168,17 @@ function ShiftForm({ session, units, initial, onClose, onSaved }) {
           </div>
         )}
         <Labeled label="Unit"><select value={f.unitId} onChange={(e) => set({ unitId: e.target.value })} className="text-sm rounded px-2 py-2" style={field}><option value="">No unit yet</option>{units.map((u) => <option key={u.unit_id} value={u.unit_id}>{u.unit_designation} ({u.capability_level})</option>)}</select></Labeled>
-        <Labeled label="Seat"><select value={f.seatRole} onChange={(e) => set({ seatRole: e.target.value })} className="text-sm rounded px-2 py-2" style={field}><option value="">Automatic</option><option value="driver">Driver</option><option value="non_driver">Non-driver</option></select></Labeled>
+        <Labeled label="Seat"><select value={f.seatRole} onChange={(e) => set({ seatRole: e.target.value })} className="text-sm rounded px-2 py-2" style={field}><option value="">Automatic</option><option value="driver" disabled={!f.canDrive}>Driver{!f.canDrive ? " (not eligible)" : ""}</option><option value="non_driver">Non-driver</option></select></Labeled>
         <Labeled label="Notes"><input value={f.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="optional" className="text-sm rounded px-2 py-2" style={field} /></Labeled>
-        <Labeled label="Starts on"><input type="date" value={f.date} onChange={(e) => set({ date: e.target.value })} className="text-sm rounded px-2 py-2" style={field} /></Labeled>
-        <Labeled label="At"><input type="time" value={f.time} onChange={(e) => set({ time: e.target.value })} className="text-sm rounded px-2 py-2" style={field} /></Labeled>
+        <Labeled label="Starts on"><input type="date" value={f.date} onChange={(e) => set({ date: e.target.value })} className="ems-schedule-date-time text-sm rounded px-2 py-2" style={field} /></Labeled>
+        <Labeled label="At"><input type="time" value={f.time} onChange={(e) => set({ time: e.target.value })} className="ems-schedule-date-time text-sm rounded px-2 py-2" style={field} /></Labeled>
         <Labeled label="Length"><select value={f.hours} onChange={(e) => set({ hours: Number(e.target.value) })} className="text-sm rounded px-2 py-2" style={field}>{[4, 6, 8, 10, 12, 16, 24].map((h) => <option key={h} value={h}>{h} hours</option>)}</select></Labeled>
         {!editing && <Labeled label="Repeat for (days in a row)"><input type="number" min="1" max="14" value={f.repeat} onChange={(e) => set({ repeat: e.target.value })} className="text-sm rounded px-2 py-2" style={field} /></Labeled>}
       </div>
       {error && <div className="text-sm" style={{ color: RED }}>{error}{conflict ? ` (existing shift: ${when(conflict.startsAt)} to ${when(conflict.endsAt)})` : ""}</div>}
       <div className="flex gap-2 flex-wrap">
         <button disabled={busy || (!editing && !f.crewMemberId)} onClick={save} className="text-sm px-4 py-2 rounded" style={{ ...btnGreen, opacity: busy || (!editing && !f.crewMemberId) ? 0.5 : 1 }}>{busy ? "Saving…" : editing ? "Save shift" : "Add shift"}</button>
-        {editing && <button disabled={busy} onClick={remove} className="text-sm px-4 py-2 rounded" style={{ ...btn, color: "#F0857D" }}>Delete shift</button>}
+        {editing && <button disabled={busy} onClick={remove} className="text-sm px-4 py-2 rounded" style={{ ...btn, color: RED }}>Delete shift</button>}
       </div>
     </div>
   );

@@ -39,7 +39,8 @@ router.get("/units", async (req, res) => {
               'role', ucd.seat_role,
               'cert', ucd.cert_level,
               'crewMemberId', ucd.crew_member_id,
-              'fieldLevel', cmx.field_level
+              'fieldLevel', cmx.field_level,
+              'canDrive', COALESCE(cmx.can_drive, FALSE)
             )
           ) FILTER (WHERE ucd.crew_member_id IS NOT NULL),
           '[]'

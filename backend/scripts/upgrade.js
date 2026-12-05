@@ -15,7 +15,7 @@ export const UPGRADE_SQL = `
 -- ---- Roles: a person can hold several -----------------------------------
 ALTER TYPE user_role ADD VALUE IF NOT EXISTS 'qa_qi';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_roles user_role[] NOT NULL DEFAULT '{}';
--- Field job title. NULL for people who never ride. MVO drives and can't chart.
+-- Field job title. NULL for people who never ride. Driving eligibility is stored separately.
 ALTER TABLE crew_members ADD COLUMN IF NOT EXISTS field_level TEXT;
 DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'crew_members_field_level_check') THEN
@@ -436,6 +436,36 @@ CREATE TABLE IF NOT EXISTS shifts (
 );
 CREATE INDEX IF NOT EXISTS idx_shifts_time ON shifts (tenant_id, starts_at);
 CREATE INDEX IF NOT EXISTS idx_shifts_person ON shifts (crew_member_id, starts_at);
+
+-- Driving eligibility is an employee permission, not a clinical level. New field
+-- personnel default to ineligible until an administrator explicitly enables it.
+-- On the first deployment only, preserve legacy MVO eligibility and every current
+-- or future scheduled Driver assignment so existing staffing is not silently broken.
+DO $$
+DECLARE added_can_drive BOOLEAN := FALSE;
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'crew_members' AND column_name = 'can_drive'
+    ) THEN
+        ALTER TABLE crew_members ADD COLUMN can_drive BOOLEAN NOT NULL DEFAULT FALSE;
+        added_can_drive := TRUE;
+    END IF;
+    IF added_can_drive THEN
+        UPDATE crew_members cm SET can_drive = TRUE
+        WHERE cm.field_level = 'mvo'
+           OR EXISTS (
+                SELECT 1 FROM unit_crew_assignments uca
+                WHERE uca.crew_member_id = cm.crew_member_id
+                  AND uca.assigned_to IS NULL AND uca.seat_role = 'driver'
+           )
+           OR EXISTS (
+                SELECT 1 FROM shifts s
+                WHERE s.crew_member_id = cm.crew_member_id
+                  AND s.seat_role = 'driver' AND s.ends_at > now()
+           );
+    END IF;
+END $$;
 
 ALTER TABLE units ADD COLUMN IF NOT EXISTS retired_at TIMESTAMPTZ;
 

@@ -6,12 +6,72 @@
 
 html[data-ems-theme="dark"],
 body[data-ems-theme="dark"] {
+  --ems-page: #0A0E13;
+  --ems-panel: #131A24;
+  --ems-sunken: #0D131B;
+  --ems-border: #232C3A;
+  --ems-border-muted: #1B2330;
+  --ems-text: #E7ECF2;
+  --ems-muted: #A9B6C6;
+  --ems-subtle: #8795AB;
+  --ems-row-raised: #111823;
+  --ems-row-selected: #17202C;
+  --ems-map-legend-bg: rgba(10, 14, 19, 0.96);
+  --ems-map-legend-text: #E7ECF2;
+  --ems-map-marker-label-bg: rgba(10, 14, 19, 0.92);
+  --ems-map-marker-label-text: #FFFFFF;
+  --ems-map-marker-label-border: #64748B;
+  --ems-accent: #4EA1F0;
+  --ems-accent-border: #2F4A66;
+  --ems-accent-contrast: #06090D;
+  --ems-level-aemt: #7DD3FC;
+  --ems-success: #34D399;
+  --ems-success-bg: #1E3A2E;
+  --ems-success-border: #2E5943;
+  --ems-success-soft: rgba(52, 211, 153, 0.08);
+  --ems-danger: #F0554A;
+  --ems-danger-border: #593434;
+  --ems-danger-soft: rgba(240, 85, 74, 0.1);
+  --ems-warning: #F5934A;
+  --ems-warning-border: #4A3A1E;
+  --ems-warning-soft: rgba(245, 147, 74, 0.08);
+  --ems-calendar-today: rgba(78, 161, 240, 0.06);
   background: #0A0E13;
   color-scheme: dark;
 }
 
 html[data-ems-theme="light"],
 body[data-ems-theme="light"] {
+  --ems-page: #F3F6FA;
+  --ems-panel: #FFFFFF;
+  --ems-sunken: #F8FAFC;
+  --ems-border: #CBD5E1;
+  --ems-border-muted: #E2E8F0;
+  --ems-text: #172033;
+  --ems-muted: #475569;
+  --ems-subtle: #64748B;
+  --ems-row-raised: #FFFFFF;
+  --ems-row-selected: #EFF6FF;
+  --ems-map-legend-bg: rgba(255, 255, 255, 0.98);
+  --ems-map-legend-text: #172033;
+  --ems-map-marker-label-bg: rgba(255, 255, 255, 0.98);
+  --ems-map-marker-label-text: #172033;
+  --ems-map-marker-label-border: #64748B;
+  --ems-accent: #1D4ED8;
+  --ems-accent-border: #1E40AF;
+  --ems-accent-contrast: #FFFFFF;
+  --ems-level-aemt: #0369A1;
+  --ems-success: #047857;
+  --ems-success-bg: #DCFCE7;
+  --ems-success-border: #86EFAC;
+  --ems-success-soft: #F0FDF4;
+  --ems-danger: #B91C1C;
+  --ems-danger-border: #FECACA;
+  --ems-danger-soft: #FEF2F2;
+  --ems-warning: #B45309;
+  --ems-warning-border: #FCD34D;
+  --ems-warning-soft: #FFFBEB;
+  --ems-calendar-today: #EFF6FF;
   --ems-call-title: #172033;
   --ems-control-text: #475569;
   background: #F3F6FA !important;

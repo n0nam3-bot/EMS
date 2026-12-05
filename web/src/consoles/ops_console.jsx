@@ -1,23 +1,21 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { apiRequest } from "../api.js";
 
-const HAIRLINE = "#232C3A", PANEL = "#131A24", VOID = "#0A0E13", SUNKEN = "#0D131B";
-const TEXT_PRIMARY = "#E7ECF2", TEXT_SECONDARY = "#A9B6C6", TEXT_FAINT = "#8795AB";
-const GREEN = "#34D399", RED = "#F0554A", AMBER = "#F5934A", BLUE = "#4EA1F0";
+const HAIRLINE = "var(--ems-border, #232C3A)", PANEL = "var(--ems-panel, #131A24)", VOID = "var(--ems-page, #0A0E13)", SUNKEN = "var(--ems-sunken, #0D131B)";
+const TEXT_PRIMARY = "var(--ems-text, #E7ECF2)", TEXT_SECONDARY = "var(--ems-muted, #A9B6C6)", TEXT_FAINT = "var(--ems-subtle, #8795AB)";
+const GREEN = "var(--ems-success, #34D399)", RED = "var(--ems-danger, #F0554A)", AMBER = "var(--ems-warning, #F5934A)", BLUE = "var(--ems-accent, #4EA1F0)";
 const MAX_CREW = 3;
 const LEVEL = { mvo: "MVO", emt: "EMT", aemt: "AEMT", paramedic: "Paramedic" };
-const LEVEL_COLOR = { mvo: TEXT_SECONDARY, emt: BLUE, aemt: "#7DD3FC", paramedic: GREEN };
+const LEVEL_COLOR = { mvo: TEXT_SECONDARY, emt: BLUE, aemt: "var(--ems-level-aemt, #0EA5E9)", paramedic: GREEN };
 const STATUS = { available: ["Available", GREEN], assigned: ["Assigned", AMBER], en_route: ["En route", AMBER], on_scene: ["On scene", AMBER], transporting: ["Transporting", AMBER], at_destination: ["At destination", AMBER], out_of_service: ["Out of service", TEXT_FAINT] };
 const BUSY = ["assigned", "en_route", "on_scene", "transporting", "at_destination"];
 
-// Where a person should sit when dropped on a unit. An MVO always drives; EMTs and medics usually don't,
-// except an EMT/AEMT paired with a paramedic on an ALS/CCT unit that has no driver yet, who drives.
-export function defaultSeat(level, unit) {
-  if (level === "mvo") return "driver";
+// Driving is an explicit employee eligibility, independent of field level.
+// An eligible person defaults into the Driver seat only when that unit has no driver.
+export function defaultSeat(person, unit) {
+  const canDrive = Boolean(person?.canDrive ?? person?.can_drive);
   const hasDriver = unit.crew.some((c) => c.role === "driver");
-  const hasMedic = unit.crew.some((c) => c.fieldLevel === "paramedic");
-  if (!hasDriver && hasMedic && level !== "paramedic" && unit.capability_level !== "BLS") return "driver";
-  return "non_driver";
+  return canDrive && !hasDriver ? "driver" : "non_driver";
 }
 // What a unit still needs before it can take calls: the same rule the server applies.
 export function unitNeeds(unit) {
@@ -72,15 +70,14 @@ export default function OpsConsole({ session }) {
   }
   const place = (person, unit) => {
     setPicked(null);
-    const level = person.fieldLevel ?? person.field_level;
-    return run(() => apiRequest(session, "PUT", `/crew/${person.crewMemberId ?? person.crew_member_id}/unit`, { unitId: unit.unit_id, seatRole: defaultSeat(level, unit) }));
+    return run(() => apiRequest(session, "PUT", `/crew/${person.crewMemberId ?? person.crew_member_id}/unit`, { unitId: unit.unit_id, seatRole: defaultSeat(person, unit) }));
   };
   const remove = (crewMemberId) => run(() => apiRequest(session, "PUT", `/crew/${crewMemberId}/unit`, { unitId: null }));
   const setVehicle = (unit, body) => run(() => apiRequest(session, "PUT", `/units/${unit.unit_id}/vehicle`, body), body.markOldOutOfService ? `${unit.unit_designation} is on its new vehicle and still active. The old one is out of service.` : body.fleetVehicleId === null ? "Vehicle released." : "Vehicle updated.");
   const toggleSeat = (c) => run(() => apiRequest(session, "PATCH", `/crew/${c.crewMemberId}/seat`, { seatRole: c.role === "driver" ? "non_driver" : "driver" }));
 
   const onDragStart = (e, person, fromUnitId) => {
-    e.dataTransfer.setData("application/x-ems-person", JSON.stringify({ crewMemberId: person.crewMemberId ?? person.crew_member_id, level: person.fieldLevel ?? person.field_level, name: person.name, fromUnitId }));
+    e.dataTransfer.setData("application/x-ems-person", JSON.stringify({ crewMemberId: person.crewMemberId ?? person.crew_member_id, level: person.fieldLevel ?? person.field_level, canDrive: Boolean(person.canDrive ?? person.can_drive), name: person.name, fromUnitId }));
     e.dataTransfer.effectAllowed = "move";
   };
   const readDrop = (e) => { try { return JSON.parse(e.dataTransfer.getData("application/x-ems-person")); } catch (err) { return null; } };
@@ -88,7 +85,7 @@ export default function OpsConsole({ session }) {
     e.preventDefault(); setDragOver(null);
     const p = readDrop(e);
     if (!p || p.fromUnitId === unit.unit_id) return;
-    place({ crewMemberId: p.crewMemberId, fieldLevel: p.level }, unit);
+    place({ crewMemberId: p.crewMemberId, fieldLevel: p.level, canDrive: p.canDrive }, unit);
   };
   const dropOnPool = (e) => { e.preventDefault(); setDragOver(null); const p = readDrop(e); if (p?.fromUnitId) remove(p.crewMemberId); };
 
@@ -111,7 +108,7 @@ export default function OpsConsole({ session }) {
     return true;
   }), [units, unitQ, onlyAttention, checks]);
 
-  const chip = (active) => ({ backgroundColor: active ? BLUE : SUNKEN, color: active ? "#06090D" : TEXT_PRIMARY, border: `1px solid ${HAIRLINE}`, fontWeight: active ? 600 : 400 });
+  const chip = (active) => ({ backgroundColor: active ? BLUE : SUNKEN, color: active ? "var(--ems-accent-contrast, #06090D)" : TEXT_PRIMARY, border: `1px solid ${HAIRLINE}`, fontWeight: active ? 600 : 400 });
   return (
     <div style={{ backgroundColor: VOID, color: TEXT_PRIMARY, fontFamily: "'Inter', system-ui, sans-serif" }} className="min-h-screen w-full">
       <style>{`* { box-sizing: border-box; } button, input, select { font-family: inherit; }`}</style>
@@ -122,13 +119,13 @@ export default function OpsConsole({ session }) {
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <div className="text-xs" style={{ color: TEXT_SECONDARY }}>Drag a person onto a unit, or tap them and then tap the unit. Up to {MAX_CREW} per unit.</div>
-          <button onClick={showPlan} className="text-sm px-3 py-1.5 rounded" style={{ backgroundColor: "#1E3A2E", border: "1px solid #2E5943", color: GREEN }}>Crew units as scheduled</button>
+          <button onClick={showPlan} className="text-sm px-3 py-1.5 rounded" style={{ backgroundColor: "var(--ems-success-bg, #1E3A2E)", border: "1px solid var(--ems-success-border, #2E5943)", color: GREEN }}>Crew units as scheduled</button>
         </div>
       </div>
 
       <div className="p-4 flex flex-col gap-3">
-        {error && <div className="text-sm px-3 py-2 rounded-md" style={{ color: RED, backgroundColor: "rgba(240,85,74,0.1)", border: "1px solid #593434" }}>{error}</div>}
-        {notice && <div className="text-sm px-3 py-2 rounded-md" style={{ color: GREEN, backgroundColor: "rgba(52,211,153,0.08)", border: "1px solid #2E5943" }}>{notice}</div>}
+        {error && <div className="text-sm px-3 py-2 rounded-md" style={{ color: RED, backgroundColor: "var(--ems-danger-soft, rgba(240,85,74,0.1))", border: "1px solid var(--ems-danger-border, #593434)" }}>{error}</div>}
+        {notice && <div className="text-sm px-3 py-2 rounded-md" style={{ color: GREEN, backgroundColor: "var(--ems-success-soft, rgba(52,211,153,0.08))", border: "1px solid var(--ems-success-border, #2E5943)" }}>{notice}</div>}
         {plan && (
           <div className="rounded-lg border p-4 flex flex-col gap-2" style={{ backgroundColor: PANEL, borderColor: BLUE }}>
             <div className="text-sm font-semibold">Crew units as scheduled</div>
@@ -140,7 +137,7 @@ export default function OpsConsole({ session }) {
               </>
             )}
             <div className="flex gap-2">
-              {(plan.remove.length > 0 || plan.place.length > 0) && <button onClick={applyPlan} className="text-sm px-4 py-2 rounded" style={{ backgroundColor: "#1E3A2E", border: "1px solid #2E5943", color: GREEN }}>Apply</button>}
+              {(plan.remove.length > 0 || plan.place.length > 0) && <button onClick={applyPlan} className="text-sm px-4 py-2 rounded" style={{ backgroundColor: "var(--ems-success-bg, #1E3A2E)", border: "1px solid var(--ems-success-border, #2E5943)", color: GREEN }}>Apply</button>}
               <button onClick={() => setPlan(null)} className="text-sm px-4 py-2 rounded" style={{ backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}`, color: TEXT_SECONDARY }}>{plan.remove.length || plan.place.length ? "Cancel" : "Close"}</button>
             </div>
           </div>
@@ -172,7 +169,7 @@ export default function OpsConsole({ session }) {
               {shownPool.map((p) => (
                 <div key={p.crew_member_id} draggable onDragStart={(e) => onDragStart(e, p, null)} onClick={() => setPicked(picked?.crew_member_id === p.crew_member_id ? null : p)}
                   className="flex items-center justify-between gap-2 rounded-md px-2 py-2 cursor-grab" style={{ backgroundColor: picked?.crew_member_id === p.crew_member_id ? "rgba(78,161,240,0.15)" : SUNKEN, border: `1px solid ${picked?.crew_member_id === p.crew_member_id ? BLUE : HAIRLINE}`, touchAction: "manipulation" }}>
-                  <span className="min-w-0"><span className="block text-sm truncate">{p.name}</span>{p.on_duty && <span className="block text-xs truncate" style={{ color: GREEN }}>{p.shift_unit ? `scheduled: ${p.shift_unit}` : "on duty"} until {new Date(p.shift_ends_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>}</span>
+                  <span className="min-w-0"><span className="block text-sm truncate">{p.name}</span>{p.on_duty && <span className="block text-xs truncate" style={{ color: GREEN }}>{p.shift_unit ? `scheduled: ${p.shift_unit}` : "on duty"} until {new Date(p.shift_ends_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>}<span className="block text-xs" style={{ color: p.can_drive ? GREEN : TEXT_FAINT }}>{p.can_drive ? "Eligible to drive" : "Not eligible to drive"}</span></span>
                   <span className="text-xs shrink-0" style={{ color: LEVEL_COLOR[p.field_level] }}>{LEVEL[p.field_level]}</span>
                 </div>
               ))}
@@ -213,7 +210,7 @@ function UnitCard({ unit, check, picked, dragOver, onOver, onLeave, onDrop, onTa
   }
   return (
     <div onDragOver={onOver} onDragLeave={onLeave} onDrop={onDrop} onClick={onTapPlace}
-      className="rounded-lg border p-3 flex flex-col gap-2" style={{ backgroundColor: PANEL, borderColor: dragOver ? BLUE : picked && !full ? "#2F4A66" : HAIRLINE, cursor: picked ? "pointer" : "default", boxShadow: dragOver ? `0 0 0 2px ${BLUE}` : undefined }}>
+      className="rounded-lg border p-3 flex flex-col gap-2" style={{ backgroundColor: PANEL, borderColor: dragOver ? BLUE : picked && !full ? "var(--ems-accent-border, #2F4A66)" : HAIRLINE, cursor: picked ? "pointer" : "default", boxShadow: dragOver ? `0 0 0 2px ${BLUE}` : undefined }}>
       <div className="flex items-center justify-between gap-2">
         <div className="text-sm font-semibold">{unit.unit_designation} <span className="text-xs" style={{ color: TEXT_SECONDARY }}>{unit.capability_level}</span></div>
         <div className="flex gap-1.5 items-center">
@@ -245,8 +242,10 @@ function UnitCard({ unit, check, picked, dragOver, onOver, onLeave, onDrop, onTa
           <div key={c.crewMemberId} draggable onDragStart={(e) => onDragStart(e, c, unit.unit_id)} onClick={(e) => e.stopPropagation()}
             className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 cursor-grab" style={{ backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}` }}>
             <span className="min-w-0 flex items-center gap-2">
-              <button onClick={() => c.fieldLevel !== "mvo" && onSeat(c)} title={c.fieldLevel === "mvo" ? "An MVO always drives" : c.role === "driver" ? "Driver: tap to make non-driver" : "Tap to make driver"}
-                className="text-xs w-6 h-6 rounded-full shrink-0" style={{ backgroundColor: c.role === "driver" ? BLUE : "transparent", color: c.role === "driver" ? "#06090D" : TEXT_FAINT, border: `1px solid ${c.role === "driver" ? BLUE : HAIRLINE}`, fontWeight: 600 }}>{c.role === "driver" ? "D" : "·"}</button>
+              <button onClick={() => (c.role === "driver" || c.canDrive) && onSeat(c)} disabled={c.role !== "driver" && !c.canDrive}
+                title={c.role === "driver" ? "Driver: tap to make non-driver" : c.canDrive ? "Tap to make driver" : "Not eligible to drive — update permission in Team"}
+                aria-label={`${c.role === "driver" ? "Driver" : "Non-driver"} seat for ${c.name}`}
+                className="text-xs w-6 h-6 rounded-full shrink-0 disabled:cursor-not-allowed" style={{ backgroundColor: c.role === "driver" ? BLUE : "transparent", color: c.role === "driver" ? "var(--ems-accent-contrast, #06090D)" : TEXT_FAINT, border: `1px solid ${c.role === "driver" ? BLUE : HAIRLINE}`, fontWeight: 600, opacity: c.role !== "driver" && !c.canDrive ? 0.45 : 1 }}>{c.role === "driver" ? "D" : "·"}</button>
               <span className="text-sm truncate">{c.name}</span>
             </span>
             <span className="flex items-center gap-2 shrink-0">
@@ -276,7 +275,7 @@ function VehiclePanel({ unit, spare, onClose, onSubmit }) {
   const had = Boolean(unit.fleet_vehicle_id);
   const field = { backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}`, color: TEXT_PRIMARY };
   return (
-    <div className="rounded-md p-2 flex flex-col gap-2" style={{ backgroundColor: "#111823", border: `1px solid ${BLUE}` }} onClick={(e) => e.stopPropagation()}>
+    <div className="rounded-md p-2 flex flex-col gap-2" style={{ backgroundColor: "var(--ems-row-raised, #111823)", border: `1px solid ${BLUE}` }} onClick={(e) => e.stopPropagation()}>
       <select aria-label="Vehicle" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} className="text-sm rounded px-2 py-1.5" style={field}>
         <option value="">{spare.length ? "Pick a vehicle…" : "No vehicle is free"}</option>
         {spare.map((v) => <option key={v.fleet_vehicle_id} value={v.fleet_vehicle_id}>{v.vehicle_number}{v.make_model ? ` · ${v.make_model}` : ""}</option>)}
@@ -289,7 +288,7 @@ function VehiclePanel({ unit, spare, onClose, onSubmit }) {
         </>
       )}
       <div className="flex gap-2">
-        <button disabled={!vehicleId} onClick={() => onSubmit({ fleetVehicleId: vehicleId, ...(had ? { markOldOutOfService: markOut, reason: note.trim() ? `${reason}: ${note.trim()}` : reason } : {}) })} className="text-sm px-3 py-1.5 rounded" style={{ backgroundColor: "#1E3A2E", border: "1px solid #2E5943", color: GREEN, opacity: vehicleId ? 1 : 0.5 }}>{had ? "Switch" : "Assign"}</button>
+        <button disabled={!vehicleId} onClick={() => onSubmit({ fleetVehicleId: vehicleId, ...(had ? { markOldOutOfService: markOut, reason: note.trim() ? `${reason}: ${note.trim()}` : reason } : {}) })} className="text-sm px-3 py-1.5 rounded" style={{ backgroundColor: "var(--ems-success-bg, #1E3A2E)", border: "1px solid var(--ems-success-border, #2E5943)", color: GREEN, opacity: vehicleId ? 1 : 0.5 }}>{had ? "Switch" : "Assign"}</button>
         <button onClick={onClose} className="text-sm px-3 py-1.5 rounded" style={{ backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}`, color: TEXT_SECONDARY }}>Cancel</button>
       </div>
       {had && <div className="text-xs" style={{ color: TEXT_FAINT }}>The unit and its crew stay active. The new vehicle needs its own vehicle check from the driver.</div>}

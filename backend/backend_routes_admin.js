@@ -95,13 +95,14 @@ router.get("/users", ADMIN, handle(async (req, res) => {
     const total = Number((await c.query(`SELECT count(*) AS n FROM users u LEFT JOIN crew_members cm ON cm.user_id = u.user_id ${W}`, vals)).rows[0].n);
     const rows = (await c.query(
       `SELECT u.user_id, u.email, u.display_name, u.role, u.extra_roles::text[] AS extra_roles, u.is_active, (u.mfa_enabled_at IS NOT NULL) AS mfa_enabled,
-              cm.crew_member_id, cm.employee_number, cm.field_level,
-              uca.unit_id, v.unit_designation, uca.seat_role
+              cm.crew_member_id, cm.employee_number, cm.field_level, COALESCE(cm.can_drive, FALSE) AS can_drive,
+              uca.unit_id, v.unit_designation, uca.seat_role, fv.vehicle_number
        FROM users u
        LEFT JOIN crew_members cm ON cm.user_id = u.user_id
        LEFT JOIN unit_crew_assignments uca ON uca.crew_member_id = cm.crew_member_id AND uca.assigned_to IS NULL
        LEFT JOIN units un ON un.unit_id = uca.unit_id
        LEFT JOIN vehicles v ON v.vehicle_id = un.vehicle_id
+       LEFT JOIN fleet_vehicles fv ON fv.fleet_vehicle_id = un.fleet_vehicle_id
        ${W} ORDER BY u.display_name, u.user_id LIMIT ${limit} OFFSET ${offset}`, vals)).rows;
     return { rows, total };
   });
@@ -118,7 +119,8 @@ router.get("/ops/roster", STAFFING, handle(async (req, res) => {
   if (onlyFree) extra += " AND uca.unit_id IS NULL";
   if (req.query.onDuty === "1") extra += " AND sh.shift_id IS NOT NULL";
   const rows = await withTenant(req.user.tenantId, async (c) => (await c.query(
-    `SELECT cm.crew_member_id, cm.user_id, cm.first_name || ' ' || cm.last_name AS name, cm.employee_number, cm.field_level, uca.unit_id, uca.seat_role,
+    `SELECT cm.crew_member_id, cm.user_id, cm.first_name || ' ' || cm.last_name AS name, cm.employee_number, cm.field_level,
+            COALESCE(cm.can_drive, FALSE) AS can_drive, uca.unit_id, uca.seat_role,
             (sh.shift_id IS NOT NULL) AS on_duty, sh.unit_id AS shift_unit_id, sv.unit_designation AS shift_unit, sh.ends_at AS shift_ends_at
      FROM crew_members cm JOIN users u ON u.user_id = cm.user_id AND u.is_active
      LEFT JOIN unit_crew_assignments uca ON uca.crew_member_id = cm.crew_member_id AND uca.assigned_to IS NULL
@@ -131,6 +133,8 @@ router.get("/ops/roster", STAFFING, handle(async (req, res) => {
 
 router.post("/users", ADMIN, handle(async (req, res) => {
   const { email, displayName, password, employeeNumber } = req.body || {};
+  const canDrive = req.body?.canDrive === true;
+  if (req.body?.canDrive !== undefined && typeof req.body.canDrive !== "boolean") fail(400, "Driving eligibility must be Yes or No");
   const cleanEmail = String(email ?? "").trim().toLowerCase();
   const name = String(displayName ?? "").trim();
   if (!EMAIL_RE.test(cleanEmail)) fail(400, "Enter a valid email address");
@@ -152,11 +156,11 @@ router.post("/users", ADMIN, handle(async (req, res) => {
       // Every person is also a crew-member record so they can hold certifications
       // and, if they work on a unit, be put on one.
       const cm = (await c.query(
-        `INSERT INTO crew_members (tenant_id, user_id, first_name, last_name, employee_number, field_level)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING crew_member_id`,
-        [req.user.tenantId, u.user_id, first, rest.join(" ") || "-", employeeNumber ? String(employeeNumber).trim() : null, level]
+        `INSERT INTO crew_members (tenant_id, user_id, first_name, last_name, employee_number, field_level, can_drive)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING crew_member_id`,
+        [req.user.tenantId, u.user_id, first, rest.join(" ") || "-", employeeNumber ? String(employeeNumber).trim() : null, level, Boolean(level && canDrive)]
       )).rows[0];
-      return { ...u, roles, field_level: level, crew_member_id: cm.crew_member_id };
+      return { ...u, roles, field_level: level, can_drive: Boolean(level && canDrive), crew_member_id: cm.crew_member_id };
     });
     res.status(201).json(created);
   } catch (err) {
@@ -180,7 +184,9 @@ router.patch("/users/:id", ADMIN, handle(async (req, res) => {
   }
   const out = await withTenant(req.user.tenantId, async (c) => {
     const cur = (await c.query(
-      `SELECT u.user_id, u.role, u.extra_roles::text[] AS extra_roles, cm.field_level FROM users u LEFT JOIN crew_members cm ON cm.user_id = u.user_id WHERE u.user_id = $1`,
+      `SELECT u.user_id, u.role, u.extra_roles::text[] AS extra_roles, u.is_active AS user_is_active,
+              cm.crew_member_id, cm.field_level, cm.is_active AS crew_is_active, COALESCE(cm.can_drive, FALSE) AS can_drive
+       FROM users u JOIN crew_members cm ON cm.user_id = u.user_id WHERE u.user_id = $1 FOR UPDATE OF u, cm`,
       [req.params.id])).rows[0];
     if (!cur) return null;
     const sets = [], vals = [];
@@ -199,16 +205,43 @@ router.patch("/users/:id", ADMIN, handle(async (req, res) => {
       const r = readRoles(b, { current: { roles: [cur.role, ...cur.extra_roles], fieldLevel: cur.field_level } });
       add("role", r.role); add("extra_roles", r.extra);
       newLevel = r.level;
-      // Taking someone off the field takes them off their unit.
+      // Taking someone off the field takes them off their current unit. Future
+      // Driver shifts must be explicitly changed before the field role is removed.
       if (!r.level) {
+        if (cur.crew_member_id) {
+          const scheduledDriver = (await c.query(
+            "SELECT 1 FROM shifts WHERE crew_member_id = $1 AND seat_role = 'driver' AND ends_at > now() LIMIT 1",
+            [cur.crew_member_id])).rows.length > 0;
+          if (scheduledDriver) fail(409, "Change this employee's current or future scheduled Driver shifts before removing their field role.");
+        }
+        if (b.canDrive === true) fail(400, "Driving eligibility is only available to active field personnel.");
         freed.push(...(await c.query("UPDATE unit_crew_assignments SET assigned_to = now() WHERE assigned_to IS NULL AND crew_member_id IN (SELECT crew_member_id FROM crew_members WHERE user_id = $1) RETURNING unit_id", [req.params.id])).rows.map((x) => x.unit_id));
       }
+    }
+    if (b.canDrive !== undefined) {
+      if (typeof b.canDrive !== "boolean") fail(400, "Driving eligibility must be Yes or No");
+      if (!cur.user_is_active || !cur.crew_is_active || !cur.crew_member_id || !cur.field_level) fail(409, "Only active field personnel can have driving eligibility");
+      if (!b.canDrive) {
+        // Removing the field role already ends this person's current unit
+        // assignment in this same transaction, so it is safe to clear eligibility
+        // after that removal. Future Driver shifts are checked separately above.
+        const activeDriver = newLevel === null ? false : (await c.query(
+          `SELECT 1 FROM unit_crew_assignments WHERE crew_member_id = $1 AND assigned_to IS NULL AND seat_role = 'driver' LIMIT 1`,
+          [cur.crew_member_id])).rows.length > 0;
+        const scheduledDriver = (await c.query(
+          `SELECT 1 FROM shifts WHERE crew_member_id = $1 AND seat_role = 'driver' AND ends_at > now() LIMIT 1`,
+          [cur.crew_member_id])).rows.length > 0;
+        if (activeDriver || scheduledDriver) fail(409, "Move this employee out of the Driver seat in OPS and change their current or future scheduled Driver shifts before disabling driving eligibility.");
+      }
+      await c.query("UPDATE crew_members SET can_drive = $1 WHERE crew_member_id = $2", [b.canDrive, cur.crew_member_id]);
     }
     if (b.isActive !== undefined) add("is_active", Boolean(b.isActive));
     if (hash) { add("password_hash", hash); sets.push("failed_logins = 0", "locked_until = NULL"); }
     if (b.resetMfa) sets.push("totp_secret_enc = NULL", "mfa_enabled_at = NULL", "mfa_last_step = 0", "recovery_hashes = '{}'");
     if (sets.length) { vals.push(req.params.id); await c.query(`UPDATE users SET ${sets.join(", ")} WHERE user_id = $${vals.length}`, vals); }
-    if (newLevel !== undefined) await c.query("UPDATE crew_members SET field_level = $1 WHERE user_id = $2", [newLevel, req.params.id]);
+    if (newLevel !== undefined) await c.query(
+      "UPDATE crew_members SET field_level = $1, can_drive = CASE WHEN $1 IS NULL THEN FALSE ELSE can_drive END WHERE user_id = $2",
+      [newLevel, req.params.id]);
     if (b.displayName !== undefined) {
       const [first, ...rest] = String(b.displayName).trim().split(/\s+/);
       await c.query("UPDATE crew_members SET first_name = $1, last_name = $2 WHERE user_id = $3", [first, rest.join(" ") || "-", req.params.id]);
@@ -224,7 +257,8 @@ router.patch("/users/:id", ADMIN, handle(async (req, res) => {
     }
     for (const unitId of new Set(freed)) await reconcileUnit(c, req.user.tenantId, unitId, req.user.userId);
     const row = (await c.query(
-      `SELECT u.user_id, u.email, u.display_name, u.role, u.extra_roles::text[] AS extra_roles, u.is_active, cm.field_level
+      `SELECT u.user_id, u.email, u.display_name, u.role, u.extra_roles::text[] AS extra_roles, u.is_active, cm.field_level,
+              COALESCE(cm.can_drive, FALSE) AS can_drive
        FROM users u LEFT JOIN crew_members cm ON cm.user_id = u.user_id WHERE u.user_id = $1`, [req.params.id])).rows[0];
     return { ...row, roles: [row.role, ...row.extra_roles] };
   });
@@ -325,7 +359,7 @@ router.put("/crew/:crewMemberId/unit", STAFFING, handle(async (req, res) => {
 export async function placeCrewMember(c, tenantId, crewMemberId, unitId, seatRole, by = null) {
   let seat = seatRole === "driver" ? "driver" : "non_driver";
   let warning = null;
-  const cm = (await c.query("SELECT first_name, last_name, field_level FROM crew_members WHERE crew_member_id = $1 AND is_active", [crewMemberId])).rows[0];
+  const cm = (await c.query("SELECT first_name, last_name, field_level, COALESCE(can_drive, FALSE) AS can_drive FROM crew_members WHERE crew_member_id = $1 AND is_active FOR UPDATE", [crewMemberId])).rows[0];
   if (!cm) fail(404, "Person not found, or deactivated");
   const who = `${cm.first_name} ${cm.last_name}`.trim();
 
@@ -336,10 +370,11 @@ export async function placeCrewMember(c, tenantId, crewMemberId, unitId, seatRol
 
   if (unitId) {
     if (!cm.field_level) fail(409, `${who} doesn't work in the field. Give them a field level (MVO, EMT, AEMT or Paramedic) first.`);
-    if (cm.field_level === "mvo") seat = "driver";                       // an MVO always drives
+    if (seat === "driver" && !cm.can_drive) fail(409, `${who} is not eligible to drive an agency vehicle. Update their driving eligibility in Team first.`);
     const unit = (await c.query(
       `SELECT un.unit_id, v.capability_level, v.unit_designation
-       FROM units un JOIN vehicles v ON v.vehicle_id = un.vehicle_id WHERE un.unit_id = $1 AND un.retired_at IS NULL`, [unitId]
+       FROM units un JOIN vehicles v ON v.vehicle_id = un.vehicle_id WHERE un.unit_id = $1 AND un.retired_at IS NULL
+       FOR UPDATE OF un`, [unitId]
     )).rows[0];
     if (!unit) fail(404, "Unit not found");
     if (unit.capability_level === "ALS" && cm.field_level === "paramedic") {
@@ -379,11 +414,13 @@ router.patch("/crew/:crewMemberId/seat", STAFFING, handle(async (req, res) => {
   let warning = null;
   await withTenant(req.user.tenantId, async (c) => {
     const row = (await c.query(
-      `SELECT uca.assignment_id, uca.unit_id, uca.seat_role, cm.field_level, cm.first_name, cm.last_name
+      `SELECT uca.assignment_id, uca.unit_id, uca.seat_role, cm.field_level, COALESCE(cm.can_drive, FALSE) AS can_drive, cm.first_name, cm.last_name
        FROM unit_crew_assignments uca JOIN crew_members cm ON cm.crew_member_id = uca.crew_member_id
-       WHERE uca.crew_member_id = $1 AND uca.assigned_to IS NULL`, [req.params.crewMemberId])).rows[0];
+       WHERE uca.crew_member_id = $1 AND uca.assigned_to IS NULL FOR UPDATE OF uca, cm`, [req.params.crewMemberId])).rows[0];
     if (!row) fail(404, "That person isn't on a unit");
-    if (row.field_level === "mvo" && seat !== "driver") fail(409, "An MVO always drives.");
+    // Serialize seat changes within a unit so two simultaneous Driver actions cannot race.
+    await c.query("SELECT unit_id FROM units WHERE unit_id = $1 FOR UPDATE", [row.unit_id]);
+    if (seat === "driver" && !row.can_drive) fail(409, `${row.first_name} ${row.last_name} is not eligible to drive an agency vehicle. Update their driving eligibility in Team first.`);
     if (seat === "driver") {
       const d = (await c.query(
         `SELECT cm.first_name, cm.last_name FROM unit_crew_assignments uca JOIN crew_members cm ON cm.crew_member_id = uca.crew_member_id

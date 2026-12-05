@@ -96,7 +96,7 @@ if (!ON_VERCEL) {
   app.set("io", io);
 }
 // Before the routers: they require a login, health must not.
-app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 15, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
+app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 16, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
 // Sign-in first: every router below demands a session, login is the one thing that can't.
 app.use("/api", authRoutes);
 app.use("/api", platformRoutes);

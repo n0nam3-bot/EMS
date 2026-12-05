@@ -8,6 +8,7 @@ import http from "http";
 import pg from "pg";
 import { applyMigrations, ensureRuntimeRole } from "../migrate.js";
 import { hashPassword } from "../backend_passwords.js";
+import { UPGRADE_SQL } from "../scripts/upgrade.js";
 import { hotp, base32Decode, stepAt } from "../backend_mfa.js";
 
 const ADMIN_URL = process.env.TEST_DATABASE_URL || "postgres://ems_app:dev_only_change_me@localhost:5432/ems_dispatch_test";
@@ -154,17 +155,17 @@ test("a person can hold several roles; anyone who works a unit needs a field lev
 
 // ---- the main flow: a crew works a call, charts it, QA reviews it -------------------------
 const ctx = {};
-test("staffing: an ALS unit needs a paramedic to go in service, an EMT or MVO may ride with them, and MVOs can drive", async () => {
+test("staffing: an ALS unit needs a paramedic to go in service, and Driver eligibility is independent of clinical level", async () => {
   const a = await tokenFor("boss@a.test");
   const person = async (key, email, name, body) => {
     const r = await call("POST", "/users", { email, displayName: name, password: PW, ...body }, a);
     assert.equal(r.status, 201, JSON.stringify(r.body));
     ctx[key] = r.body;
   };
-  await person("medic", "medic@a.test", "Pat Medic", { roles: ["qa_qi"], fieldLevel: "paramedic" });   // also does QA/QI, so can't review their own charts
-  await person("emt", "emt@a.test", "Eli Emt", { roles: ["crew"], fieldLevel: "emt" });
-  await person("emt2", "emt2@a.test", "Eve Emt", { roles: ["crew"], fieldLevel: "emt" });
-  await person("mvo", "mvo@a.test", "Dan Driver", { roles: ["crew"], fieldLevel: "mvo" });
+  await person("medic", "medic@a.test", "Pat Medic", { roles: ["qa_qi"], fieldLevel: "paramedic", canDrive: true });   // also does QA/QI, so can't review their own charts
+  await person("emt", "emt@a.test", "Eli Emt", { roles: ["crew"], fieldLevel: "emt", canDrive: true });
+  await person("emt2", "emt2@a.test", "Eve Emt", { roles: ["crew"], fieldLevel: "emt", canDrive: true });
+  await person("mvo", "mvo@a.test", "Dan Driver", { roles: ["crew"], fieldLevel: "mvo", canDrive: true });
   await person("qa", "qa@a.test", "Quinn Qa", { roles: ["qa_qi"] });
 
   ctx.als = (await call("POST", "/units", { designation: "Medic 1", capabilityLevel: "ALS" }, a)).body;
@@ -185,7 +186,7 @@ test("staffing: an ALS unit needs a paramedic to go in service, an EMT or MVO ma
   assert.equal(full.status, 409, "a unit holds at most 3 crew");
   assert.match(full.body.error, /3 crew/);
   const mvoSeat = await call("PATCH", `/crew/${ctx.mvo.crew_member_id}/seat`, { seatRole: "non_driver" }, a);
-  assert.equal(mvoSeat.status, 409, "an MVO always drives");
+  assert.equal(mvoSeat.status, 200, "driving permission is separate from MVO level; an MVO may ride as non-driver");
 });
 
 test("seats: an EMT can be the driver on an ALS unit paired with a paramedic, only one driver per unit, and dispatchers can staff units", async () => {
@@ -193,8 +194,8 @@ test("seats: an EMT can be the driver on an ALS unit paired with a paramedic, on
   const disp = (await call("POST", "/users", { email: "d2@a.test", displayName: "Dee Dispatch", roles: ["dispatcher"], password: PW }, a)).body;
   const dispTok = await tokenFor("d2@a.test");
   const unit = (await call("POST", "/units", { designation: "Medic 7", capabilityLevel: "ALS" }, a)).body;
-  const medic2 = (await call("POST", "/users", { email: "m2@a.test", displayName: "Max Medic", roles: ["crew"], fieldLevel: "paramedic", password: PW }, a)).body;
-  const emtDriver = (await call("POST", "/users", { email: "ed@a.test", displayName: "Ed Driver", roles: ["crew"], fieldLevel: "emt", password: PW }, a)).body;
+  const medic2 = (await call("POST", "/users", { email: "m2@a.test", displayName: "Max Medic", roles: ["crew"], fieldLevel: "paramedic", canDrive: true, password: PW }, a)).body;
+  const emtDriver = (await call("POST", "/users", { email: "ed@a.test", displayName: "Ed Driver", roles: ["crew"], fieldLevel: "emt", canDrive: true, password: PW }, a)).body;
   const type = (await call("GET", "/certification-types", null, a)).body.find((x) => x.code === "PARAMEDIC");
   await call("POST", "/certifications", { crewMemberId: medic2.crew_member_id, certificationTypeId: type.certification_type_id, issuingBody: "NY DOH", issuedOn: "2025-01-01", expiresOn: "2030-01-01" }, a);
   const units = async () => (await call("GET", "/units", null, a)).body.find((u) => u.unit_designation === "Medic 7");
@@ -244,6 +245,55 @@ test("long staff lists: search, filter by field/office, and page through with a 
   assert.equal(field.length, 3); assert.equal(office.length, 3);
   assert.ok(field.every((u) => u.field_level) && office.every((u) => u.roles.includes("biller")));
   assert.equal((await call("GET", "/users?q=%25", null, a)).body.length, 0, "a % in the search is just a character");
+});
+
+test("driving eligibility is independent of field level and cannot be revoked while a person is a current or future scheduled Driver", async () => {
+  const a = await tokenFor("boss@a.test");
+  const make = async (email, name, fieldLevel, canDrive) => {
+    const body = { email, displayName: name, roles: ["crew"], fieldLevel, password: PW };
+    if (canDrive !== undefined) body.canDrive = canDrive;
+    const r = await call("POST", "/users", body, a);
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    return r.body;
+  };
+  const emt = await make("eligibility-emt@a.test", "Eligible EMT", "emt", false);
+  assert.equal(emt.can_drive, false, "new field personnel default to not eligible");
+  const unit = (await call("POST", "/units", { designation: "Eligibility BLS 1", capabilityLevel: "BLS" }, a)).body;
+  const refused = await call("PUT", `/crew/${emt.crew_member_id}/unit`, { unitId: unit.unit_id, seatRole: "driver" }, a);
+  assert.equal(refused.status, 409, "an EMT is not automatically a driver");
+  assert.match(refused.body.error, /not eligible to drive/i);
+  assert.equal((await call("PUT", `/crew/${emt.crew_member_id}/unit`, { unitId: unit.unit_id, seatRole: "non_driver" }, a)).status, 200);
+  assert.equal((await call("PATCH", `/crew/${emt.crew_member_id}/seat`, { seatRole: "driver" }, a)).status, 409, "the direct seat-change endpoint also enforces eligibility");
+  assert.equal((await call("PUT", `/crew/${emt.crew_member_id}/unit`, { unitId: null }, a)).status, 200);
+
+  assert.equal((await call("PATCH", `/users/${emt.user_id}`, { canDrive: true }, a)).status, 200);
+  assert.equal((await call("PUT", `/crew/${emt.crew_member_id}/unit`, { unitId: unit.unit_id, seatRole: "driver" }, a)).status, 200, "an explicitly eligible EMT can drive");
+  assert.equal((await call("PATCH", `/users/${emt.user_id}`, { canDrive: false }, a)).status, 409, "eligibility cannot be removed while actively assigned as Driver");
+  assert.equal((await call("PUT", `/crew/${emt.crew_member_id}/unit`, { unitId: null }, a)).status, 200);
+
+  const startsAt = new Date(Date.now() + 48 * 3600000).toISOString();
+  const endsAt = new Date(Date.now() + 60 * 3600000).toISOString();
+  const scheduled = await call("POST", "/schedule", { crewMemberId: emt.crew_member_id, unitId: unit.unit_id, seatRole: "driver", startsAt, endsAt }, a);
+  assert.equal(scheduled.status, 201, JSON.stringify(scheduled.body));
+  assert.equal((await call("PATCH", `/users/${emt.user_id}`, { canDrive: false }, a)).status, 409, "future scheduled Driver shifts also retain their permission");
+  assert.equal((await call("PATCH", `/schedule/${scheduled.body.shiftIds[0]}`, { seatRole: "non_driver" }, a)).status, 200);
+  assert.equal((await call("PATCH", `/users/${emt.user_id}`, { canDrive: false }, a)).status, 200, "permission can be disabled after all current/future Driver duties are removed");
+  assert.equal((await call("POST", "/schedule", { crewMemberId: emt.crew_member_id, unitId: unit.unit_id, seatRole: "driver", startsAt, endsAt }, a)).status, 409, "scheduled Driver creation rechecks the current permission");
+  const nonDriverShift = await call("POST", "/schedule", { crewMemberId: emt.crew_member_id, unitId: unit.unit_id, seatRole: "non_driver", startsAt, endsAt }, a);
+  assert.equal(nonDriverShift.status, 201);
+  assert.equal((await call("PATCH", `/schedule/${nonDriverShift.body.shiftIds[0]}`, { seatRole: "driver" }, a)).status, 409, "editing a scheduled seat also rechecks eligibility");
+
+  const medic = await make("eligible-medic@a.test", "Eligible Medic", "paramedic", true);
+  const medicUnit = (await call("POST", "/units", { designation: "Eligibility BLS 2", capabilityLevel: "BLS" }, a)).body;
+  assert.equal((await call("PUT", `/crew/${medic.crew_member_id}/unit`, { unitId: medicUnit.unit_id, seatRole: "driver" }, a)).status, 200, "a paramedic can drive when explicitly eligible");
+
+  const removedFieldRole = await make("field-role-removed@a.test", "Former Field Staff", "emt", true);
+  const roleUnit = (await call("POST", "/units", { designation: "Eligibility BLS 3", capabilityLevel: "BLS" }, a)).body;
+  assert.equal((await call("PUT", `/crew/${removedFieldRole.crew_member_id}/unit`, { unitId: roleUnit.unit_id, seatRole: "driver" }, a)).status, 200);
+  const roleChange = await call("PATCH", `/users/${removedFieldRole.user_id}`, { roles: ["dispatcher"], fieldLevel: null }, a);
+  assert.equal(roleChange.status, 200, JSON.stringify(roleChange.body));
+  assert.equal(roleChange.body.can_drive, false, "removing the field role also removes driving eligibility");
+  assert.equal((await call("GET", "/units", null, a)).body.find((u) => u.unit_id === roleUnit.unit_id).crew.length, 0, "removing the field role ends the current OPS assignment");
 });
 
 test("charts belong to the unit's clinical crew: MVOs and office staff never get one, submitting locks it, only QA/QI can reopen it, and corrections go to one named person", async () => {
@@ -551,7 +601,7 @@ test("units: rename, change level, delete when never used, retire when they have
   assert.ok(!(await list()).includes("Spare One"));
 
   const used = (await call("POST", "/units", { designation: "Used 3", capabilityLevel: "BLS" }, a)).body;
-  const person = (await call("POST", "/users", { email: "tmp@a.test", displayName: "Tmp Emt", roles: ["crew"], fieldLevel: "emt", password: PW }, a)).body;
+  const person = (await call("POST", "/users", { email: "tmp@a.test", displayName: "Tmp Emt", roles: ["crew"], fieldLevel: "emt", canDrive: true, password: PW }, a)).body;
   await call("PUT", `/crew/${person.crew_member_id}/unit`, { unitId: used.unit_id, seatRole: "driver" }, disp);
   assert.equal((await call("DELETE", `/units/${used.unit_id}`, null, a)).status, 409, "a crewed unit can't be deleted");
   await call("PUT", `/crew/${person.crew_member_id}/unit`, { unitId: null }, disp);
@@ -646,4 +696,47 @@ test("the app's database login can't touch platform admin accounts directly", as
   } finally {
     await app.end();
   }
+});
+
+
+test("driver eligibility upgrade preserves legacy MVOs and current/future Drivers, defaults others to No, and is repeatable", async () => {
+  const a = await tokenFor("boss@a.test");
+  const make = async (email, name, fieldLevel, canDrive) => {
+    const body = { email, displayName: name, roles: ["crew"], fieldLevel, password: PW };
+    if (canDrive !== undefined) body.canDrive = canDrive;
+    const r = await call("POST", "/users", body, a);
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    return r.body;
+  };
+  const legacyMvo = await make("migration-mvo@a.test", "Legacy MVO", "mvo", false);
+  const currentDriver = await make("migration-current@a.test", "Current EMT Driver", "emt", true);
+  const scheduledDriver = await make("migration-scheduled@a.test", "Scheduled Medic Driver", "paramedic", true);
+  const ordinaryEmt = await make("migration-ordinary@a.test", "Ordinary EMT", "emt", false);
+  const currentUnit = (await call("POST", "/units", { designation: "Migration Current", capabilityLevel: "BLS" }, a)).body;
+  assert.equal((await call("PUT", `/crew/${currentDriver.crew_member_id}/unit`, { unitId: currentUnit.unit_id, seatRole: "driver" }, a)).status, 200);
+  const futureUnit = (await call("POST", "/units", { designation: "Migration Future", capabilityLevel: "BLS" }, a)).body;
+  const startsAt = new Date(Date.now() + 72 * 3600000).toISOString();
+  const endsAt = new Date(Date.now() + 84 * 3600000).toISOString();
+  const futureShift = await call("POST", "/schedule", { crewMemberId: scheduledDriver.crew_member_id, unitId: futureUnit.unit_id, seatRole: "driver", startsAt, endsAt }, a);
+  assert.equal(futureShift.status, 201, JSON.stringify(futureShift.body));
+
+  // Simulate the pre-R18 schema, then execute the exact deployment SQL in a transaction.
+  await admin.query("ALTER TABLE crew_members DROP COLUMN can_drive");
+  await admin.query("BEGIN");
+  try { await admin.query(UPGRADE_SQL); await admin.query("COMMIT"); }
+  catch (e) { await admin.query("ROLLBACK"); throw e; }
+
+  const flags = await q("SELECT user_id, can_drive FROM crew_members WHERE user_id = ANY($1::uuid[])", [[legacyMvo.user_id, currentDriver.user_id, scheduledDriver.user_id, ordinaryEmt.user_id]]);
+  const byUser = new Map(flags.map((r) => [r.user_id, r.can_drive]));
+  assert.equal(byUser.get(legacyMvo.user_id), true, "legacy MVO eligibility is preserved");
+  assert.equal(byUser.get(currentDriver.user_id), true, "current Driver assignment is preserved");
+  assert.equal(byUser.get(scheduledDriver.user_id), true, "future scheduled Driver assignment is preserved");
+  assert.equal(byUser.get(ordinaryEmt.user_id), false, "other existing field staff safely default to No");
+
+  await admin.query("UPDATE crew_members SET can_drive = FALSE WHERE user_id = $1", [legacyMvo.user_id]);
+  await admin.query("BEGIN");
+  try { await admin.query(UPGRADE_SQL); await admin.query("COMMIT"); }
+  catch (e) { await admin.query("ROLLBACK"); throw e; }
+  const again = (await q("SELECT can_drive FROM crew_members WHERE user_id = $1", [legacyMvo.user_id]))[0];
+  assert.equal(again.can_drive, false, "repeat execution does not re-run first-install backfill over administrator choices");
 });

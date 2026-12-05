@@ -353,6 +353,7 @@ describe("team admin", () => {
     fireEvent.change(await screen.findByLabelText("Full name"), { target: { value: "Casey Medic" } });
     fireEvent.change(screen.getByLabelText("Email (their sign-in name)"), { target: { value: "casey@a.test" } });
     fireEvent.change(screen.getByLabelText("Field level"), { target: { value: "paramedic" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Eligible to drive agency vehicles/ }));
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByText(/Account created/)).toBeTruthy();
     await waitFor(() => { const b = calls.find((c) => c.key === "POST /users").body; expect(b.fieldLevel).toBe("paramedic"); expect(b.roles).toContain("crew"); });
@@ -393,19 +394,26 @@ describe("team admin", () => {
     fireEvent.click(screen.getByLabelText("QA/QI"));
     fireEvent.click(screen.getByLabelText("Also works on a unit"));
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    await waitFor(() => { const b = calls.find((c) => c.key === "POST /users").body; expect(b.roles).toEqual(["dispatcher", "qa_qi", "crew"]); expect(b.fieldLevel).toBe("emt"); });
+    await waitFor(() => { const b = calls.find((c) => c.key === "POST /users").body; expect(b.roles).toEqual(["dispatcher", "qa_qi", "crew"]); expect(b.fieldLevel).toBe("emt"); expect(b.canDrive).toBe(false); });
   });
 
-  it("shows the server's reason when a unit assignment is refused", async () => {
-    fakeServer(TEAM_ROUTES({
-      "GET /users": [{ user_id: "n1", email: "c@a.test", display_name: "Casey Medic", role: "crew", roles: ["crew"], is_active: true, crew_member_id: "c1", field_level: "paramedic", unit_id: null, mfa_enabled: true }],
-      "PUT /crew/c1/unit": { error: "Casey Medic is a paramedic with no current ALS-level certification, so can't be put on Medic 1. Add their certification first.", __status: 409 },
+  it("shows current unit, seat and physical vehicle read-only, and lets an admin change driving eligibility", async () => {
+    const calls = fakeServer(TEAM_ROUTES({
+      "GET /users": [{ user_id: "n1", email: "c@a.test", display_name: "Casey Medic", role: "crew", roles: ["crew"], is_active: true, crew_member_id: "c1", field_level: "emt", unit_id: "unit-1", unit_designation: "Medic 1", seat_role: "non_driver", vehicle_number: "214", can_drive: false, mfa_enabled: true }],
+      "PATCH /users/n1": { user_id: "n1", can_drive: true },
     }));
     render(<TeamConsole session={liveSession()} />);
     fireEvent.click(await screen.findByText("Casey Medic"));
-    fireEvent.change(await screen.findByDisplayValue("Not on a unit"), { target: { value: "u1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(/no current ALS-level certification/)).toBeTruthy();
+    expect(screen.getByText("CURRENT UNIT ASSIGNMENT · MANAGED IN OPS")).toBeTruthy();
+    expect(screen.getByText("Medic 1")).toBeTruthy();
+    expect(screen.getByText("Non-driver")).toBeTruthy();
+    expect(screen.getByText("Vehicle 214")).toBeTruthy();
+    expect(screen.queryByLabelText("Crewing unit")).toBeNull();
+    expect(screen.queryByLabelText("Seat")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Eligible to drive agency vehicles/ }));
+    await waitFor(() => expect(calls.some((c) => c.key === "PATCH /users/n1" && c.body.canDrive === true)).toBe(true));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Eligible to drive agency vehicles/ }).checked).toBe(true));
+    expect(calls.some((c) => c.key === "PUT /crew/c1/unit")).toBe(false);
   });
 
   it("units & inspections: one headline per unit, the three checks by who owns them when opened, and a warning that the starter checklist isn't the agency's real inventory", async () => {
@@ -569,7 +577,7 @@ describe("field unit: profile and unit check", () => {
 });
 
 describe("OPS: crewing units", () => {
-  const crew = (name, level, role, id) => ({ employeeId: "1", name, role, cert: null, crewMemberId: id, fieldLevel: level });
+  const crew = (name, level, role, id, canDrive = false) => ({ employeeId: "1", name, role, cert: null, crewMemberId: id, fieldLevel: level, canDrive });
   const U = (over) => ({ unit_id: "u1", unit_designation: "Medic 1", capability_level: "ALS", current_status: "out_of_service", crew: [], ...over });
   const dropData = (p) => ({ getData: () => JSON.stringify(p), setData() {}, effectAllowed: "" });
 
@@ -587,21 +595,29 @@ describe("OPS: crewing units", () => {
     expect(screen.getByText("NOT ON A UNIT (1)")).toBeTruthy();
   });
 
-  it("dropping an MVO on a unit makes them the driver; dropping an EMT next to a paramedic on an ALS unit with no driver makes the EMT the driver; otherwise non-driver", async () => {
+  it("uses explicit driving eligibility, not MVO/EMT/medic level, to choose a Driver seat", async () => {
     const calls = fakeServer({
-      "GET /units": [U({ crew: [crew("Pat Medic", "paramedic", "non_driver", "c1")] }), U({ unit_id: "u3", unit_designation: "Ambulance 3", capability_level: "BLS", crew: [] })],
-      "GET /ops/roster": [{ crew_member_id: "c8", name: "Dan Driver", field_level: "mvo" }, { crew_member_id: "c9", name: "Eli Emt", field_level: "emt" }],
-      "GET /unit-checks/status": [], "PUT /crew/c8/unit": {}, "PUT /crew/c9/unit": {},
+      "GET /units": [
+        U({ crew: [crew("Pat Medic", "paramedic", "non_driver", "c1")] }),
+        U({ unit_id: "u2", unit_designation: "Ambulance 2", capability_level: "BLS", crew: [] }),
+        U({ unit_id: "u3", unit_designation: "Ambulance 3", capability_level: "BLS", crew: [] }),
+      ],
+      "GET /ops/roster": [
+        { crew_member_id: "c8", name: "Dan Driver", field_level: "mvo", can_drive: true },
+        { crew_member_id: "c9", name: "Eli Emt", field_level: "emt", can_drive: true },
+        { crew_member_id: "c10", name: "Sam EMT", field_level: "emt", can_drive: false },
+      ],
+      "GET /unit-checks/status": [], "PUT /crew/c8/unit": {}, "PUT /crew/c9/unit": {}, "PUT /crew/c10/unit": {},
     });
     render(<OpsConsole session={liveSession()} />);
     await screen.findByText("Medic 1");
     const card = (name) => screen.getByText(name).closest("div[class*='rounded-lg']");
-    fireEvent.drop(card("Medic 1"), { dataTransfer: dropData({ crewMemberId: "c8", level: "mvo", fromUnitId: null }) });
+    fireEvent.drop(card("Medic 1"), { dataTransfer: dropData({ crewMemberId: "c8", level: "mvo", canDrive: true, fromUnitId: null }) });
     await waitFor(() => expect(calls.find((c) => c.key === "PUT /crew/c8/unit")?.body).toEqual({ unitId: "u1", seatRole: "driver" }));
-    fireEvent.drop(card("Medic 1"), { dataTransfer: dropData({ crewMemberId: "c9", level: "emt", fromUnitId: null }) });
-    await waitFor(() => expect(calls.find((c) => c.key === "PUT /crew/c9/unit")?.body).toEqual({ unitId: "u1", seatRole: "driver" }));   // EMT-driver paired with the paramedic
-    fireEvent.drop(card("Ambulance 3"), { dataTransfer: dropData({ crewMemberId: "c9", level: "emt", fromUnitId: null }) });
-    await waitFor(() => expect(calls.filter((c) => c.key === "PUT /crew/c9/unit").pop().body).toEqual({ unitId: "u3", seatRole: "non_driver" }));
+    fireEvent.drop(card("Ambulance 2"), { dataTransfer: dropData({ crewMemberId: "c9", level: "emt", canDrive: true, fromUnitId: null }) });
+    await waitFor(() => expect(calls.find((c) => c.key === "PUT /crew/c9/unit")?.body).toEqual({ unitId: "u2", seatRole: "driver" }));
+    fireEvent.drop(card("Ambulance 3"), { dataTransfer: dropData({ crewMemberId: "c10", level: "emt", canDrive: false, fromUnitId: null }) });
+    await waitFor(() => expect(calls.find((c) => c.key === "PUT /crew/c10/unit")?.body).toEqual({ unitId: "u3", seatRole: "non_driver" }));
   });
 
   it("on a phone there's no dragging: tap a person, then tap the unit. A server refusal is shown in words", async () => {
@@ -618,17 +634,18 @@ describe("OPS: crewing units", () => {
     expect(calls.find((c) => c.key === "PUT /crew/c9/unit").body.unitId).toBe("u1");
   });
 
-  it("the D badge swaps driver / non-driver, an MVO's can't be changed, and ✕ takes someone off", async () => {
+  it("allows an eligible MVO or EMT to change seats and disables the Driver action for an ineligible employee", async () => {
     const calls = fakeServer({
-      "GET /units": [U({ unit_designation: "Medic 1", crew: [crew("Dan Driver", "mvo", "driver", "c2"), crew("Eli Emt", "emt", "non_driver", "c3")] })],
-      "GET /ops/roster": [], "GET /unit-checks/status": [], "PATCH /crew/c3/seat": {}, "PUT /crew/c3/unit": {},
+      "GET /units": [U({ unit_designation: "Medic 1", crew: [crew("Dan Driver", "mvo", "driver", "c2", true), crew("Eli Emt", "emt", "non_driver", "c3", true), crew("Sam EMT", "emt", "non_driver", "c4", false)] })],
+      "GET /ops/roster": [], "GET /unit-checks/status": [], "PATCH /crew/c2/seat": {}, "PATCH /crew/c3/seat": {}, "PUT /crew/c3/unit": {},
     });
     render(<OpsConsole session={liveSession()} />);
     await screen.findByText("Eli Emt");
-    fireEvent.click(screen.getByTitle("An MVO always drives"));
+    fireEvent.click(screen.getByTitle("Driver: tap to make non-driver"));
+    await waitFor(() => expect(calls.find((c) => c.key === "PATCH /crew/c2/seat")?.body).toEqual({ seatRole: "non_driver" }));
     fireEvent.click(screen.getByTitle("Tap to make driver"));
     await waitFor(() => expect(calls.find((c) => c.key === "PATCH /crew/c3/seat")?.body).toEqual({ seatRole: "driver" }));
-    expect(calls.some((c) => c.key === "PATCH /crew/c2/seat")).toBe(false);
+    expect(screen.getByTitle("Not eligible to drive — update permission in Team").disabled).toBe(true);
     fireEvent.click(screen.getByLabelText("Take Eli Emt off Medic 1"));
     await waitFor(() => expect(calls.find((c) => c.key === "PUT /crew/c3/unit")?.body).toEqual({ unitId: null }));
   });
@@ -716,7 +733,7 @@ describe("schedule", () => {
 });
 
 describe("OPS and the schedule", () => {
-  const crew = (name, level, role, id) => ({ employeeId: "1", name, role, cert: null, crewMemberId: id, fieldLevel: level });
+  const crew = (name, level, role, id, canDrive = false) => ({ employeeId: "1", name, role, cert: null, crewMemberId: id, fieldLevel: level, canDrive });
   it("lists people on duty first, and 'Crew units as scheduled' shows the plan before changing anything", async () => {
     const calls = fakeServer({
       "GET /units": [{ unit_id: "u1", unit_designation: "Medic 7", capability_level: "ALS", current_status: "out_of_service", crew: [crew("Extra Emt", "emt", "non_driver", "c5")] }],
@@ -858,7 +875,7 @@ describe("team: units can be renamed and deleted", () => {
 });
 
 describe("OPS: vehicles", () => {
-  const crew = (name, level, role, id) => ({ employeeId: "1", name, role, cert: null, crewMemberId: id, fieldLevel: level });
+  const crew = (name, level, role, id, canDrive = false) => ({ employeeId: "1", name, role, cert: null, crewMemberId: id, fieldLevel: level, canDrive });
   const base = (over = {}) => ({
     "GET /units": [{ unit_id: "u1", unit_designation: "Medic 7", capability_level: "ALS", current_status: "available", fleet_vehicle_id: "f1", vehicle_number: "214", crew: [crew("Pat Medic", "paramedic", "non_driver", "c1"), crew("Dan Driver", "mvo", "driver", "c2")] },
       { unit_id: "u2", unit_designation: "BLS 2", capability_level: "BLS", current_status: "out_of_service", fleet_vehicle_id: null, vehicle_number: null, crew: [] }],
