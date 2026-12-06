@@ -591,6 +591,79 @@ test("response-time report: counts and timed intervals by priority, for supervis
   assert.equal((await call("GET", "/reports/response?days=7", null, await tokenFor("boss@b.test"))).body.totalCalls, 0, "another company's calls aren't in it");
 });
 
+test("R7 reports use immutable incident events for each call timeline and remain reporter-only and tenant-scoped", async () => {
+  const supervisorB = await tokenFor("boss@b.test");
+  const crewA = await tokenFor("emt@a.test");
+  const receivedAt = new Date(Date.now() - 14 * 60_000);
+  const assignedAt = new Date(Date.now() - 12 * 60_000);
+  const enRouteAt = new Date(Date.now() - 8 * 60_000);
+  const onSceneAt = new Date(Date.now() - 5 * 60_000);
+  const incidentResponse = await call("POST", "/incidents", {
+    incidentType: "emergency_911", priority: "emergent", sceneAddress: "R7 timeline test location",
+  }, supervisorB);
+  assert.equal(incidentResponse.status, 201, JSON.stringify(incidentResponse.body));
+  const incidentId = incidentResponse.body.incident_id;
+  const [vehicle] = await q(
+    "INSERT INTO vehicles (tenant_id, unit_designation, capability_level) VALUES ($1, 'R7 Report Unit', 'BLS') RETURNING vehicle_id",
+    [TB]
+  );
+  const [unit] = await q(
+    "INSERT INTO units (tenant_id, vehicle_id, current_status) VALUES ($1, $2, 'available') RETURNING unit_id",
+    [TB, vehicle.vehicle_id]
+  );
+  await q(
+    `INSERT INTO incident_unit_assignments (tenant_id, incident_id, unit_id, role, assigned_at)
+     VALUES ($1, $2, $3, 'primary', $4)`,
+    [TB, incidentId, unit.unit_id, assignedAt]
+  );
+  await q(
+    `UPDATE incidents SET call_received_at = $2, dispatched_at = $3
+     WHERE incident_id = $1 AND tenant_id = $4`,
+    [incidentId, receivedAt, assignedAt, TB]
+  );
+  await q(
+    `UPDATE incident_events SET occurred_at = $2
+     WHERE tenant_id = $1 AND incident_id = $3 AND kind = 'call_received'`,
+    [TB, receivedAt, incidentId]
+  );
+  await q(
+    `INSERT INTO incident_events (tenant_id, incident_id, unit_id, kind, actor_user_id, occurred_at)
+     VALUES ($1, $2, $3, 'unit_assigned', $4, $5),
+            ($1, $2, $3, 'unit_en_route', $4, $6),
+            ($1, $2, $3, 'unit_on_scene', $4, $7)`,
+    [TB, incidentId, unit.unit_id, UB, assignedAt, enRouteAt, onSceneAt]
+  );
+  // Deliberately misleading mutable status-history timestamps prove the report
+  // uses the append-only event ledger rather than reconstructing a timeline.
+  await q(
+    `INSERT INTO unit_status_history (tenant_id, unit_id, incident_id, status, recorded_at)
+     VALUES ($1, $2, $3, 'en_route', $4), ($1, $2, $3, 'on_scene', $5)`,
+    [TB, unit.unit_id, incidentId, new Date(assignedAt.getTime() + 30_000), new Date(enRouteAt.getTime() + 30_000)]
+  );
+
+  const response = await call("GET", "/reports/response?days=30", null, supervisorB);
+  assert.equal(response.status, 200);
+  assert.ok(response.body.recentCalls.some((item) => item.incidentId === incidentId));
+  const emergent = response.body.byPriority.find((item) => item.priority === "emergent");
+  assert.ok(emergent);
+  assert.equal(emergent.dispatchMedian, 120);
+  assert.equal(emergent.turnoutMedian, 240);
+  assert.equal(emergent.travelMedian, 180);
+  assert.equal(emergent.responseMedian, 540);
+
+  const timeline = await call("GET", `/reports/calls/${incidentId}/timeline`, null, supervisorB);
+  assert.equal(timeline.status, 200);
+  assert.deepEqual(timeline.body.intervals, { dispatchSeconds: 120, turnoutSeconds: 240, travelSeconds: 180, responseSeconds: 540 });
+  assert.equal(timeline.body.units[0].unitDesignation, "R7 Report Unit");
+  assert.deepEqual(timeline.body.events.map((event) => event.kind), ["call_received", "unit_assigned", "unit_en_route", "unit_on_scene"]);
+  assert.equal(Object.hasOwn(timeline.body.incident, "sceneAddress"), false);
+  assert.equal(Object.hasOwn(timeline.body.incident, "patientName"), false);
+  assert.equal(Object.hasOwn(timeline.body.events[0], "note"), false);
+  assert.equal((await call("GET", `/reports/calls/${incidentId}/timeline`, null, crewA)).status, 403);
+  assert.equal((await call("GET", `/reports/calls/${incidentId}/timeline`, null, await tokenFor("boss@a.test"))).status, 404);
+  assert.equal((await call("GET", "/reports/calls/not-a-uuid/timeline", null, supervisorB)).status, 404);
+});
+
 test("checklist: it's the agency's own, split into vehicle and equipment, importable by paste, and editable only by supervisors", async () => {
   const a = await tokenFor("boss@a.test"), emt = await tokenFor("emt@a.test");
   const all = (await call("GET", "/checklist", null, a)).body;

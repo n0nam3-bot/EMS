@@ -762,14 +762,28 @@ describe("OPS and the schedule", () => {
 
 describe("reports", () => {
   it("formats seconds as minutes:seconds", () => { expect(mmss(null)).toBe("–"); expect(mmss(0)).toBe("0:00"); expect(mmss(65)).toBe("1:05"); expect(mmss(599.6)).toBe("10:00"); });
-  it("shows response intervals by priority with an honest explanation of what's missing", async () => {
-    const calls = fakeServer({ "GET /reports/response": { days: 30, cancelled: 2, totalCalls: 14, daily: [{ day: "2026-10-30", calls: 6 }, { day: "2026-10-31", calls: 8 }],
-      byPriority: [{ priority: "critical", calls: 4, timed: 3, dispatchMedian: 42, dispatchP90: 95, turnoutMedian: 60, turnoutP90: 120, travelMedian: 300, travelP90: 480, responseMedian: 420, responseP90: 700 }, { priority: "routine", calls: 10, timed: 0, dispatchMedian: null, dispatchP90: null, turnoutMedian: null, turnoutP90: null, travelMedian: null, travelP90: null, responseMedian: null, responseP90: null }] } });
+  it("shows event-based response intervals and opens a privacy-limited per-call timeline", async () => {
+    const incidentId = "11111111-1111-4111-8111-111111111111";
+    const calls = fakeServer({
+      "GET /reports/response": { days: 30, cancelled: 2, totalCalls: 14, daily: [{ day: "2026-10-30", calls: 6 }, { day: "2026-10-31", calls: 8 }],
+        recentCalls: [{ incidentId, priority: "critical", incidentType: "emergency_911", callReceivedAt: "2026-10-31T10:00:00.000Z", dispatchedAt: "2026-10-31T10:02:00.000Z", firstOnSceneAt: "2026-10-31T10:09:00.000Z", unitsAssigned: 1, status: "closed" }],
+        byPriority: [{ priority: "critical", calls: 4, timed: 3, dispatchMedian: 42, dispatchP90: 95, turnoutMedian: 60, turnoutP90: 120, travelMedian: 300, travelP90: 480, responseMedian: 420, responseP90: 700 }, { priority: "routine", calls: 10, timed: 0, dispatchMedian: null, dispatchP90: null, turnoutMedian: null, turnoutP90: null, travelMedian: null, travelP90: null, responseMedian: null, responseP90: null }] },
+      [`GET /reports/calls/${incidentId}/timeline`]: { incident: { incidentId, incidentType: "emergency_911", priority: "critical", callReceivedAt: "2026-10-31T10:00:00.000Z", dispatchedAt: "2026-10-31T10:02:00.000Z", status: "closed" },
+        intervals: { dispatchSeconds: 120, turnoutSeconds: 240, travelSeconds: 180, responseSeconds: 540 },
+        units: [{ assignmentId: "a1", unitId: "u1", unitDesignation: "Medic 8", assignedAt: "2026-10-31T10:02:00.000Z", enRouteAt: "2026-10-31T10:06:00.000Z", onSceneAt: "2026-10-31T10:09:00.000Z", turnoutSeconds: 240, travelSeconds: 180 }],
+        events: [{ eventId: "1", kind: "call_received", label: "Call received", occurredAt: "2026-10-31T10:00:00.000Z", actor: "Pat Boss" }, { eventId: "2", kind: "unit_assigned", label: "Unit assigned", occurredAt: "2026-10-31T10:02:00.000Z", unitDesignation: "Medic 8", actor: "Pat Boss" }, { eventId: "3", kind: "unit_en_route", label: "Unit en route", occurredAt: "2026-10-31T10:06:00.000Z", unitDesignation: "Medic 8", actor: "Ed Driver" }, { eventId: "4", kind: "unit_on_scene", label: "Unit on scene", occurredAt: "2026-10-31T10:09:00.000Z", unitDesignation: "Medic 8", actor: "Ed Driver" }] },
+    });
     render(<ReportsConsole session={liveSession()} />);
     expect(await screen.findByText("Critical")).toBeTruthy();
     expect(screen.getByText("7:00 / 11:40")).toBeTruthy();                      // response median / 90th
     expect(screen.getAllByText("– / –").length).toBe(4);                  // routine has no timed calls: all four intervals blank, not zero
-    expect(screen.getByText(/missed taps counts as a call but isn't timed/)).toBeTruthy();
+    expect(screen.getByText(/missing taps remain untimed/i)).toBeTruthy();
+    expect(screen.getAllByText(/Medic 8/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "View timeline" }));
+    expect(await screen.findByText("Call timeline")).toBeTruthy();
+    expect(screen.getByText("Unit en route")).toBeTruthy();
+    expect(screen.getAllByText("4:00").length).toBeGreaterThan(0);
+    expect(calls.some((c) => c.key === `GET /reports/calls/${incidentId}/timeline`)).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "7 days" }));
     await waitFor(() => expect(calls.some((c) => c.url.includes("days=7"))).toBe(true));
   });
