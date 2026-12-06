@@ -2,26 +2,24 @@ name: EMS CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths-ignore:
       - "ems-update*.zip"
       - "uploads/**"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/update-and-setup.yml"
   pull_request:
-    branches:
-      - main
+    branches: [main]
     paths-ignore:
       - "ems-update*.zip"
       - "uploads/**"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/update-and-setup.yml"
   workflow_dispatch:
   workflow_run:
     workflows: ["Update and set up"]
-    types:
-      - completed
-    branches:
-      - main
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -47,22 +45,60 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - name: Check out repository
+      - name: Check out published main without persisting credentials
         uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Set up Node.js 26
         uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
           cache-dependency-path: backend/package-lock.json
+
+      - name: Initialize retained diagnostics
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ems-ci-logs"
+          {
+            echo "workflow=${{ github.workflow }}"
+            echo "run_id=${{ github.run_id }}"
+            echo "run_attempt=${{ github.run_attempt }}"
+            echo "event=${{ github.event_name }}"
+            echo "ref=${{ github.ref }}"
+            echo "sha=${{ github.sha }}"
+            echo "repository=${{ github.repository }}"
+            echo "job=backend"
+          } > "$RUNNER_TEMP/ems-ci-logs/run-metadata.txt"
+
       - name: Install backend dependencies
         working-directory: backend
-        run: npm ci --no-audit --no-fund
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npm ci --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/ems-ci-logs/backend-install.log"
+
       - name: Run every backend test file
         working-directory: backend
         env:
           TEST_DATABASE_URL: postgres://ems_app:ems_ci_only_password@localhost:5432/ems_dispatch_test
-        run: npm test
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/ems-ci-logs/backend-tests.log"
+
+      - name: Retain backend diagnostic logs on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ems-ci-${{ github.run_id }}-backend-failure-logs
+          path: ${{ runner.temp }}/ems-ci-logs/
+          if-no-files-found: warn
+          retention-days: 90
 
   web:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
@@ -70,20 +106,62 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Check out repository
+      - name: Check out published main without persisting credentials
         uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Set up Node.js 26
         uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
           cache-dependency-path: web/package-lock.json
+
+      - name: Initialize retained diagnostics
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ems-ci-logs"
+          {
+            echo "workflow=${{ github.workflow }}"
+            echo "run_id=${{ github.run_id }}"
+            echo "run_attempt=${{ github.run_attempt }}"
+            echo "event=${{ github.event_name }}"
+            echo "ref=${{ github.ref }}"
+            echo "sha=${{ github.sha }}"
+            echo "repository=${{ github.repository }}"
+            echo "job=web"
+          } > "$RUNNER_TEMP/ems-ci-logs/run-metadata.txt"
+
       - name: Install web dependencies
         working-directory: web
-        run: npm ci --no-audit --no-fund
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npm ci --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/ems-ci-logs/web-install.log"
+
       - name: Run web tests
         working-directory: web
-        run: npm test
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/ems-ci-logs/web-tests.log"
+
       - name: Build production web app
         working-directory: web
-        run: npm run build
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npm run build 2>&1 | tee "$RUNNER_TEMP/ems-ci-logs/web-build.log"
+
+      - name: Retain web diagnostic logs on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ems-ci-${{ github.run_id }}-web-failure-logs
+          path: ${{ runner.temp }}/ems-ci-logs/
+          if-no-files-found: warn
+          retention-days: 90
