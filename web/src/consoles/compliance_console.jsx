@@ -193,7 +193,7 @@ export default function ComplianceConsole({ session }) {
       <div className="flex gap-1 px-4 pt-3 border-b" style={{ borderColor: HAIRLINE }}>
         <TabButton active={tab === "certs"} onClick={() => setTab("certs")} icon={ShieldAlert} label="Certs & Fleet" />
         <TabButton active={tab === "pcr"} onClick={() => setTab("pcr")} icon={CheckCircle2} label="PCR Review" />
-        {!live && <TabButton active={tab === "investigations"} onClick={() => setTab("investigations")} icon={ClipboardList} label="Investigations" />}
+        {!live && <TabButton active={tab === "investigations"} onClick={() => setTab("investigations")} icon={ClipboardList} label="Investigations (demo)" />}
       </div>
 
       <div className="p-4">
@@ -276,7 +276,7 @@ export default function ComplianceConsole({ session }) {
         {tab === "investigations" && (
           <div className="flex flex-col gap-3">
             <div className="text-xs px-3 py-2 rounded-md flex items-center gap-1.5" style={{ color: RED, backgroundColor: "rgba(240,85,74,0.08)", border: "1px solid #4A2A26" }}>
-              <AlertTriangle size={13} /> Demo data — unlike Certs & Fleet, this isn't a missing route. There's no investigations table anywhere in this project's schema yet; this tab has been illustrative from the start.
+              <AlertTriangle size={13} /> Demo data only — this is not a live investigation workflow. No investigations table or case-management API exists yet; these examples are illustrative and nothing here is saved.
             </div>
             <Panel title="INVESTIGATION CASES">
               {investigations.map((inv) => (

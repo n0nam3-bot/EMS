@@ -14,6 +14,28 @@ body[data-ems-theme="light"] #root {
   --ems-light-text: #172033;
   --ems-light-muted: #475569;
   --ems-light-accent: #1D4ED8;
+  /* Semantic tokens used by Reports and Audit Trail (R7/R8). */
+  --ems-page: #F3F6FA;
+  --ems-panel: #FFFFFF;
+  --ems-sunken: #F8FAFC;
+  --ems-text: #172033;
+  --ems-subtle: #475569;
+  --ems-muted: #64748B;
+  --ems-border: #CBD5E1;
+  --ems-border-muted: #E2E8F0;
+  --ems-danger: #B91C1C;
+  --ems-danger-bg: #FEF2F2;
+  --ems-danger-border: #FECACA;
+  --ems-success: #047857;
+  --ems-success-bg: #F0FDF4;
+  --ems-success-border: #BBF7D0;
+  --ems-warning: #B45309;
+  --ems-accent: #1D4ED8;
+  --ems-accent-contrast: #FFFFFF;
+  --ems-accent-soft: #EFF6FF;
+  --ems-accent-border: #93C5FD;
+  --ems-info-bg: #EFF6FF;
+  --ems-row-selected: #EAF2FF;
   color: var(--ems-light-text);
 }
 

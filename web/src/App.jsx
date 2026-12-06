@@ -10,6 +10,7 @@ import PlatformConsole from "./consoles/platform_console.jsx";
 import OpsConsole from "./consoles/ops_console.jsx";
 import ScheduleConsole from "./consoles/schedule_console.jsx";
 import ReportsConsole from "./consoles/reports_console.jsx";
+import AuditConsole from "./consoles/audit_console.jsx";
 import { CallDraftTray } from "./consoles/call_form.jsx";
 import { apiRequest } from "./api.js";
 
@@ -24,12 +25,13 @@ const VIEWS = {
   epcr: { label: "ePCR", Component: EpcrCharting },
   qa: { label: "QA/QI", Component: QaConsole },
   reports: { label: "Reports", Component: ReportsConsole },
+  audit: { label: "Audit Trail", Component: AuditConsole },
   compliance: { label: "Compliance", Component: ComplianceConsole },
   team: { label: "Team", Component: TeamConsole },
   platform: { label: "Platform", Component: PlatformConsole },
 };
 const DEMO_VIEWS = ["dispatch", "field", "epcr", "compliance"];
-const VIEW_ORDER = ["dispatch", "ops", "schedule", "field", "epcr", "qa", "reports", "compliance", "team", "platform"];
+const VIEW_ORDER = ["dispatch", "ops", "schedule", "field", "epcr", "qa", "reports", "audit", "compliance", "team", "platform"];
 // Which screens each role is shown. This tidies the menu; what a role may
 // actually DO is enforced by the server, not here. A person with several
 // roles gets every screen any of them gets.
@@ -38,9 +40,9 @@ const ROLE_VIEWS = {
   supervisor: ["dispatch", "ops", "schedule", "reports", "compliance", "team"],
   it_admin: ["ops", "schedule", "reports", "team"],
   qa_qi: ["qa"],
-  compliance_officer: ["reports", "compliance"],
+  compliance_officer: ["reports", "audit", "compliance"],
   biller: ["compliance"],
-  read_only_auditor: ["reports", "compliance"],
+  read_only_auditor: ["reports", "audit", "compliance"],
   crew: ["field"],
 };
 const CLINICAL = ["emt", "aemt", "paramedic"];

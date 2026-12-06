@@ -10,7 +10,7 @@ EMS is a multi-tenant dispatch, field-operations and electronic patient-care-rec
 
 ## What is in the application
 
-The signed-in app has ten role-filtered screen destinations. A person with multiple roles can see more than one screen. The navigation is a usability filter only; it is not an authorization boundary.
+The signed-in app has eleven role-filtered screen destinations after EMS-0004 is applied. A person with multiple roles can see more than one screen. The navigation is a usability filter only; it is not an authorization boundary.
 
 | Screen | Purpose in the current application |
 |---|---|
@@ -21,6 +21,7 @@ The signed-in app has ten role-filtered screen destinations. A person with multi
 | ePCR | Patient-care charting for the clinical fields currently implemented. |
 | QA/QI | Clinical chart review and return/approval workflow. |
 | Reports | Operational and response reporting. |
+| Audit Trail | Read-only audit log search, filtering, cursor paging and per-tenant hash-chain verification for compliance officers and read-only auditors. |
 | Compliance | Certifications, inspections/fleet-related compliance and review tools. |
 | Team | Personnel, units and related administration. |
 | Platform | Separate platform-administrator company/account management. |
