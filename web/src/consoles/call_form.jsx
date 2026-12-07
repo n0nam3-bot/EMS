@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { X, Minus, Plus } from "lucide-react";
 import { apiRequest } from "../api.js";
 import { useLeafletLoader, esc, DEFAULT_VIEW, PICKUP_COLOR, DROPOFF_COLOR } from "./map_kit.jsx";
+import { hasRecordedCapability } from "../dispatch_capability.js";
 
 // ---- shared design tokens ---------------------------------------------------------------
 const HAIRLINE = "#232C3A", PANEL = "#131A24", SUNKEN = "#0D131B";
@@ -78,6 +79,10 @@ export function CallDraftTray({ session }) {
 
   async function submit(d) {
     if (d.form.address.trim().length < 3) return;
+    if (!hasRecordedCapability(d.form.capabilityNeeded)) {
+      patch(d.key, { busy: false, error: "Choose BLS, ALS or CCT before saving this call." });
+      return;
+    }
     patch(d.key, { busy: true, error: "" });
     try {
       if (live) {
@@ -355,9 +360,14 @@ function CallForm({ form, setForm, onSubmit, submitLabel, onSearch, error, busy 
       <Field label="Level of care needed">
         <div className="flex gap-2">
           {["BLS", "ALS", "CCT"].map((cap) => (
-            <button type="button" key={cap} onClick={() => set({ capabilityNeeded: cap })} className="flex-1 text-sm rounded px-2 py-2" style={{ backgroundColor: form.capabilityNeeded === cap ? "#1E3A2E" : SUNKEN, border: form.capabilityNeeded === cap ? "1px solid #2E5943" : `1px solid ${HAIRLINE}`, color: form.capabilityNeeded === cap ? GREEN : TEXT_SECONDARY }}>{cap}</button>
+            <button type="button" key={cap} onClick={() => set({ capabilityNeeded: cap })} aria-pressed={form.capabilityNeeded === cap} className="flex-1 text-sm rounded px-2 py-2" style={{ backgroundColor: form.capabilityNeeded === cap ? "#1E3A2E" : SUNKEN, border: form.capabilityNeeded === cap ? "1px solid #2E5943" : `1px solid ${HAIRLINE}`, color: form.capabilityNeeded === cap ? GREEN : TEXT_SECONDARY }}>{cap}</button>
           ))}
         </div>
+        {!hasRecordedCapability(form.capabilityNeeded) && (
+          <div role="alert" className="rounded px-2 py-1.5 text-xs" style={{ color: AMBER, backgroundColor: "rgba(245,147,74,0.10)", border: `1px solid ${AMBER}` }}>
+            Choose BLS, ALS or CCT before saving this call. Its care level is not currently recorded.
+          </div>
+        )}
       </Field>
       {place("pickup", "Pickup address or facility *", form.address, form.lat != null, "e.g. BronxCare Hospital Center, Bronx")}
       {!picking && <TripPreview pickup={form.lat != null ? { lat: form.lat, lon: form.lon, label: form.address } : null} dest={form.destLat != null ? { lat: form.destLat, lon: form.destLon, label: form.destination } : null} />}
@@ -371,7 +381,7 @@ function CallForm({ form, setForm, onSubmit, submitLabel, onSearch, error, busy 
       <Field label="Notes for the crew"><textarea rows={2} value={form.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Oxygen, stairs, bariatric, isolation…" className="w-full text-sm rounded px-2 py-2" style={{ ...input, resize: "vertical" }} /></Field>
       {note && <div className="text-xs" style={{ color: AMBER }}>{note}</div>}
       {error && <div className="text-xs" style={{ color: RED }}>{error}</div>}
-      <button type="submit" disabled={busy || form.address.trim().length < 3} className="mt-1 text-sm font-medium rounded px-3 py-2.5" style={{ backgroundColor: "#1E3A2E", border: "1px solid #2E5943", color: GREEN, opacity: busy || form.address.trim().length < 3 ? 0.5 : 1 }}>{busy ? "Saving…" : submitLabel}</button>
+      <button type="submit" disabled={busy || form.address.trim().length < 3 || !hasRecordedCapability(form.capabilityNeeded)} className="mt-1 text-sm font-medium rounded px-3 py-2.5" style={{ backgroundColor: "#1E3A2E", border: "1px solid #2E5943", color: GREEN, opacity: busy || form.address.trim().length < 3 || !hasRecordedCapability(form.capabilityNeeded) ? 0.5 : 1 }}>{busy ? "Saving…" : submitLabel}</button>
     </form>
   );
 }

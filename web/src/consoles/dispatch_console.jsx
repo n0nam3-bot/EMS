@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { openCallDraft, setCallNearHint, formFromIncident } from "./call_form.jsx";
 import { useLeafletLoader, DEFAULT_VIEW, esc as escMap, hasFix as mapHasFix, effectivePosition, fetchRoute, PICKUP_COLOR, DROPOFF_COLOR, QUEUED_COLOR } from "./map_kit.jsx";
+import { capabilityNeededLabel, getRecommendation, hasRecordedCapability, normalizeIncidentCapability } from "../dispatch_capability.js";
 import {
   CheckCircle2,
   Navigation,
@@ -128,9 +129,8 @@ function useRoutedEta(unit, incident) {
 }
 
 // ---- Real API client ----------------------------------------------------
-// Mirrors api-client.js exactly (that file is the tested, standalone
-// version of this same logic) — inlined here because a single-file
-// React artifact can't import a sibling module.
+// Mirrors the tested api-client.js request contract while keeping the
+// console's existing request lifecycle local to this component.
 function makeApiRequest(baseUrl, token) {
   return async function request(method, path, body) {
     const res = await fetch(`${baseUrl}${path}`, {
@@ -163,14 +163,6 @@ function normalizeApiUnit(u) {
   };
 }
 
-// The schema has no capability_needed column on incidents at all —
-// a real gap, not something a frontend normalizer can properly fix.
-// This heuristic (critical/emergent implies ALS) is a stand-in, not a
-// substitute for that column actually existing.
-function inferCapabilityNeeded(apiIncident) {
-  return apiIncident.priority === "critical" || apiIncident.priority === "emergent" ? "ALS" : "BLS";
-}
-
 function normalizeApiIncident(i) {
   return {
     id: i.incident_id,
@@ -183,7 +175,7 @@ function normalizeApiIncident(i) {
     contactName: i.contact_name || "",
     contactPhone: i.contact_phone || "",
     notes: i.notes || "",
-    capabilityNeeded: i.capability_needed || inferCapabilityNeeded(i),
+    capabilityNeeded: normalizeIncidentCapability(i),
     callReceivedAt: new Date(i.call_received_at),
     // The API returns each incident's active assignments.
     assignedUnits: (i.assigned_units || []).map((a) => ({ unitId: a.unitId, role: a.role })),
@@ -218,8 +210,6 @@ function makeInitialIncidents(nowMs) {
   ];
 }
 
-// Does this unit's level of care satisfy what the call needs?
-const meetsLevel = (u, need) => need === "BLS" || (need === "ALS" && (u.capability === "ALS" || u.capability === "CCT")) || (need === "CCT" && u.capability === "CCT");
 const hasFix = (o) => o && o.lat != null && o.lon != null;
 
 function nearestOf(pool, incident) {
@@ -232,31 +222,6 @@ function nearestOf(pool, incident) {
     : pool[0];
   const miles = hasFix(incident) && hasFix(unit) ? haversineMiles(unit, incident) : null;
   return { unit, miles, etaMin: miles == null ? null : estimateEtaMinutes(miles) };
-}
-
-// A SUGGESTION, never an assignment. `best` is the nearest crewed unit that is
-// free right now. `soon` is a unit that is finishing a call (at the
-// destination) and is meaningfully closer, worth knowing about before
-// sending something farther away.
-function getRecommendation(incident, units) {
-  const crewed = units.filter((u) => u.crew.length > 0);
-  const free = crewed.filter((u) => u.status === "available");
-  const exact = free.filter((u) => meetsLevel(u, incident.capabilityNeeded));
-  const pool = exact.length > 0 ? exact : free;
-  const best = nearestOf(pool, incident);
-  const finishing = nearestOf(crewed.filter((u) => u.status === "at_destination" && meetsLevel(u, incident.capabilityNeeded)), incident);
-  const soon = finishing && (!best || (finishing.miles != null && best.miles != null && finishing.miles + 0.5 < best.miles)) ? finishing : null;
-  if (!best && !soon) return null;
-  const hasPrimary = incident.assignedUnits.some((a) => a.role === "primary");
-  let role = "support";
-  if (!hasPrimary) {
-    role = "primary";
-  } else if (best && incident.capabilityNeeded === "ALS" && best.unit.capability === "ALS") {
-    const primaryAssignment = incident.assignedUnits.find((a) => a.role === "primary");
-    const primaryUnit = units.find((u) => u.id === primaryAssignment?.unitId);
-    if (primaryUnit && primaryUnit.capability === "BLS") role = "als_intercept";
-  }
-  return { best, soon, isMismatch: Boolean(best) && pool !== exact, role };
 }
 
 // `session` comes from the sign-in screen. Signed in: `live`, real data only,
@@ -924,7 +889,7 @@ function DispatchBar({ incident, unit, onAssign, onClear }) {
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
         <div>
           <span style={{ color: TEXT_FAINT }}>Call: </span>
-          {incident ? <span className="font-semibold">{incident.address} <span style={{ color: PRIORITY_CONFIG[incident.priority].color }}>({PRIORITY_CONFIG[incident.priority].label}, {incident.capabilityNeeded})</span></span> : <span style={{ color: TEXT_FAINT }}>none</span>}
+          {incident ? <span className="font-semibold">{incident.address} <span style={{ color: PRIORITY_CONFIG[incident.priority].color }}>({PRIORITY_CONFIG[incident.priority].label}, {capabilityNeededLabel(incident.capabilityNeeded)})</span></span> : <span style={{ color: TEXT_FAINT }}>none</span>}
         </div>
         <div>
           <span style={{ color: TEXT_FAINT }}>Unit: </span>
@@ -988,7 +953,9 @@ function IncidentRow({ incident, now, units, onAssign, onRelease, onComplete, on
   const ratio = elapsedMs / target;
   const timerColor = ratio > 1 ? "#F0554A" : ratio > 0.7 ? "#F5A623" : TEXT_SECONDARY;
   const assignedUnits = incident.assignedUnits.map((a) => ({ ...a, unit: units.find((u) => u.id === a.unitId) })).filter((a) => a.unit);
-  const rec = getRecommendation(incident, units);
+  const capabilityRecorded = hasRecordedCapability(incident.capabilityNeeded);
+  const capabilityLabel = capabilityNeededLabel(incident.capabilityNeeded);
+  const rec = getRecommendation(incident, units, nearestOf);
   const { routed, status: routeStatus } = useRoutedEta(rec?.best?.unit, incident);
   const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
   const small = { backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}`, color: TEXT_SECONDARY };
@@ -998,8 +965,8 @@ function IncidentRow({ incident, now, units, onAssign, onRelease, onComplete, on
   // A call already covered at the level it needs doesn't need a second suggestion on every row: it shows when the
   // call is opened, or whenever the call still lacks the level it needs (an ALS call with only a BLS unit, say).
   const CAP_RANK = { BLS: 1, ALS: 2, CCT: 3 };
-  const covered = assignedUnits.length > 0 && assignedUnits.some((a) => (CAP_RANK[a.unit.capability] || 0) >= (CAP_RANK[incident.capabilityNeeded] || 0));
-  const showRec = !covered || expanded;
+  const covered = capabilityRecorded && assignedUnits.length > 0 && assignedUnits.some((a) => (CAP_RANK[a.unit.capability] || 0) >= (CAP_RANK[incident.capabilityNeeded] || 0));
+  const showRec = capabilityRecorded && (!covered || expanded);
 
   return (
     <div ref={rowRef} className="px-4 py-2.5 border-b" onClick={() => onSelect && onSelect(incident.id)} style={{ borderColor: "#1B2330", cursor: "pointer", backgroundColor: selected ? "rgba(78,161,240,0.10)" : undefined, boxShadow: selected ? `inset 4px 0 0 ${BLUE}` : undefined }}>
@@ -1010,9 +977,15 @@ function IncidentRow({ incident, now, units, onAssign, onRelease, onComplete, on
               {PRIORITY_CONFIG[incident.priority].label.toUpperCase()}
             </span>
             <span className="text-xs" style={{ color: TEXT_FAINT }}>{TYPE_LABELS[incident.type] || incident.type}</span>
-            <span className="text-xs px-1.5 py-0.5 rounded" style={{ color: TEXT_SECONDARY, backgroundColor: SUNKEN }}>{incident.capabilityNeeded}</span>
+            <span className="text-xs px-1.5 py-0.5 rounded" style={{ color: capabilityRecorded ? TEXT_SECONDARY : AMBER, backgroundColor: capabilityRecorded ? SUNKEN : "rgba(245,147,74,0.12)", border: capabilityRecorded ? undefined : `1px solid ${AMBER}` }}>{capabilityLabel}</span>
             {incident.lat == null && <span className="text-xs px-1.5 py-0.5 rounded" style={{ color: AMBER, backgroundColor: "rgba(245,147,74,0.1)" }} title="Edit the call and use Find to pin it on the map">no map pin</span>}
           </div>
+          {!capabilityRecorded && (
+            <div role="alert" className="mt-2 flex items-start gap-1.5 rounded px-2 py-1.5 text-xs" style={{ color: AMBER, backgroundColor: "rgba(245,147,74,0.10)", border: `1px solid ${AMBER}` }}>
+              <AlertTriangle size={13} className="mt-px shrink-0" />
+              <span><strong>CARE LEVEL NOT RECORDED.</strong> Edit this call and choose BLS, ALS or CCT. Automatic unit recommendations are disabled until the requirement is recorded.</span>
+            </div>
+          )}
           <div className="text-sm mt-1">{incident.address}{incident.detail ? <span style={{ color: TEXT_SECONDARY }}> · {incident.detail}</span> : null}</div>
           {incident.destination && <div className="text-sm" style={{ color: TEXT_SECONDARY }}>→ {incident.destination}</div>}
           {expanded && (incident.patientName || incident.contactName || incident.contactPhone) && (

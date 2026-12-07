@@ -1,0 +1,19 @@
+{
+  "release_id": "EMS-0009",
+  "sequence": 9,
+  "previous_sequence": 8,
+  "title": "Dispatch care-level validation and fail-closed recommendations",
+  "handoff_revision": 9,
+  "previous_handoff_revision": 8,
+  "requires_database": false,
+  "areas": [
+    "dispatch_reliability",
+    "clinical_capability_validation",
+    "recommendation_safety",
+    "regression_tests",
+    "handoff"
+  ],
+  "workflow_companions": [],
+  "receipt_path": "releases/EMS-0009/deployment-receipt.json",
+  "notes": "Prepared Protocol-v3 release candidate. Publication receipt is generated only after candidate tests/build, required approvals and source publication succeed."
+}

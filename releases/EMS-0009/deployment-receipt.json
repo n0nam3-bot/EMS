@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0009-dispatch-capability-validation.zip",
+  "archive_sha256": "737474264eac1343cd2ce645ad088d5cea6f249522a53e87a0d51cc0c3cc48ad",
+  "github_run_attempt": "1",
+  "github_run_id": "47810157632",
+  "handoff_revision": 9,
+  "main_head_before_apply": "e43be71d3830804b1a8ea52b4d06f8eb1f97e161",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-07T11:28:13+00:00",
+  "release_id": "EMS-0009",
+  "release_sequence": 9,
+  "requires_database": false,
+  "source_base_commit": "94107c0d787e803c755e973f4c585935083017c2",
+  "title": "Dispatch care-level validation and fail-closed recommendations"
+}
