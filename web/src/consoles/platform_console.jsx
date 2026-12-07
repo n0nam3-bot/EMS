@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { apiRequest } from "../api.js";
 import { EmsVersionPanel } from "../components/ems_version.jsx";
+import ReleaseManager from "../components/release_manager.jsx";
 
 const HAIRLINE = "#232C3A", PANEL = "#131A24", VOID = "#0A0E13", SUNKEN = "#0D131B";
 const TEXT_PRIMARY = "#E7ECF2", TEXT_SECONDARY = "#A9B6C6", TEXT_FAINT = "#8795AB";
@@ -56,6 +57,7 @@ export default function PlatformConsole({ session }) {
         <div className="text-xs mt-1" style={{ color: TEXT_SECONDARY }}>You can create companies and help with sign-in problems. You can't see any company's calls or patient records, and every action here is written to that company's audit log.</div>
       </div>
       <EmsVersionPanel apiBaseUrl={session.apiBaseUrl} />
+      <ReleaseManager session={session} />
       <div className="p-4 flex flex-col gap-3" style={{ maxWidth: "860px" }}>
         {error && <div className="text-sm px-3 py-2 rounded-md" style={{ color: RED, backgroundColor: "rgba(240,85,74,0.1)", border: "1px solid #593434" }}>{error}</div>}
         {notice && <div className="text-sm px-3 py-2 rounded-md" style={{ color: GREEN, backgroundColor: "rgba(52,211,153,0.08)", border: "1px solid #2E5943" }}>{notice}</div>}

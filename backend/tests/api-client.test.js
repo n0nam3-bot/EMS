@@ -113,9 +113,9 @@ test("GET /version exposes the shared EMS release without authentication or tena
   assert.match(response.headers.get("cache-control") || "", /no-store/i);
   const version = await response.json();
   assert.equal(version.product, "EMS Dispatch & Operations");
-  assert.equal(version.releaseId, "EMS-0008");
-  assert.equal(version.releaseSequence, 8);
-  assert.equal(version.backendBuild, 18);
+  assert.equal(version.releaseId, "EMS-0010");
+  assert.equal(version.releaseSequence, 10);
+  assert.equal(version.backendBuild, 19);
   assert.ok(["production", "preview", "development", "vercel", "local"].includes(version.channel));
   assert.ok(version.sourceCommit === null || /^[0-9a-f]{40}$/.test(version.sourceCommit));
   assert.equal("tenant_id" in version, false);

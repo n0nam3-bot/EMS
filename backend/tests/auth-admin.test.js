@@ -744,9 +744,12 @@ test("the platform admin runs companies and helps accounts, with its own session
 
   const companyToken = await tokenFor("boss@a.test");
   assert.equal((await call("GET", "/platform/tenants", null, companyToken)).status, 401, "a company session can't reach the platform");
+  assert.equal((await call("GET", "/platform/releases", null, companyToken)).status, 401, "company sessions cannot inspect the privileged release catalog");
+  assert.equal((await call("POST", "/platform/releases/deploy", { releaseId: "EMS-0010", target: "shared" }, companyToken)).status, 401, "company sessions cannot queue production deployments");
   assert.equal((await call("GET", "/units", null, root)).status, 401, "a platform session can't reach company data");
   assert.equal((await call("GET", "/incidents", null, root)).status, 401);
   assert.equal((await call("GET", "/platform/tenants", null, null)).status, 401);
+  assert.equal((await call("GET", "/platform/releases", null, null)).status, 401);
 
   assert.deepEqual((await call("GET", "/platform/tenants", null, root)).body.map((t) => t.display_name), ["Company A", "Company B"]);
   assert.equal((await call("POST", "/platform/tenants", { name: "Company C", state: "NY", ownerEmail: "boss@a.test", ownerName: "Dup Owner", ownerPassword: PW }, root)).status, 409, "an email already in use can't start a company");

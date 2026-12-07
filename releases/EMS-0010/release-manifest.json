@@ -1,0 +1,14 @@
+{
+  "project_id": "n0nam3-bot/EMS",
+  "release_id": "EMS-0010",
+  "release_sequence": 10,
+  "previous_sequence": 9,
+  "title": "Platform Release Manager and shared production deployment control",
+  "base_commit": "94107c0d787e803c755e973f4c585935083017c2",
+  "schema_version": 3,
+  "requires_database": false,
+  "handoff_revision": 10,
+  "protected_workflow_companion": ".github/workflows/deploy-release.yml",
+  "deployment_scope": "shared",
+  "company_specific_deployments": "deferred_to_R19"
+}

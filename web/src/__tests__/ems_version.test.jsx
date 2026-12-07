@@ -5,9 +5,9 @@ import { AboutEmsButton, EmsVersionPanel } from "../components/ems_version.jsx";
 
 const payload = {
   product: "EMS Dispatch & Operations",
-  releaseId: "EMS-0008",
-  releaseSequence: 8,
-  backendBuild: 18,
+  releaseId: "EMS-0010",
+  releaseSequence: 10,
+  backendBuild: 19,
   channel: "production",
   sourceCommit: "0123456789abcdef0123456789abcdef01234567",
 };
@@ -21,18 +21,18 @@ describe("About EMS version visibility", () => {
     render(<AboutEmsButton apiBaseUrl="https://ems.example.test/api" />);
     expect(fetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "About EMS" }));
-    expect(await screen.findByText("EMS-0008")).toBeTruthy();
+    expect(await screen.findByText("EMS-0010")).toBeTruthy();
     expect(screen.getByText(/All companies using this shared EMS deployment run the same application release/)).toBeTruthy();
     expect(fetch).toHaveBeenCalledWith("https://ems.example.test/api/version", expect.objectContaining({ cache: "no-store", method: "GET" }));
     expect(screen.getByText("Production")).toBeTruthy();
-    expect(screen.getByText("18")).toBeTruthy();
+    expect(screen.getByText("19")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close About EMS" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("shows the same deployed release in the Platform administration panel", async () => {
     render(<EmsVersionPanel apiBaseUrl="https://ems.example.test/api" />);
-    expect(await screen.findByText("EMS-0008")).toBeTruthy();
+    expect(await screen.findByText("EMS-0010")).toBeTruthy();
     expect(screen.getByText("Shared by all companies on this deployment.")).toBeTruthy();
     expect(fetch).toHaveBeenCalledWith("https://ems.example.test/api/version", expect.objectContaining({ cache: "no-store" }));
   });
@@ -41,6 +41,6 @@ describe("About EMS version visibility", () => {
     fetch.mockResolvedValueOnce(response({ error: "unavailable" }, false));
     render(<EmsVersionPanel apiBaseUrl="https://ems.example.test/api" />);
     expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.queryByText("EMS-0008")).toBeNull();
+    expect(screen.queryByText("EMS-0010")).toBeNull();
   });
 });

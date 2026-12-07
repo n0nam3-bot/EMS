@@ -97,14 +97,14 @@ if (!ON_VERCEL) {
   app.set("io", io);
 }
 // Public deployment metadata: no tenant, user, patient or operational data.
-// Keep this separate from /health's backend build marker (currently 18).
+// Keep this separate from /health's backend build marker (currently 19).
 app.get(["/version", "/api/version"], (req, res) => {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("Pragma", "no-cache");
   res.json(publicEmsVersion());
 });
 // Before the routers: they require a login, health and version do not.
-app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 18, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
+app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 19, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
 // Sign-in first: every router below demands a session, login is the one thing that can't.
 app.use("/api", authRoutes);
 app.use("/api", platformRoutes);

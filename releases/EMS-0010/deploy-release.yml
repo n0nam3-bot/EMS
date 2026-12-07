@@ -1,0 +1,212 @@
+name: Deploy published EMS release
+run-name: Deploy ${{ inputs.release_id }} to shared EMS production
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: "Published EMS release ID (example: EMS-0009)"
+        required: true
+        type: string
+      requested_by:
+        description: Platform administrator ID recorded by Release Manager
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ems-shared-production-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Validate and deploy shared production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - name: Check out full release history
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate requested published release and source commit
+        id: target
+        shell: bash
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+          REQUESTED_BY: ${{ inputs.requested_by }}
+        run: |
+          set -Eeuo pipefail
+          if [[ ! "$RELEASE_ID" =~ ^EMS-[0-9]{4}$ ]]; then
+            echo "Invalid release ID. Expected EMS-####." >&2
+            exit 1
+          fi
+          if [[ -n "$REQUESTED_BY" && ! "$REQUESTED_BY" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "The requesting platform administrator reference is invalid." >&2
+            exit 1
+          fi
+
+          expected_subject="Apply ${RELEASE_ID} (validated EMS update)"
+          mapfile -t matches < <(git log origin/main --format='%H' --fixed-strings --grep="$expected_subject")
+          if [[ "${#matches[@]}" -ne 1 ]]; then
+            echo "Expected exactly one published apply commit for ${RELEASE_ID}; found ${#matches[@]}." >&2
+            exit 1
+          fi
+          target_sha="${matches[0]}"
+          actual_subject="$(git show -s --format=%s "$target_sha")"
+          if [[ "$actual_subject" != "$expected_subject" ]]; then
+            echo "Release commit subject does not match the selected release." >&2
+            exit 1
+          fi
+
+          receipt_path="releases/${RELEASE_ID}/deployment-receipt.json"
+          git show "${target_sha}:${receipt_path}" > "$RUNNER_TEMP/ems-release-receipt.json"
+          git show "${target_sha}:backend/backend_version.js" > "$RUNNER_TEMP/ems-backend-version.js"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const id = process.env.RELEASE_ID;
+          const expectedSequence = Number(id.slice(-4));
+          const receipt = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/ems-release-receipt.json`, 'utf8'));
+          const source = fs.readFileSync(`${process.env.RUNNER_TEMP}/ems-backend-version.js`, 'utf8');
+          const sha = /^[a-f0-9]{64}$/i.test(receipt.archive_sha256 || '');
+          const ok = receipt.project_id?.toLowerCase() === 'n0nam3-bot/ems'
+            && receipt.release_id === id
+            && Number(receipt.release_sequence) === expectedSequence
+            && sha
+            && receipt.preflight === 'passed_backend_postgis_web_tests_and_production_build'
+            && receipt.requires_database === false
+            && Number.isFinite(Date.parse(receipt.published_at_utc || ''))
+            && source.includes(`releaseId: "${id}"`)
+            && source.includes(`releaseSequence: ${expectedSequence}`);
+          if (!ok) {
+            console.error('Published receipt or release source failed validation.');
+            process.exit(1);
+          }
+          NODE
+          echo "target_sha=$target_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Verify live deployment will move forward only
+        id: live
+        shell: bash
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          set -Eeuo pipefail
+          live_json="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 https://ems-delta-indol.vercel.app/api/version)"
+          printf '%s' "$live_json" > "$RUNNER_TEMP/ems-live-version.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const live = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/ems-live-version.json`, 'utf8'));
+          const wantedId = process.env.RELEASE_ID;
+          const wantedSeq = Number(wantedId.slice(-4));
+          if (!Number.isInteger(live.releaseSequence) || !/^EMS-[0-9]{4}$/.test(live.releaseId || '') || live.channel !== 'production') {
+            console.error('The live production version endpoint did not return valid production metadata.');
+            process.exit(1);
+          }
+          if (live.releaseSequence > wantedSeq) {
+            console.error(`Refusing rollback: production is already on ${live.releaseId}, newer than ${wantedId}.`);
+            process.exit(1);
+          }
+          if (live.releaseSequence === wantedSeq) {
+            if (live.releaseId !== wantedId) {
+              console.error('Release sequence matches but release ID differs; refusing deployment.');
+              process.exit(1);
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'already_current=true\n');
+          } else {
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'already_current=false\n');
+          }
+          NODE
+
+      - name: Report already-current release
+        if: steps.live.outputs.already_current == 'true'
+        run: echo "${{ inputs.release_id }} is already serving production. No redeployment was needed." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validate Vercel deployment credentials
+        if: steps.live.outputs.already_current != 'true'
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -Eeuo pipefail
+          test -n "$VERCEL_TOKEN" || { echo "Missing VERCEL_TOKEN GitHub Actions secret." >&2; exit 1; }
+          test -n "$VERCEL_ORG_ID" || { echo "Missing VERCEL_ORG_ID GitHub Actions secret." >&2; exit 1; }
+          test -n "$VERCEL_PROJECT_ID" || { echo "Missing VERCEL_PROJECT_ID GitHub Actions secret." >&2; exit 1; }
+
+      - name: Prepare exact published source tree
+        if: steps.live.outputs.already_current != 'true'
+        id: source
+        shell: bash
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          set -Eeuo pipefail
+          expected_subject="Apply ${RELEASE_ID} (validated EMS update)"
+          target_sha="${{ steps.target.outputs.target_sha }}"
+          source_dir="$RUNNER_TEMP/ems-release-source"
+          git worktree add --detach "$source_dir" "$target_sha"
+          echo "source_dir=$source_dir" >> "$GITHUB_OUTPUT"
+          echo "target_sha=$target_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Build and deploy exact release to Vercel production
+        if: steps.live.outputs.already_current != 'true'
+        working-directory: ${{ steps.source.outputs.source_dir }}
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p .vercel
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          fs.writeFileSync('.vercel/project.json', JSON.stringify({ projectId: process.env.VERCEL_PROJECT_ID, orgId: process.env.VERCEL_ORG_ID }));
+          NODE
+          npm install --global vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      - name: Confirm the selected release is live
+        if: steps.live.outputs.already_current != 'true'
+        shell: bash
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          set -Eeuo pipefail
+          for attempt in $(seq 1 30); do
+            live_json="$(curl --fail --silent https://ems-delta-indol.vercel.app/api/version || true)"
+            if node --input-type=module -e '
+              let body; try { body = JSON.parse(process.argv[1]); } catch { process.exit(1); }
+              if (body.releaseId === process.env.RELEASE_ID && Number(body.releaseSequence) === Number(process.env.RELEASE_ID.slice(-4)) && body.channel === "production") process.exit(0);
+              process.exit(1);
+            ' "$live_json"; then
+              echo "${RELEASE_ID} is confirmed on shared production." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Deployment command completed, but /api/version did not confirm ${RELEASE_ID}. Manual investigation is required." >&2
+          exit 1
+
+      - name: Record deployment request context
+        if: always()
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+          REQUESTED_BY: ${{ inputs.requested_by }}
+        run: |
+          {
+            echo "## EMS shared production deployment"
+            echo "- Release requested: ${RELEASE_ID}"
+            echo "- Platform admin reference: ${REQUESTED_BY:-not supplied}"
+            echo "- Scope: all companies on the shared deployment"
+            echo "- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } >> "$GITHUB_STEP_SUMMARY"

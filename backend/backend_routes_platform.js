@@ -17,6 +17,8 @@ import express from "express";
 import pool from "./backend_db.js";
 import { verifyPlatformToken } from "./backend_auth.js";
 import { hashPassword } from "./backend_passwords.js";
+import { EMS_VERSION } from "./backend_version.js";
+import { createReleaseManagerClient, ReleaseManagerError } from "./platform_release_manager.js";
 
 const router = express.Router();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,6 +36,59 @@ async function platformAuth(req, res, next) {
 router.use("/platform", platformAuth);
 
 router.get("/platform/me", (req, res) => res.json(req.platformAdmin));
+
+function releaseManagerError(res, error) {
+  if (error instanceof ReleaseManagerError && error.code === "EMS_RELEASE_MANAGER_NOT_CONFIGURED") {
+    return res.status(503).json({ error: "Release Manager setup is incomplete. Follow the EMS-0010 Release Manager setup guide." });
+  }
+  if (error instanceof ReleaseManagerError && error.code === "EMS_RELEASE_INVALID_ID") {
+    return res.status(400).json({ error: error.message });
+  }
+  if (error instanceof ReleaseManagerError && error.code === "EMS_RELEASE_INVALID_ACTOR") {
+    return res.status(401).json({ error: error.message });
+  }
+  if (error instanceof ReleaseManagerError && error.code === "EMS_RELEASE_GITHUB_AUTH_FAILED") {
+    return res.status(503).json({ error: "Release Manager could not authenticate with GitHub. Check its installation and permissions." });
+  }
+  if (error instanceof ReleaseManagerError) {
+    return res.status(502).json({ error: error.message });
+  }
+  console.error("Platform Release Manager request failed:", error?.message || error);
+  return res.status(500).json({ error: "Release Manager could not complete the request." });
+}
+
+router.get("/platform/releases", async (req, res) => {
+  try {
+    const releases = await createReleaseManagerClient().listPublishedReleases();
+    res.setHeader("Cache-Control", "no-store, max-age=0");
+    res.json({
+      current: { releaseId: EMS_VERSION.releaseId, releaseSequence: EMS_VERSION.releaseSequence },
+      deploymentScope: "shared",
+      releases,
+    });
+  } catch (error) {
+    releaseManagerError(res, error);
+  }
+});
+
+router.post("/platform/releases/deploy", async (req, res) => {
+  try {
+    const releaseId = String(req.body?.releaseId || "");
+    const target = String(req.body?.target || "shared");
+    if (target !== "shared") return res.status(400).json({ error: "Only the shared production deployment is available. Company-isolated deployments are not configured." });
+    const client = createReleaseManagerClient();
+    const releases = await client.listPublishedReleases();
+    const release = releases.find((item) => item.releaseId === releaseId);
+    if (!release) return res.status(404).json({ error: "That release is not in the verified published release catalog." });
+    if (release.releaseSequence <= EMS_VERSION.releaseSequence) {
+      return res.status(409).json({ error: "Only a newer release can be deployed from Release Manager. Older releases require a separate, reviewed rollback procedure." });
+    }
+    const queued = await client.dispatchDeployment(releaseId, req.platformAdmin.id);
+    res.status(202).json({ ...queued, status: "queued", message: `${releaseId} was queued for the shared production deployment. It is not deployed yet.` });
+  } catch (error) {
+    releaseManagerError(res, error);
+  }
+});
 
 router.get("/platform/tenants", async (req, res) => {
   res.json((await pool.query("SELECT * FROM platform_list_tenants()")).rows);
