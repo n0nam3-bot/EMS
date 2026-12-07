@@ -25,8 +25,68 @@ permissions:
   contents: read
 
 jobs:
+  publication_gate:
+    name: Confirm a release was published before post-update CI
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.decide.outputs.should_run }}
+    steps:
+      - name: Check out main without persisting credentials when evaluating an updater run
+        if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' }}
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require a newly published EMS release receipt
+        id: decide
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          UPDATER_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          UPDATER_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$EVENT_NAME" != "workflow_run" ]]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "Direct push, pull request, or manual CI run; normal CI policy applies."
+            exit 0
+          fi
+          if [[ "$UPDATER_CONCLUSION" != "success" ]]; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "Updater did not succeed; post-publication CI is intentionally skipped."
+            exit 0
+          fi
+          if [[ ! "$UPDATER_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "Updater event did not provide a valid source commit SHA; no release CI is started."
+            exit 0
+          fi
+          git fetch origin main --quiet
+          if ! git cat-file -e "${UPDATER_HEAD_SHA}^{commit}" 2>/dev/null; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "Updater head commit is not present in this checkout."
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor "$UPDATER_HEAD_SHA" origin/main; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "Updater head is not an ancestor of current main; refusing to verify an ambiguous source state."
+            exit 0
+          fi
+          receipts="$(git diff --name-only --diff-filter=ACMR "$UPDATER_HEAD_SHA"..origin/main -- 'uploads/processed/EMS-*.json')"
+          if [[ -n "$receipts" ]]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "A new processed EMS release receipt exists after the updater head:"
+            printf '%s\n' "$receipts"
+          else
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "Successful updater run did not publish a release receipt (for example, a deletion-only inbox cleanup); no post-publication CI is needed."
+          fi
+
   backend:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    needs: publication_gate
+    if: ${{ always() && needs.publication_gate.result == 'success' && needs.publication_gate.outputs.should_run == 'true' }}
     name: Backend tests (PostgreSQL 16 + PostGIS)
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -101,7 +161,8 @@ jobs:
           retention-days: 90
 
   web:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    needs: publication_gate
+    if: ${{ always() && needs.publication_gate.result == 'success' && needs.publication_gate.outputs.should_run == 'true' }}
     name: Web tests and production build
     runs-on: ubuntu-latest
     timeout-minutes: 25
