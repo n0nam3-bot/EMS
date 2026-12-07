@@ -421,8 +421,15 @@ jobs:
               handoff_spec = manifest.get("handoff")
               if not isinstance(handoff_spec, dict):
                   reject("Manifest handoff must be an object.")
-              if handoff_spec.get("path") != HANDOFF_PATH or handoff_spec.get("merge_strategy") != "git-three-way":
-                  reject("Manifest handoff must identify HANDOFF.md and use git-three-way.")
+              handoff_merge_strategy = handoff_spec.get("merge_strategy")
+              if handoff_spec.get("path") != HANDOFF_PATH or handoff_merge_strategy not in ("git-three-way", "clean-replace-with-backup"):
+                  reject("Manifest handoff must identify HANDOFF.md and use an approved merge strategy.")
+              if handoff_merge_strategy == "clean-replace-with-backup":
+                  expected_backup = "releases/EMS-0008/HANDOFF-BEFORE-CLEANUP.md"
+                  if release_id != "EMS-0008" or sequence != 8 or previous_sequence != 7:
+                      reject("clean-replace-with-backup is permitted only for EMS-0008 sequence 8 after sequence 7.")
+                  if handoff_spec.get("backup_path") != expected_backup:
+                      reject("EMS-0008 HANDOFF cleanup must preserve the previous document at the exact approved backup path.")
               if handoff_spec.get("base_member") != HANDOFF_BASE_MEMBER:
                   reject(f"Manifest handoff.base_member must be {HANDOFF_BASE_MEMBER}.")
               base_revision = handoff_spec.get("base_revision")
@@ -431,6 +438,8 @@ jobs:
                   reject("handoff.base_revision must be a non-negative integer.")
               if isinstance(target_revision, bool) or not isinstance(target_revision, int) or target_revision != base_revision + 1:
                   reject("handoff.revision must be exactly base_revision + 1.")
+              if handoff_merge_strategy == "clean-replace-with-backup" and (base_revision != 7 or target_revision != 8):
+                  reject("EMS-0008 HANDOFF cleanup must advance revision 7 to revision 8 exactly.")
               if summary_path:
                   with open(summary_path, "a", encoding="utf-8") as summary:
                       summary.write(f"- HANDOFF revision: **{target_revision}** (base {base_revision})\n")
@@ -521,6 +530,19 @@ jobs:
                       f"HANDOFF revision mismatch: current revision is {current_handoff_revision}; "
                       f"archive expects base_revision={base_revision} and revision={target_revision}."
                   )
+              if handoff_merge_strategy == "clean-replace-with-backup":
+                  base_marker = handoff_marker(base_handoff_bytes.decode("utf-8"))
+                  if not (
+                      current_sequence == 7 and current_handoff_revision == 7
+                      and current_marker.get("release_id") == "EMS-0007"
+                      and current_marker.get("release_sequence") == 7
+                      and current_marker.get("revision") == 7
+                      and base_marker is not None
+                      and base_marker.get("release_id") == "EMS-0007"
+                      and base_marker.get("release_sequence") == 7
+                      and base_marker.get("revision") == 7
+                  ):
+                      reject("The one-time HANDOFF cleanup requires the exact live and embedded EMS-0007 / revision-7 baseline.")
 
               files = manifest.get("files")
               deletions = manifest.get("deletions", [])
@@ -663,209 +685,231 @@ jobs:
                   missing = sorted(expected_members - actual_members)
                   reject(f"ZIP contents do not match manifest. Extra={extra}; missing={missing}.")
 
+              handoff_backup_path = None
+              handoff_backup_source = None
+              if handoff_merge_strategy == "clean-replace-with-backup":
+                  handoff_backup_path = handoff_spec["backup_path"]
+                  backup_target = ROOT.joinpath(*PurePosixPath(handoff_backup_path).parts)
+                  if backup_target.exists() or backup_target.is_symlink():
+                      reject(f"HANDOFF cleanup backup already exists: {handoff_backup_path}; refusing to overwrite it.")
+                  if handoff_backup_path in seen_paths:
+                      reject("HANDOFF cleanup backup path must not also appear in the package file/deletion manifest.")
+                  backup_source = Path(os.environ["RUNNER_TEMP"]) / "ems-handoff-before-cleanup.md"
+                  backup_source.write_bytes(current_handoff_path.read_bytes())
+                  handoff_backup_source = str(backup_source)
+                  handoff_conflict_count = 0
+                  merged_handoff = incoming_handoff
+                  payloads[HANDOFF_PATH] = merged_handoff.encode("utf-8")
+                  if summary_path:
+                      with open(summary_path, "a", encoding="utf-8") as summary:
+                          summary.write("\n## HANDOFF cleanup\n")
+                          summary.write("- Strategy: one-time clean replacement from EMS-0007 / revision 7.\n")
+                          summary.write(f"- Exact pre-cleanup live document will be preserved at `{handoff_backup_path}`.\n")
+                          summary.write("- Subsequent releases return to git-three-way reconciliation.\n")
+              else:
                   # HANDOFF reconciliation v2.1:
-              # - Strip the machine metadata marker from all three bodies; it is validated
-              #   independently and regenerated exactly once after the merge.
-              # - Apply a normal three-way merge for disjoint edits.
-              # - If the same passage was edited on both sides, preserve BOTH versions in
-              #   a collapsible, HTML-escaped block instead of stopping the entire release.
-              #   The current main text is listed first; incoming text and common base are
-              #   retained for audit. No human text is silently discarded.
-              def strip_handoff_meta(text):
-                  return re.sub(r"(?m)^<!-- EMS-HANDOFF-META \{[^\n]+\} -->\r?\n?", "", text, count=1)
+                  # - Strip the machine metadata marker from all three bodies; it is validated
+                  #   independently and regenerated exactly once after the merge.
+                  # - Apply a normal three-way merge for disjoint edits.
+                  # - If the same passage was edited on both sides, preserve BOTH versions in
+                  #   a collapsible, HTML-escaped block instead of stopping the entire release.
+                  #   The current main text is listed first; incoming text and common base are
+                  #   retained for audit. No human text is silently discarded.
+                  def strip_handoff_meta(text):
+                      return re.sub(r"(?m)^<!-- EMS-HANDOFF-META \{[^\n]+\} -->\r?\n?", "", text, count=1)
 
 
-              def convert_handoff_conflicts(merge_text, release_id):
-                  lines = merge_text.splitlines()
-                  output = []
-                  index = 0
-                  conflict_count = 0
-
-                  while index < len(lines):
-                      line = lines[index]
-                      if not line.startswith("<<<<<<< "):
-                          if line.startswith("||||||| ") or line == "=======" or line.startswith(">>>>>>> "):
-                              reject("HANDOFF merge produced an unexpected conflict marker outside a conflict block.")
-                          output.append(line)
-                          index += 1
-                          continue
-
-                      conflict_count += 1
-                      current_lines = []
-                      base_lines = []
-                      incoming_lines = []
-                      index += 1
-                      section = "current"
-                      saw_separator = False
-                      saw_end = False
+                  def convert_handoff_conflicts(merge_text, release_id):
+                      lines = merge_text.splitlines()
+                      output = []
+                      index = 0
+                      conflict_count = 0
 
                       while index < len(lines):
                           line = lines[index]
-                          if line.startswith("||||||| ") and section == "current":
-                              section = "base"
+                          if not line.startswith("<<<<<<< "):
+                              if line.startswith("||||||| ") or line == "=======" or line.startswith(">>>>>>> "):
+                                  reject("HANDOFF merge produced an unexpected conflict marker outside a conflict block.")
+                              output.append(line)
                               index += 1
                               continue
-                          if line == "=======" and section in ("current", "base"):
-                              section = "incoming"
-                              saw_separator = True
-                              index += 1
-                              continue
-                          if line.startswith(">>>>>>> ") and section == "incoming":
-                              saw_end = True
-                              index += 1
-                              break
-                          if line.startswith(("<<<<<<< ", "||||||| ", ">>>>>>> ")) or line == "=======":
-                              reject("HANDOFF merge produced malformed or nested conflict markers; no files were written.")
-                          if section == "current":
-                              current_lines.append(line)
-                          elif section == "base":
-                              base_lines.append(line)
-                          else:
-                              incoming_lines.append(line)
+
+                          conflict_count += 1
+                          current_lines = []
+                          base_lines = []
+                          incoming_lines = []
                           index += 1
+                          section = "current"
+                          saw_separator = False
+                          saw_end = False
 
-                      if not saw_separator or not saw_end:
-                          reject("HANDOFF merge conflict block was incomplete; no files were written.")
+                          while index < len(lines):
+                              line = lines[index]
+                              if line.startswith("||||||| ") and section == "current":
+                                  section = "base"
+                                  index += 1
+                                  continue
+                              if line == "=======" and section in ("current", "base"):
+                                  section = "incoming"
+                                  saw_separator = True
+                                  index += 1
+                                  continue
+                              if line.startswith(">>>>>>> ") and section == "incoming":
+                                  saw_end = True
+                                  index += 1
+                                  break
+                              if line.startswith(("<<<<<<< ", "||||||| ", ">>>>>>> ")) or line == "=======":
+                                  reject("HANDOFF merge produced malformed or nested conflict markers; no files were written.")
+                              if section == "current":
+                                  current_lines.append(line)
+                              elif section == "base":
+                                  base_lines.append(line)
+                              else:
+                                  incoming_lines.append(line)
+                              index += 1
 
-                      current_text = "\n".join(current_lines).strip("\n")
-                      incoming_text = "\n".join(incoming_lines).strip("\n")
-                      base_text = "\n".join(base_lines).strip("\n")
-                      detail = [
-                          "<details>",
-                          f"<summary>Concurrent HANDOFF edits retained — {html.escape(release_id)} (overlap {conflict_count})</summary>",
-                          "",
-                          "<pre>",
-                          "CURRENT MAIN VERSION (preserved)",
-                          html.escape(current_text),
-                          "",
-                          f"INCOMING RELEASE VERSION {html.escape(release_id)} (preserved)",
-                          html.escape(incoming_text),
-                      ]
-                      if base_lines:
-                          detail.extend(["", "COMMON BASE VERSION (for comparison)", html.escape(base_text)])
-                      detail.extend(["</pre>", "</details>"])
-                      output.extend(detail)
+                          if not saw_separator or not saw_end:
+                              reject("HANDOFF merge conflict block was incomplete; no files were written.")
 
-                  return "\n".join(output).rstrip() + "\n", conflict_count
+                          current_text = "\n".join(current_lines).strip("\n")
+                          incoming_text = "\n".join(incoming_lines).strip("\n")
+                          base_text = "\n".join(base_lines).strip("\n")
+                          detail = [
+                              "<details>",
+                              f"<summary>Concurrent HANDOFF edits retained — {html.escape(release_id)} (overlap {conflict_count})</summary>",
+                              "",
+                              "<pre>",
+                              "CURRENT MAIN VERSION (preserved)",
+                              html.escape(current_text),
+                              "",
+                              f"INCOMING RELEASE VERSION {html.escape(release_id)} (preserved)",
+                              html.escape(incoming_text),
+                          ]
+                          if base_lines:
+                              detail.extend(["", "COMMON BASE VERSION (for comparison)", html.escape(base_text)])
+                          detail.extend(["</pre>", "</details>"])
+                          output.extend(detail)
+
+                      return "\n".join(output).rstrip() + "\n", conflict_count
 
 
-              base_body = strip_handoff_meta(base_handoff_bytes.decode("utf-8"))
-              current_body = strip_handoff_meta(current_handoff_path.read_text(encoding="utf-8"))
-              incoming_body = strip_handoff_meta(payloads[HANDOFF_PATH].decode("utf-8"))
+                  base_body = strip_handoff_meta(base_handoff_bytes.decode("utf-8"))
+                  current_body = strip_handoff_meta(current_handoff_path.read_text(encoding="utf-8"))
+                  incoming_body = strip_handoff_meta(payloads[HANDOFF_PATH].decode("utf-8"))
 
-              with tempfile.TemporaryDirectory(prefix="ems-handoff-merge-") as temp_dir:
-                  temp_dir = Path(temp_dir)
-                  base_file = temp_dir / "base.md"
-                  current_file = temp_dir / "current.md"
-                  incoming_file = temp_dir / "incoming.md"
-                  base_file.write_text(base_body, encoding="utf-8")
-                  current_file.write_text(current_body, encoding="utf-8")
-                  incoming_file.write_text(incoming_body, encoding="utf-8")
-                  merged = subprocess.run(
-                      [
-                          "git", "merge-file", "--stdout", "--diff3", "--marker-size=7",
-                          "-L", "CURRENT MAIN HANDOFF", "-L", "EMBEDDED BASE HANDOFF",
-                          "-L", f"{release_id} INCOMING HANDOFF",
-                          str(current_file), str(base_file), str(incoming_file),
-                      ],
-                      stdout=subprocess.PIPE,
-                      stderr=subprocess.PIPE,
-                  )
-                  if merged.returncode < 0:
-                      reject("Git could not perform the HANDOFF three-way merge: " + merged.stderr.decode(errors="replace").strip())
-                  merged_body, handoff_conflict_count = convert_handoff_conflicts(
-                      merged.stdout.decode("utf-8"), release_id
-                  )
-                  if merged.returncode != 0 and handoff_conflict_count == 0:
-                      reject(
-                          "Git reported a HANDOFF merge failure without producing a recognized conflict block. "
-                          "No files were written. " + merged.stderr.decode(errors="replace").strip()
+                  with tempfile.TemporaryDirectory(prefix="ems-handoff-merge-") as temp_dir:
+                      temp_dir = Path(temp_dir)
+                      base_file = temp_dir / "base.md"
+                      current_file = temp_dir / "current.md"
+                      incoming_file = temp_dir / "incoming.md"
+                      base_file.write_text(base_body, encoding="utf-8")
+                      current_file.write_text(current_body, encoding="utf-8")
+                      incoming_file.write_text(incoming_body, encoding="utf-8")
+                      merged = subprocess.run(
+                          [
+                              "git", "merge-file", "--stdout", "--diff3", "--marker-size=7",
+                              "-L", "CURRENT MAIN HANDOFF", "-L", "EMBEDDED BASE HANDOFF",
+                              "-L", f"{release_id} INCOMING HANDOFF",
+                              str(current_file), str(base_file), str(incoming_file),
+                          ],
+                          stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE,
                       )
-
-              # Maintain a small, machine-owned explanation in the canonical handoff.
-              # This replaces itself on every release and is independent of human sections.
-              reconcile_start = "<!-- EMS-HANDOFF-RECONCILIATION:START -->"
-              reconcile_end = "<!-- EMS-HANDOFF-RECONCILIATION:END -->"
-              if handoff_conflict_count:
-                  reconcile_body = (
-                      "### HANDOFF merge reconciliation (automatically maintained)\n\n"
-                      f"The updater preserved {handoff_conflict_count} overlapping edit block(s) for **{release_id}**. "
-                      "Each collapsible block retains the current `main` wording, the incoming release wording, "
-                      "and the common base where available. Nothing was silently discarded. Review these blocks "
-                      "when next editing the affected section; do not remove either version without reconciling it.\n"
-                  )
-              else:
-                  reconcile_body = (
-                      "### HANDOFF merge reconciliation (automatically maintained)\n\n"
-                      f"Release **{release_id}** merged cleanly with the current `main` handoff. "
-                      "The updater strips and regenerates the machine metadata marker separately from human text.\n"
-                  )
-              managed_reconcile = reconcile_start + "\n" + reconcile_body + reconcile_end
-              managed_pattern = re.compile(
-                  re.escape(reconcile_start) + r".*?" + re.escape(reconcile_end), re.DOTALL
-              )
-              if managed_pattern.search(merged_body):
-                  merged_body = managed_pattern.sub(managed_reconcile, merged_body, count=1)
-              else:
-                  end_anchor = "**End of handoff.**"
-                  if end_anchor in merged_body:
-                      merged_body = merged_body.replace(end_anchor, managed_reconcile + "\n\n" + end_anchor, 1)
-                  else:
-                      merged_body = merged_body.rstrip() + "\n\n" + managed_reconcile + "\n"
-
-              # The old v2 prose described a hard stop on all handoff conflicts. Update it
-              # so the published runbook matches this conflict-preserving implementation.
-              documentation_replacements = {
-                  "The protocol-v2 workflow performs a three-way HANDOFF merge and per-target SHA-256 checks.":
-                      "The protocol-v2.1 workflow performs a three-way HANDOFF merge, preserves overlapping passages side-by-side, and checks per-target SHA-256 values.",
-                  "rejects multiple archives, missing archives, unlisted files, changed source targets and genuine overlapping HANDOFF edits.":
-                      "rejects multiple archives, missing archives, unlisted files and changed source targets; overlapping HANDOFF passages are retained in labeled comparison blocks.",
-                  "If the same text is changed incompatibly on both sides, it reports a genuine merge conflict and writes nothing.":
-                      "If the same text is changed incompatibly on both sides, it preserves the current-main wording, incoming wording and common base in a collapsible comparison block; source-target hash mismatches still stop the update.",
-                  "Only a genuine conflicting edit to the same HANDOFF text, or a source file that actually changed, blocks application.":
-                      "A changed source target blocks application. Overlapping HANDOFF edits are recorded without discarding either version.",
-                  "HANDOFF.md uses the protocol-v2 three-way merge; if a targeted source file changed or the HANDOFF has overlapping edits, rebuild the delta from current `main` and resolve the actual conflict rather than weakening protection.":
-                      "HANDOFF.md uses protocol-v2.1 conflict-preserving three-way reconciliation; review the automatically retained comparison blocks later. If a targeted source file changed, rebuild only that affected delta from current `main` rather than weakening source protection.",
-                  "If an actual source target hash differs or the three-way merge finds overlapping edits, preserve the current branch and rebuild only the affected delta from current source; never weaken the checks.":
-                      "If an actual source target hash differs, preserve the current branch and rebuild only that affected source delta. Overlapping HANDOFF edits are preserved side-by-side for review; they do not block source publication.",
-                  "Use update protocol v2: payload and per-file SHA-256 checks, exact archive membership, persistent release/handoff counters, embedded base HANDOFF and three-way merge.":
-                      "Use update protocol v2.2: payload and source-target SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry.",
-                  "Genuine overlapping HANDOFF edits or changed source targets still fail closed.":
-                      "Changed source targets still fail closed. Overlapping HANDOFF edits are preserved in clearly labeled collapsible comparison blocks; they no longer block unrelated source publication.",
-                  "The canonical .ems-project.json is protected by the exact current hash like an ordinary source target.":
-                      "The canonical .ems-project.json is generated metadata. For releases using project_registry.mode=merge_current, the updater preserves the checked-out registry and advances only validated release/HANDOFF fields at runtime; it does not depend on a timestamp-sensitive prepared registry hash."
-              }
-              for old_text, new_text in documentation_replacements.items():
-                  merged_body = merged_body.replace(old_text, new_text)
-
-              # Record the installed reconciliation behavior once in the newest-first
-              # status log. This entry is generated only after the validator has built
-              # a valid merged HANDOFF and is committed with the release.
-              status_key = "Update protocol v2.1 conflict-preserving HANDOFF reconciliation"
-              if status_key not in merged_body:
-                  status_heading_match = re.search(r"(?m)^##\s+\d+\.\s+Status Log[^\n]*$", merged_body)
-                  if status_heading_match:
-                      tail = merged_body[status_heading_match.end():]
-                      separator = re.search(r"(?m)^\|[-| ]+\|\s*$", tail)
-                      if separator:
-                          insert_at = status_heading_match.end() + separator.end()
-                          status_date = datetime.now(timezone.utc).date().isoformat()
-                          status_row = (
-                              f"\n| {status_date} | **{status_key} [workflow]** | "
-                              f"Replaces the protocol-v2 hard-stop on overlapping HANDOFF edits. The updater strips/recreates the machine metadata marker separately; clean changes merge normally; overlapping edits are retained in escaped collapsible blocks showing current `main`, incoming release and common base. Source-target SHA-256 protection, database-before-source ordering and no-partial-write validation remain unchanged. The installed workflow companion must be updated once; the existing EMS-0001 archive can then be rerun without rebuilding or reuploading it. Synthetic conflict and clean-merge validator tests passed locally; live Actions/PostGIS CI remains to be confirmed. |"
+                      if merged.returncode < 0:
+                          reject("Git could not perform the HANDOFF three-way merge: " + merged.stderr.decode(errors="replace").strip())
+                      merged_body, handoff_conflict_count = convert_handoff_conflicts(
+                          merged.stdout.decode("utf-8"), release_id
+                      )
+                      if merged.returncode != 0 and handoff_conflict_count == 0:
+                          reject(
+                              "Git reported a HANDOFF merge failure without producing a recognized conflict block. "
+                              "No files were written. " + merged.stderr.decode(errors="replace").strip()
                           )
-                          merged_body = merged_body[:insert_at] + status_row + merged_body[insert_at:]
 
-              merged_handoff = "<!-- EMS-HANDOFF-META " + json.dumps(incoming_marker, sort_keys=True, separators=(",", ":")) + " -->\n" + merged_body.lstrip("\n")
+                  # Maintain a small, machine-owned explanation in the canonical handoff.
+                  # This replaces itself on every release and is independent of human sections.
+                  reconcile_start = "<!-- EMS-HANDOFF-RECONCILIATION:START -->"
+                  reconcile_end = "<!-- EMS-HANDOFF-RECONCILIATION:END -->"
+                  if handoff_conflict_count:
+                      reconcile_body = (
+                          "### HANDOFF merge reconciliation (automatically maintained)\n\n"
+                          f"The updater preserved {handoff_conflict_count} overlapping edit block(s) for **{release_id}**. "
+                          "Each collapsible block retains the current `main` wording, the incoming release wording, "
+                          "and the common base where available. Nothing was silently discarded. Review these blocks "
+                          "when next editing the affected section; do not remove either version without reconciling it.\n"
+                      )
+                  else:
+                      reconcile_body = (
+                          "### HANDOFF merge reconciliation (automatically maintained)\n\n"
+                          f"Release **{release_id}** merged cleanly with the current `main` handoff. "
+                          "The updater strips and regenerates the machine metadata marker separately from human text.\n"
+                      )
+                  managed_reconcile = reconcile_start + "\n" + reconcile_body + reconcile_end
+                  managed_pattern = re.compile(
+                      re.escape(reconcile_start) + r".*?" + re.escape(reconcile_end), re.DOTALL
+                  )
+                  if managed_pattern.search(merged_body):
+                      merged_body = managed_pattern.sub(managed_reconcile, merged_body, count=1)
+                  else:
+                      end_anchor = "**End of handoff.**"
+                      if end_anchor in merged_body:
+                          merged_body = merged_body.replace(end_anchor, managed_reconcile + "\n\n" + end_anchor, 1)
+                      else:
+                          merged_body = merged_body.rstrip() + "\n\n" + managed_reconcile + "\n"
 
-              if summary_path:
-                  with open(summary_path, "a", encoding="utf-8") as summary:
-                      summary.write("\n## HANDOFF reconciliation\n")
-                      summary.write("- Strategy: three-way merge; overlapping passages retained side-by-side in collapsible blocks.\n")
-                      summary.write(f"- Overlapping edit blocks retained: **{handoff_conflict_count}**\n")
-                      summary.write("- No HANDOFF text is discarded by conflict resolution.\n")
+                  # The old v2 prose described a hard stop on all handoff conflicts. Update it
+                  # so the published runbook matches this conflict-preserving implementation.
+                  documentation_replacements = {
+                      "The protocol-v2 workflow performs a three-way HANDOFF merge and per-target SHA-256 checks.":
+                          "The protocol-v2.1 workflow performs a three-way HANDOFF merge, preserves overlapping passages side-by-side, and checks per-target SHA-256 values.",
+                      "rejects multiple archives, missing archives, unlisted files, changed source targets and genuine overlapping HANDOFF edits.":
+                          "rejects multiple archives, missing archives, unlisted files and changed source targets; overlapping HANDOFF passages are retained in labeled comparison blocks.",
+                      "If the same text is changed incompatibly on both sides, it reports a genuine merge conflict and writes nothing.":
+                          "If the same text is changed incompatibly on both sides, it preserves the current-main wording, incoming wording and common base in a collapsible comparison block; source-target hash mismatches still stop the update.",
+                      "Only a genuine conflicting edit to the same HANDOFF text, or a source file that actually changed, blocks application.":
+                          "A changed source target blocks application. Overlapping HANDOFF edits are recorded without discarding either version.",
+                      "HANDOFF.md uses the protocol-v2 three-way merge; if a targeted source file changed or the HANDOFF has overlapping edits, rebuild the delta from current `main` and resolve the actual conflict rather than weakening protection.":
+                          "HANDOFF.md uses protocol-v2.1 conflict-preserving three-way reconciliation; review the automatically retained comparison blocks later. If a targeted source file changed, rebuild only that affected delta from current `main` rather than weakening source protection.",
+                      "If an actual source target hash differs or the three-way merge finds overlapping edits, preserve the current branch and rebuild only the affected delta from current source; never weaken the checks.":
+                          "If an actual source target hash differs, preserve the current branch and rebuild only that affected source delta. Overlapping HANDOFF edits are preserved side-by-side for review; they do not block source publication.",
+                      "Use update protocol v2: payload and per-file SHA-256 checks, exact archive membership, persistent release/handoff counters, embedded base HANDOFF and three-way merge.":
+                          "Use update protocol v2.2: payload and source-target SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry.",
+                      "Genuine overlapping HANDOFF edits or changed source targets still fail closed.":
+                          "Changed source targets still fail closed. Overlapping HANDOFF edits are preserved in clearly labeled collapsible comparison blocks; they no longer block unrelated source publication.",
+                      "The canonical .ems-project.json is protected by the exact current hash like an ordinary source target.":
+                          "The canonical .ems-project.json is generated metadata. For releases using project_registry.mode=merge_current, the updater preserves the checked-out registry and advances only validated release/HANDOFF fields at runtime; it does not depend on a timestamp-sensitive prepared registry hash."
+                  }
+                  for old_text, new_text in documentation_replacements.items():
+                      merged_body = merged_body.replace(old_text, new_text)
 
-              payloads[HANDOFF_PATH] = merged_handoff.encode("utf-8")
+                  # Record the installed reconciliation behavior once in the newest-first
+                  # status log. This entry is generated only after the validator has built
+                  # a valid merged HANDOFF and is committed with the release.
+                  status_key = "Update protocol v2.1 conflict-preserving HANDOFF reconciliation"
+                  if status_key not in merged_body:
+                      status_heading_match = re.search(r"(?m)^##\s+\d+\.\s+Status Log[^\n]*$", merged_body)
+                      if status_heading_match:
+                          tail = merged_body[status_heading_match.end():]
+                          separator = re.search(r"(?m)^\|[-| ]+\|\s*$", tail)
+                          if separator:
+                              insert_at = status_heading_match.end() + separator.end()
+                              status_date = datetime.now(timezone.utc).date().isoformat()
+                              status_row = (
+                                  f"\n| {status_date} | **{status_key} [workflow]** | "
+                                  f"Replaces the protocol-v2 hard-stop on overlapping HANDOFF edits. The updater strips/recreates the machine metadata marker separately; clean changes merge normally; overlapping edits are retained in escaped collapsible blocks showing current `main`, incoming release and common base. Source-target SHA-256 protection, database-before-source ordering and no-partial-write validation remain unchanged. The installed workflow companion must be updated once; the existing EMS-0001 archive can then be rerun without rebuilding or reuploading it. Synthetic conflict and clean-merge validator tests passed locally; live Actions/PostGIS CI remains to be confirmed. |"
+                              )
+                              merged_body = merged_body[:insert_at] + status_row + merged_body[insert_at:]
+
+                  merged_handoff = "<!-- EMS-HANDOFF-META " + json.dumps(incoming_marker, sort_keys=True, separators=(",", ":")) + " -->\n" + merged_body.lstrip("\n")
+
+                  if summary_path:
+                      with open(summary_path, "a", encoding="utf-8") as summary:
+                          summary.write("\n## HANDOFF reconciliation\n")
+                          summary.write("- Strategy: three-way merge; overlapping passages retained side-by-side in collapsible blocks.\n")
+                          summary.write(f"- Overlapping edit blocks retained: **{handoff_conflict_count}**\n")
+                          summary.write("- No HANDOFF text is discarded by conflict resolution.\n")
+
+                  payloads[HANDOFF_PATH] = merged_handoff.encode("utf-8")
 
               # Update the registry with the precise checkout that validated this package.
               target_project["last_release"] = dict(target_project.get("last_release") or {})
@@ -877,9 +921,11 @@ jobs:
                   "requires_database": requires_database,
                   "validated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                   "state": "validated_waiting_for_database_or_publish",
-                  "handoff_merge_strategy": "git-three-way-preserve-both",
+                  "handoff_merge_strategy": ("clean-replace-with-backup" if handoff_merge_strategy == "clean-replace-with-backup" else "git-three-way-preserve-both"),
                   "handoff_merge_conflicts_preserved": handoff_conflict_count,
               })
+              if handoff_backup_path:
+                  target_project["last_release"]["handoff_backup_path"] = handoff_backup_path
               payloads[PROJECT_NAME] = (json.dumps(target_project, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
           # All validation and merge checks are complete before any checkout file is touched.
@@ -927,7 +973,9 @@ jobs:
               "requires_database": requires_database,
               "project_registry_mode": registry_mode,
               "handoff_merge_conflicts_preserved": handoff_conflict_count,
-              "handoff_merge_strategy": "git-three-way-preserve-both",
+              "handoff_merge_strategy": ("clean-replace-with-backup" if handoff_merge_strategy == "clean-replace-with-backup" else "git-three-way-preserve-both"),
+              "handoff_backup_path": handoff_backup_path,
+              "handoff_backup_source": handoff_backup_source,
           }, indent=2), encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"change_file={change_file}\n")
@@ -1181,7 +1229,7 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
 
           python3 - <<'PY'
-          import json, os, subprocess
+          import json, os, re, subprocess
           from datetime import datetime, timezone
           from pathlib import Path
           changes = json.loads(Path(os.environ["CHANGE_FILE"]).read_text(encoding="utf-8"))
@@ -1202,10 +1250,69 @@ jobs:
               subprocess.run(["git", "add", "--", path], check=True)
           for path in changes["deletions"]:
               subprocess.run(["git", "rm", "--", path], check=True)
-          receipt_dir = Path("uploads/processed")
+
+          # The one-time EMS-0008 HANDOFF cleanup preserves the exact previous file.
+          backup_path = changes.get("handoff_backup_path")
+          backup_source = changes.get("handoff_backup_source")
+          if backup_path or backup_source:
+              if not backup_path or not backup_source or not Path(backup_source).is_file():
+                  raise SystemExit("HANDOFF cleanup backup metadata is incomplete; refusing publication.")
+              backup_target = Path(backup_path)
+              if backup_target.exists() or backup_target.is_symlink():
+                  raise SystemExit(f"HANDOFF backup already exists: {backup_target}; refusing overwrite.")
+              backup_target.parent.mkdir(parents=True, exist_ok=True)
+              backup_target.write_bytes(Path(backup_source).read_bytes())
+              subprocess.run(["git", "add", "--", str(backup_target)], check=True)
+
+          # Move existing legacy receipts byte-for-byte into canonical release folders.
+          # Invalid identities and conflicting destinations fail closed.
+          legacy_receipt_dir = Path("uploads/processed")
+          if legacy_receipt_dir.exists():
+              if legacy_receipt_dir.is_symlink() or not legacy_receipt_dir.is_dir():
+                  raise SystemExit("Legacy uploads/processed path is not a regular directory; refusing migration.")
+              for legacy_receipt in sorted(legacy_receipt_dir.iterdir()):
+                  if legacy_receipt.name == ".gitkeep":
+                      if legacy_receipt.is_symlink() or not legacy_receipt.is_file():
+                          raise SystemExit("Unexpected object in legacy receipt directory.")
+                      tracked = subprocess.run(["git", "ls-files", "--error-unmatch", str(legacy_receipt)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                      if tracked.returncode == 0:
+                          subprocess.run(["git", "rm", "--", str(legacy_receipt)], check=True)
+                      else:
+                          legacy_receipt.unlink()
+                      continue
+                  if legacy_receipt.is_symlink() or not legacy_receipt.is_file() or not re.fullmatch(r"EMS-[0-9]{4}\.json", legacy_receipt.name):
+                      raise SystemExit(f"Unexpected file in legacy receipt directory: {legacy_receipt}; refusing migration.")
+                  legacy_bytes = legacy_receipt.read_bytes()
+                  try:
+                      old_receipt = json.loads(legacy_bytes)
+                      old_release_id = old_receipt.get("release_id")
+                      old_sequence = old_receipt.get("release_sequence")
+                      if not isinstance(old_sequence, int) or isinstance(old_sequence, bool):
+                          raise ValueError("release_sequence must be an integer")
+                  except Exception as exc:
+                      raise SystemExit(f"Invalid legacy receipt {legacy_receipt}: {exc}")
+                  if old_release_id != legacy_receipt.stem or old_release_id != f"EMS-{old_sequence:04d}":
+                      raise SystemExit(f"Legacy receipt identity mismatch: {legacy_receipt}")
+                  canonical_dir = Path("releases") / old_release_id
+                  canonical_dir.mkdir(parents=True, exist_ok=True)
+                  canonical_path = canonical_dir / "deployment-receipt.json"
+                  if canonical_path.exists() or canonical_path.is_symlink():
+                      if canonical_path.is_symlink() or not canonical_path.is_file() or canonical_path.read_bytes() != legacy_bytes:
+                          raise SystemExit(f"Conflicting canonical release receipt exists: {canonical_path}; refusing overwrite.")
+                  else:
+                      canonical_path.write_bytes(legacy_bytes)
+                  subprocess.run(["git", "rm", "--ignore-unmatch", "--", str(legacy_receipt)], check=True)
+                  subprocess.run(["git", "add", "--", str(canonical_path)], check=True)
+              leftovers = list(legacy_receipt_dir.iterdir()) if legacy_receipt_dir.exists() else []
+              if leftovers:
+                  raise SystemExit(f"Legacy receipt directory contains unhandled entries: {[p.name for p in leftovers]}")
+              if legacy_receipt_dir.exists():
+                  legacy_receipt_dir.rmdir()
+
+          receipt_dir = Path("releases") / changes["release_id"]
           receipt_dir.mkdir(parents=True, exist_ok=True)
-          receipt_path = receipt_dir / f"{changes['release_id']}.json"
-          if receipt_path.exists():
+          receipt_path = receipt_dir / "deployment-receipt.json"
+          if receipt_path.exists() or receipt_path.is_symlink():
               raise SystemExit(f"Release receipt already exists: {receipt_path}; refusing duplicate release publication.")
           receipt = {
               "project_id": changes["project_id"],
@@ -1288,7 +1395,7 @@ jobs:
             echo "- Platform administrator create/reset requested: **${SETUP_PLATFORM_ADMIN:-false}**"
             echo "- Production database work requires BOTH manifest `requires_database: true` AND explicit `approve_database_migration=true`, after candidate preflight."
             echo "- A successful source push starts the separate EMS CI workflow via its workflow_run trigger."
-            echo "- On success, the pending ZIP is removed from uploads/; the original package is retained as a 90-day Actions artifact and a permanent uploads/processed receipt JSON is committed."
+            echo "- On success, the pending ZIP is removed from uploads/; the original package is retained as a 90-day Actions artifact and a permanent releases/${RELEASE_ID}/deployment-receipt.json is committed; legacy receipts are moved to their matching release folders."
             echo "- On failure, the original ZIP remains in uploads/ for inspection/retry; do not upload a second package until it is resolved or moved out of the inbox."
             echo "- Release sequence and HANDOFF revision are persisted in `.ems-project.json` and the HANDOFF metadata marker."
             if [[ -n "${CHANGE_FILE:-}" && -f "${CHANGE_FILE}" ]]; then
