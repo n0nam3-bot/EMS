@@ -765,6 +765,7 @@ jobs:
                   "base_commit": base_commit,
                   "main_head_before_apply": current_head,
                   "requires_database": requires_database,
+                  "archive_sha256": sha256(ARCHIVE.read_bytes()),
                   "validated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                   "state": "validated_waiting_for_database_or_publish",
                   "handoff_merge_strategy": "git-three-way-preserve-both",
