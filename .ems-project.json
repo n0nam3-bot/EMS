@@ -1,25 +1,26 @@
 {
   "default_branch": "main",
   "handoff_path": "HANDOFF.md",
-  "handoff_revision": 4,
+  "handoff_revision": 5,
   "last_release": {
+    "archive_sha256": "56958b163b69e15a474758a404e7c021cc885e8186c70195d01c0f44b36141d0",
     "base_commit": "a960272ffc316bddb526da90ece57e8db0dd4938",
     "database_upgrade": "not_required",
-    "handoff_merge_conflicts_preserved": 8,
+    "handoff_merge_conflicts_preserved": 6,
     "handoff_merge_strategy": "git-three-way-preserve-both",
-    "id": "EMS-0004",
-    "main_head_before_apply": "8ad6df62cff1b181e06c1cb395aabd953ecbb644",
+    "id": "EMS-0005",
+    "main_head_before_apply": "4324c06e0e89f42a43f1bdff1ff600abf2117caa",
     "project_registry_mode": "merge_current",
-    "published_at_utc": "2026-12-06T15:06:45+00:00",
+    "published_at_utc": "2026-12-07T02:50:45+00:00",
     "requires_database": false,
-    "sequence": 4,
+    "sequence": 5,
     "state": "applied",
-    "validated_at_utc": "2026-12-06T15:06:45+00:00"
+    "validated_at_utc": "2026-12-07T02:50:45+00:00"
   },
   "project_id": "n0nam3-bot/ems",
   "project_name": "EMS Dispatch & Operations Platform",
-  "release_id": "EMS-0004",
-  "release_sequence": 4,
+  "release_id": "EMS-0005",
+  "release_sequence": 5,
   "schema_version": 1,
   "update_protocol_version": 2
 }

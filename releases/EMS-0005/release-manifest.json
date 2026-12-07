@@ -1,0 +1,37 @@
+{
+  "release_id": "EMS-0005",
+  "sequence": 5,
+  "previous_sequence": 4,
+  "title": "Versioned release inbox bootstrap",
+  "handoff_revision": 5,
+  "requires_database": false,
+  "base_commit": "a960272ffc316bddb526da90ece57e8db0dd4938",
+  "archive_filename": "ems-update.zip",
+  "files": [
+    {
+      "path": "HANDOFF.md",
+      "sha256": "211285e8d3ea00cb6f541be91f2accf6d4bcdf383248751431407855d6344998"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "6fe588db6314ebf5d6f5f19681ee213b0607f00ed45dc1c97dcb7974a812e972"
+    },
+    {
+      "path": "releases/EMS-0005/CHANGELOG.md",
+      "sha256": "36b1f309aa75dad9057873effc85bdbd93d6c754b1ff99873dd5b0306d077560"
+    },
+    {
+      "path": "releases/EMS-0005/PIPELINE-AUDIT.md",
+      "sha256": "dbb155bef8be84d5c62f089c7e725dacdb7b31e6f3bd20a0b7a247b61dcfa1a5"
+    }
+  ],
+  "verification": {
+    "zip_crc": "passed",
+    "payload_sha256": "passed",
+    "base_target_hashes": "passed",
+    "runtime_tests": "not_run",
+    "database_tests": "not_run",
+    "live_actions": "not_run",
+    "application_source_changes": "none"
+  }
+}

@@ -66,6 +66,8 @@ ehthumbs_vista.db
 *.rar
 *.tar
 *.zip
+# EMS versioned release inbox: the updater must receive committed ZIPs here.
+!uploads/*.zip
 
 # ==========================================
 # Environment Variables & Secrets
