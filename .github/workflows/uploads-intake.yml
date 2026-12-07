@@ -277,7 +277,9 @@ jobs:
             cp -- "$ARCHIVE_PATH" ems-update.zip
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- ems-update.zip
+            # ems-update.zip matches the repository-wide *.zip ignore rule.
+            # Force-add only this controlled, prevalidated updater handoff file.
+            git add -f -- ems-update.zip
             git commit -m "Stage ${RELEASE_ID} for validated EMS updater"
             git push origin HEAD:refs/heads/main
           fi
@@ -360,20 +362,41 @@ jobs:
         shell: bash
         env:
           ACTION: ${{ steps.identify.outputs.action }}
+          IDENTIFY_OUTCOME: ${{ steps.identify.outcome }}
+          STAGE_OUTCOME: ${{ steps.stage.outcome }}
+          DISPATCH_OUTCOME: ${{ steps.dispatch.outcome }}
           RELEASE_ID: ${{ steps.identify.outputs.release_id }}
           NEEDS_DATABASE: ${{ steps.identify.outputs.requires_database }}
           UPDATE_URL: ${{ steps.dispatch.outputs.update_run_url }}
         run: |
           {
             echo "## Release status boundary"
-            if [[ "$ACTION" == "stage" && "$NEEDS_DATABASE" == "false" ]]; then
-              echo "Updater completion means **published**, not independently CI-verified. Check the separate **EMS CI** run started by the updater's workflow_run trigger. Do not treat this release as verified until backend/PostGIS, web tests and the production build all pass."
-              [[ -n "$UPDATE_URL" ]] && echo "- Update run: $UPDATE_URL"
+            if [[ "$IDENTIFY_OUTCOME" == "failure" ]]; then
+              echo "Package identification or preflight failed. No archive was staged and no publication is confirmed. Review the earlier failed step."
+            elif [[ "$ACTION" == "stage" && "$NEEDS_DATABASE" == "false" ]]; then
+              if [[ "$STAGE_OUTCOME" != "success" ]]; then
+                echo "The package passed intake validation, but staging did not complete. The updater was not confirmed as started and publication is not confirmed. Review the staging step."
+              elif [[ "$DISPATCH_OUTCOME" != "success" ]]; then
+                echo "The package was staged, but the Update and set up dispatch/watch did not complete successfully. Review the updater step before retrying."
+              else
+                echo "Update and set up completed successfully. This means **published**, not independently CI-verified. Check the separate **EMS CI** run for backend/PostGIS, web tests and the production build."
+              fi
+              if [[ -n "$UPDATE_URL" ]]; then
+                echo "- Update run: $UPDATE_URL"
+              else
+                echo "- Update run URL: not available (the dispatch step may not have started or did not return a run URL)."
+              fi
             elif [[ "$ACTION" == "stage" && "$NEEDS_DATABASE" == "true" ]]; then
-              echo "Database-changing release is staged and awaiting explicit owner approval."
+              if [[ "$STAGE_OUTCOME" == "success" ]]; then
+                echo "Database-changing package is staged and awaiting explicit owner approval."
+              else
+                echo "Database-changing package passed intake validation but did not finish staging. No publication is confirmed."
+              fi
             elif [[ "$ACTION" == "already_applied" ]]; then
               echo "The package release is already reflected in the registry; no duplicate apply was attempted."
+            elif [[ "$ACTION" == "noop" ]]; then
+              echo "No newly added or modified ZIP was found. This was a removal-only or unrelated upload-folder event; no release action was needed."
             else
-              echo "No archive was staged by this event."
+              echo "No archive was staged by this event. Review the earlier steps for the reason."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
