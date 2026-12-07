@@ -39,7 +39,6 @@ function detailSummary(detail) {
     const path = typeof detail.path === "string" ? detail.path.split(/[?#]/, 1)[0].slice(0, 90) : "";
     parts.push([method, path].filter(Boolean).join(" "));
   }
-  if (typeof detail.reason === "string") parts.push(`Reason: ${detail.reason.slice(0, 100)}`);
   if (detail.filters && typeof detail.filters === "object") {
     const active = Object.entries(detail.filters).filter(([, value]) => value !== null && value !== undefined && value !== "").map(([key]) => key);
     if (active.length) parts.push(`Filters: ${active.join(", ")}`);

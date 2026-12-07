@@ -774,7 +774,7 @@ describe("reports", () => {
         events: [{ eventId: "1", kind: "call_received", label: "Call received", occurredAt: "2026-10-31T10:00:00.000Z", actor: "Pat Boss" }, { eventId: "2", kind: "unit_assigned", label: "Unit assigned", occurredAt: "2026-10-31T10:02:00.000Z", unitDesignation: "Medic 8", actor: "Pat Boss" }, { eventId: "3", kind: "unit_en_route", label: "Unit en route", occurredAt: "2026-10-31T10:06:00.000Z", unitDesignation: "Medic 8", actor: "Ed Driver" }, { eventId: "4", kind: "unit_on_scene", label: "Unit on scene", occurredAt: "2026-10-31T10:09:00.000Z", unitDesignation: "Medic 8", actor: "Ed Driver" }] },
     });
     render(<ReportsConsole session={liveSession()} />);
-    expect(await screen.findByText("Critical")).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByText("Critical")).toHaveLength(2));
     expect(screen.getByText("7:00 / 11:40")).toBeTruthy();                      // response median / 90th
     expect(screen.getAllByText("– / –").length).toBe(4);                  // routine has no timed calls: all four intervals blank, not zero
     expect(screen.getByText(/missing taps remain untimed/i)).toBeTruthy();

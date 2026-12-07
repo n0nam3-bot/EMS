@@ -84,6 +84,10 @@ describe("audit detail helpers", () => {
     expect(detailSummary({ method: "GET", path: "/api/pcr/123?search=patient%20name&address=private" })).toBe("GET /api/pcr/123");
   });
 
+  it("does not expose arbitrary free-text reason fields", () => {
+    expect(detailSummary({ reason: "synthetic private free-text" })).toBe("Recorded metadata");
+  });
+
   it("builds a stable URL-encoded cursor query", () => {
     expect(queryPath({ tableName: "patient care", action: "view", actorUserId: "", recordId: "" }, 42)).toBe("/audit?limit=100&tableName=patient+care&action=view&before=42");
   });

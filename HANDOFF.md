@@ -1,4 +1,4 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0005","release_sequence":5,"revision":5} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0006","release_sequence":6,"revision":6} -->
 # HANDOFF — EMS Dispatch & Operations Platform
 
 > **Read this entire file at the start of every new chat.** This is the project's operating record: current state, execution rules, architecture invariants, owner decisions, known issues, roadmap, delivery workflow and evidence history. If another project document conflicts with this file, use this file as the operational source of truth and correct the stale document.
@@ -107,14 +107,19 @@ COMMON BASE VERSION (for comparison)
 
 INCOMING RELEASE VERSION EMS-0005 (preserved)
 | Project identity | `n0nam3-bot/EMS` (`.ems-project.json` is authoritative after Protocol v2 bootstrap) |
-| Current release sequence | **EMS-0005** / sequence 5 / HANDOFF revision 5 after this bootstrap is applied. EMS-0005 contains release-history and upload-inbox housekeeping only; it makes no application source or database changes. R7/R8 remain unaccepted until their failing CI logs are reviewed and the full suite is green. |
-| Prior application release | **EMS-0004** / sequence 4. Owner reports R8 successfully unzipped, but its post-update EMS CI failed; exact run IDs, source commit and first failing exception remain unavailable. The R7/R8 failure causes are unknown. |
-| Current HANDOFF revision | **5**, following EMS-0005 (revision 4 → 5). The first-line metadata marker must remain synchronized with `.ems-project.json`. |
+| Current release sequence | **EMS-0006** / sequence 6 / HANDOFF revision 6 after this no-DDL correction package is applied. It corrects the R7 Reports test's ambiguous `Critical` selector and suppresses arbitrary Audit Trail `detail.reason` free text, with regression coverage. Source publication is not CI acceptance; R7/R8 remain open until full backend/PostGIS + web tests + production build are green. |
+| Prior application release | **EMS-0004** / sequence 4 remains the last runtime-feature source release; EMS-0005 applied documentation/inbox housekeeping only. EMS-0005 was published at `75d3318bb58a88c11a6b9d744eb779474c9eae0d`. EMS CI #35 on that commit passed backend/PostGIS but failed web tests at the Reports `Critical` selector because it matched two visible elements; production build was not reached. |
+| Current HANDOFF revision | **6**, following EMS-0006 (revision 5 → 6). The first-line metadata marker must remain synchronized with `.ems-project.json`. The updater's three-way merge preserves concurrent HANDOFF edits. |
 | Last independently verified green CI baseline | **EMS CI #12** on `dc74f1b60f938eb10756f62cf91b4b588fbff18c` (2026-12-04). This is historical, not evidence that EMS-0003/R7 or EMS-0004/R8 passed. |
 | EMS-0001 / EMS-0002 | R17/R18 combined source and `crew_members.can_drive` migration were published by EMS-0001. EMS-0001 backend CI failed (92 tests: 83 passed, 9 failed); EMS-0002 fixed the nullable PostgreSQL `$1` typing and R18 fixtures. Owner confirmed EMS-0002 worked. Exact post-fix run/commit/test totals were not supplied. |
+<details>
+<summary>Concurrent HANDOFF edits retained — EMS-0006 (overlap 1)</summary>
+
+<pre>
+CURRENT MAIN VERSION (preserved)
 | R7/R8 CI state | R7 attempt reported failed; R8 extracted but post-update CI reported failed. Actual backend/web run artifacts and first exceptions have not been reviewed. Do not guess a root cause or advance feature work until diagnostic logs are available and the complete CI suite passes. |
 | Source HEAD | No independently verified current full SHA is recorded in this release. The public raw GitHub reader returned a stale snapshot. Do not claim `a960272...` as current HEAD; it is historical source provenance only. |
-| Current update protocol | Owner&#x27;s R8 extraction is consistent with schema-v2 / Protocol-v2.2 release processing. A raw GitHub workflow snapshot retrieved during this audit still displayed the older schema-v1 root `ems-update.zip` workflow, so exact current branch workflow content must be reconciled during the one-time bootstrap. Use the provided v2.2 companion if the checked-in workflow does not accept schema 2 and `project_registry.mode=merge_current`. |
+| Current update protocol | Owner&amp;#x27;s R8 extraction is consistent with schema-v2 / Protocol-v2.2 release processing. A raw GitHub workflow snapshot retrieved during this audit still displayed the older schema-v1 root `ems-update.zip` workflow, so exact current branch workflow content must be reconciled during the one-time bootstrap. Use the provided v2.2 companion if the checked-in workflow does not accept schema 2 and `project_registry.mode=merge_current`. |
 | Protocol-v3 status | **Prepared, not installed.** The existing versioned `uploads/` intake bridge is retained. Protocol v3 remains a separate protected-workflow replacement and must be installed through the GitHub web editor after this EMS-0005 schema-v2 bootstrap. |
 | CI configuration | Current public raw snapshot has Node 26, PostgreSQL 16 + PostGIS backend tests, web tests/build and `workflow_run`; it lacks `uploads/**` path-ignore and persistent failure artifacts. EMS-0005 supplies the diagnostic CI companion. |
 | Health marker | EMS-0002 raised the backend marker to 17; EMS-0003/R7 raises it to 18; EMS-0004/R8 is frontend-only. Live `/api/health` is unverified. EMS-0005 does not bump the marker. |
@@ -128,13 +133,31 @@ COMMON BASE VERSION (for comparison)
 | Latest full SHA in owner-supplied CI evidence | **`a960272ffc316bddb526da90ece57e8db0dd4938`**, the commit checked out by the failed EMS-0001 backend log archive `128458325609`. EMS-0002 was subsequently reported as working, but its exact source commit was not supplied. Treat this SHA as history/provenance, not current `main` HEAD; protocol v2.2 resolves live HEAD at update time. |
 | EMS-0002 backend CI repair / health marker | **Applied per owner report.** Base provenance `a960272ffc316bddb526da90ece57e8db0dd4938`; fixes the nullable PostgreSQL parameter typing and R18 backend fixtures/assertions, health marker **16 → 17**. No DDL; `requires_database: false`. |
 | CI configuration baseline | `.github/workflows/ci.yml` is in the current source snapshot; it uses Node 26, PostgreSQL 16 + PostGIS, backend tests, web tests/build, ZIP/workflow-file path ignores, and a post-success `workflow_run` trigger after `Update and set up`. |
-| Test tooling baseline | `backend/package.json` discovers `tests/*.test.js` serially; `web/vite.config.js` passes `--no-webstorage` to Vitest fork workers only on Node &gt;=25. Exact local/CI-equivalent commands are in §9.6. |
-| Latest CI evidence | EMS-0001&#x27;s backend run on `a960272` failed with 92 tests (83 passed, 9 failed); the owner supplied the complete backend log and EMS-0002 corrected the nullable-parameter error and R18 fixtures. The owner subsequently confirmed EMS-0002 “worked.” Exact successful GitHub run number, commit SHA and test totals were not supplied. EMS-0003 R7 CI/browser acceptance remains pending. EMS-0004 R8 frontend tests are added but have not run under Vitest/build or hosted CI. |
+| Test tooling baseline | `backend/package.json` discovers `tests/*.test.js` serially; `web/vite.config.js` passes `--no-webstorage` to Vitest fork workers only on Node &amp;gt;=25. Exact local/CI-equivalent commands are in §9.6. |
+| Latest CI evidence | EMS-0001&amp;#x27;s backend run on `a960272` failed with 92 tests (83 passed, 9 failed); the owner supplied the complete backend log and EMS-0002 corrected the nullable-parameter error and R18 fixtures. The owner subsequently confirmed EMS-0002 “worked.” Exact successful GitHub run number, commit SHA and test totals were not supplied. EMS-0003 R7 CI/browser acceptance remains pending. EMS-0004 R8 frontend tests are added but have not run under Vitest/build or hosted CI. |
 | Live UI status | R17/R18 source and `crew_members.can_drive` migration were published by EMS-0001; EMS-0002 corrected the backend SQL/test regressions and the owner reports it worked. R17 real-browser desktop/phone appearance acceptance and R18 end-to-end personnel/driver acceptance remain open until recorded by the owner. R7 is implemented in EMS-0003 but not owner-confirmed deployed/CI-accepted. EMS-0004 prepares R8 Audit Trail UI after R7; Audit role/tenant behavior reuses the existing tested API routes. |
 | R4 documentation status | **Applied** in commit `847cad8` (parent `601dedd`); the refreshed README, deployment guide, backend README and handoff are already on `main`. |
 | Update workflow status | **Protocol v2.2 installed and used for EMS-0002 [owner report].** Schema-v2 archives use versioned release metadata, embedded HANDOFF base, conflict-preserving reconciliation, source-target hashes and `project_registry.mode=merge_current`. |
 | R6 status | **Applied** by successful Update and set up run **#28**; source commit `dc74f1b`. Follow-up **EMS CI #12 passed**. R6 did not alter the dispatch permission matrix or database schema. |
 | Health marker | EMS-0002 raised the source marker to **17**. EMS-0003 raises it to **18** for the Reports API/runtime feature. EMS-0004 is frontend/CSS/tests/docs only and does not bump the backend health marker. Verify live `/api/health` after EMS-0003; source changes do not prove Vercel publication. |
+&lt;/pre&gt;
+&lt;/details&gt;
+
+INCOMING RELEASE VERSION EMS-0006 (preserved)
+| R7/R8 CI state | EMS CI #35 on current published HEAD `75d3318bb58a88c11a6b9d744eb779474c9eae0d`: backend/PostGIS job passed; web job failed at `web/src/__tests__/render.test.jsx:777` because `findByText(&quot;Critical&quot;)` found both the priority cell and priority badge. EMS-0006 replaces this with an explicit two-match assertion. Separate R8 review found `audit_console.jsx` displayed arbitrary `detail.reason`; EMS-0006 omits it and adds a synthetic regression test. The EMS-0006 full suite has not run yet. |
+| Source HEAD | **`75d3318bb58a88c11a6b9d744eb779474c9eae0d`** (`75d3318`), “Apply EMS-0005 (validated EMS update)”; parent `4324c06e0e89f42a43f1bdff1ff600abf2117caa`. EMS-0005 changed release records, handoff/docs and inbox housekeeping only; no application source files changed after the reconstructed EMS-0004 source targets. EMS-0006 uses this full SHA as provenance and exact per-file SHA-256 preconditions. |
+| Current update protocol | **Protocol v2.2 + versioned `uploads/` intake bridge are installed.** The intake accepts one direct-child `uploads/EMS-####-title.zip`, validates schema-v2 project/release/HANDOFF counters and ZIP safety, stages exact bytes as root `ems-update.zip`, then automatically dispatches Update and set up for no-DDL packages with database/account-reset options OFF. The updater checks per-target SHA-256 and three-way merges HANDOFF. |
+| Protocol-v3 status | **Prepared, not installed.** Do not install it before R7/R8 have a green full CI result and their required acceptance checks. Once EMS-0006 CI is green, install the prepared updater as a separate protected-workflow change through the GitHub web editor; do not include workflow files in routine release ZIPs. |
+| CI configuration | The diagnostic CI workflow is installed. It runs the backend/PostgreSQL 16 + PostGIS job and web/Vitest + production-build job after successful updater publication, and retains separate backend/web failure logs as 90-day artifacts. EMS CI #35 confirmed backend pass and a web selector-test failure; build outcome remains unverified because web tests stopped first. |
+| Health marker | EMS-0002 raised the backend marker to 17; EMS-0003/R7 raises it to **18**; EMS-0004/R8 and EMS-0005/0006 are frontend/tests/docs-only and do not bump it. Live `/api/health` is unverified. |
+
+COMMON BASE VERSION (for comparison)
+| R7/R8 CI state | R7 attempt reported failed; R8 extracted but post-update CI reported failed. Actual backend/web run artifacts and first exceptions have not been reviewed. Do not guess a root cause or advance feature work until diagnostic logs are available and the complete CI suite passes. |
+| Source HEAD | No independently verified current full SHA is recorded in this release. The public raw GitHub reader returned a stale snapshot. Do not claim `a960272...` as current HEAD; it is historical source provenance only. |
+| Current update protocol | Owner&#x27;s R8 extraction is consistent with schema-v2 / Protocol-v2.2 release processing. A raw GitHub workflow snapshot retrieved during this audit still displayed the older schema-v1 root `ems-update.zip` workflow, so exact current branch workflow content must be reconciled during the one-time bootstrap. Use the provided v2.2 companion if the checked-in workflow does not accept schema 2 and `project_registry.mode=merge_current`. |
+| Protocol-v3 status | **Prepared, not installed.** The existing versioned `uploads/` intake bridge is retained. Protocol v3 remains a separate protected-workflow replacement and must be installed through the GitHub web editor after this EMS-0005 schema-v2 bootstrap. |
+| CI configuration | Current public raw snapshot has Node 26, PostgreSQL 16 + PostGIS backend tests, web tests/build and `workflow_run`; it lacks `uploads/**` path-ignore and persistent failure artifacts. EMS-0005 supplies the diagnostic CI companion. |
+| Health marker | EMS-0002 raised the backend marker to 17; EMS-0003/R7 raises it to 18; EMS-0004/R8 is frontend-only. Live `/api/health` is unverified. EMS-0005 does not bump the marker. |
 </pre>
 </details>
 ## Evidence labels
@@ -668,24 +691,28 @@ The workflow resolves the full checked-out `main` SHA immediately after checkout
 
 ### 4.8 Current release-pipeline transition and permanent upload procedure
 
-**Verified repository state at EMS-0005 preparation (2026-12-06):** `.github/workflows/uploads-intake.yml` is installed and listens for a single direct-child `uploads/*.zip` commit on `main`. `uploads/.gitkeep` already exists. `.ems-project.json` is currently EMS-0004 / sequence 4 / HANDOFF revision 4. The intake workflow accepts schema-v2 packages, validates their release/HANDOFF counters and ZIP safety, stages the exact bytes behind the scenes as root `ems-update.zip`, then dispatches the existing Protocol-v2.2 updater automatically for no-DDL packages. The owner does not unzip archives or manually click Run workflow for normal no-DDL releases.
+**Verified repository state after EMS-0005 (2026-12-06):** live `main` HEAD is `75d3318bb58a88c11a6b9d744eb779474c9eae0d`; `.ems-project.json` records EMS-0005 / sequence 5 / HANDOFF revision 5 and protocol 2. `.github/workflows/uploads-intake.yml`, `.github/workflows/update-and-setup.yml` (Protocol v2.2), and the diagnostic `.github/workflows/ci.yml` are installed. The upload intake listens for one direct-child `uploads/*.zip` addition/modification, validates schema-v2 release/HANDOFF sequence and ZIP safety, stages those exact bytes as root `ems-update.zip`, then dispatches the v2.2 updater automatically for `requires_database: false` packages with database and both account-reset options OFF. The v2.2 updater protects source targets with exact SHA-256 checks and three-way merges HANDOFF from the embedded base. The owner does not unzip archives or manually click Run workflow for normal no-DDL releases.
 
-**One-time protected-workflow setup before EMS-0005:**
+**Completed one-time setup (historical):**
 
-1. Replace `.github/workflows/ci.yml` with the diagnostic CI companion. It ignores `uploads/**` and documentation-only commits on push/PR, retains separate backend/PostGIS and web test/build logs for 90 days on failure, and preserves the successful `workflow_run` trigger after the updater publishes source.
-2. In `.github/workflows/update-and-setup.yml`, add the `archive_sha256` receipt line inside `target_project["last_release"].update({...})`, using the existing `sha256()` helper and `ARCHIVE` variable. This lets the intake safely recognize an exact same-package rerun after it was already applied. Do not replace the whole updater workflow.
-3. Confirm the current updater accepts schema-v2 manifests and `project_registry.mode=merge_current` (the current raw workflow does). Keep database setup and both account-reset choices OFF for EMS-0005; its manifest declares `requires_database: false`.
+1. The diagnostic CI companion is installed. It retains separate backend/PostGIS and web test/build logs as 90-day failure artifacts, ignores inbox-only commits for source CI, and keeps the `workflow_run` trigger after updater publication.
+2. The installed v2.2 updater records `archive_sha256` in the merged release registry so the intake can identify an exact same-package rerun.
+3. The installed updater accepts schema-v2 manifests and `project_registry.mode=merge_current`. EMS-0005 was applied with `requires_database: false`; no DB setup or account reset was requested.
 
-**Apply EMS-0005 through the upload inbox:**
+**EMS-0005 publication and latest CI evidence:**
 
-4. Upload exactly one file named `EMS-0005-versioned-release-history.zip` directly into the existing `uploads/` folder and commit it to `main`. The installed intake workflow validates it, stages the same bytes in the legacy updater slot, and starts Update and set up automatically. Do not manually unzip it, copy its members, rename it, or click Run workflow.
-5. Confirm the intake and updater runs complete. Then inspect the separate EMS CI run, which executes backend/PostgreSQL/PostGIS tests, web/Vitest tests and the production build and retains failure diagnostics. A successful updater means **published**; only a green backend + web CI means **CI-verified**.
-6. If CI is red, download the backend and/or web diagnostic artifact, inspect the first failing step and exception, and fix that cause before R9/R10. Do not infer a root cause from static source inspection; use the retained job logs.
+4. EMS-0005 was applied and published at `75d3318bb58a88c11a6b9d744eb779474c9eae0d` (parent `4324c06e0e89f42a43f1bdff1ff600abf2117caa`). It updated release-history/inbox documentation and the registry only; no application source, database schema, permission matrix or health marker changed.
+5. EMS CI #35 on that commit passed its backend/PostgreSQL 16 + PostGIS job. The web job failed at `web/src/__tests__/render.test.jsx:777` because `findByText("Critical")` matched both the priority table value and matching badge in the UI. The web production build was not reached. EMS-0006 corrects that assertion and separately removes arbitrary free-text `detail.reason` from Audit Trail metadata display.
 
-**After R7/R8 are green:**
+**Next no-DDL release via the existing v2.2 inbox:**
 
-7. Install the prepared Protocol-v3 updater through the GitHub web editor as a separate protected-workflow change. It adds candidate pre-publication tests before production database changes/source publication and emits versioned release receipts/artifacts. Until v3 is installed, the existing schema-v2 upload-intake bridge remains the normal route for packages built for the installed updater.
-8. Keep the root `HANDOFF.md` as the only operating handoff. Per-release history lives in `releases/EMS-####/`; source files remain at canonical `backend/`, `web/`, etc. paths. Routine release packages are committed directly under `uploads/` and applied to their repository-relative paths automatically.
+6. Upload exactly one package directly under `uploads/`, named `EMS-0006-r7-r8-ci-repair.zip`, and commit it to `main`. The intake automatically validates and starts Update and set up; do not manually unzip it, copy its members, rename it or click Run workflow. Its manifest must carry `previous_sequence: 5`, `sequence: 6`, HANDOFF base revision 5 and target revision 6, with `requires_database: false`.
+7. Inspect the intake, updater and post-publication EMS CI runs. A successful updater means **published**; only backend/PostGIS tests, web/Vitest tests and the production build all green mean **CI-verified**. If red, download the retained backend/web failure artifact and fix the first root exception before another release. Do not upload another package while this one is pending/failed.
+
+**After R7/R8 CI and owner acceptance are green:**
+
+8. Install the prepared Protocol-v3 updater through the GitHub web editor as a separate protected-workflow change. It adds candidate pre-publication tests before production database changes/source publication and emits versioned release receipts/artifacts. Until v3 is installed, the schema-v2 inbox bridge remains the normal route for packages built for the installed updater.
+9. Keep the root `HANDOFF.md` as the only operating handoff. Per-release history lives in `releases/EMS-####/`; source files remain at canonical `backend/`, `web/`, etc. paths. Routine release packages are committed directly under `uploads/` and applied to their repository-relative paths automatically.
 
 **Public inbox warning:** `uploads/` is part of this public repository. Removing a successfully processed ZIP from the latest tree does not erase it from Git history. Keep packages limited to source/tests/docs; never include secrets, credentials, patient/staff data or production database dumps.
 
@@ -896,7 +923,7 @@ Do not present these as freshly run results for the current branch.
 
 ### 9.2 Current CI result
 
-The recorded post-update EMS CI #12 passed on `dc74f1b`: PostgreSQL 16 + PostGIS backend tests and web tests/production build. EMS-0001's supplied backend CI log contained 92 tests: 83 passed and 9 failed. EMS-0002 corrected the SQL parameter typing and R18 test fixtures; the owner then reported that EMS-0002 worked. The exact successful run number, source commit and test totals were not supplied, so keep that as `[owner]` evidence rather than an independently verified CI record. EMS-0003 R7's new backend integration test and UI timeline test have not yet run in the hosted CI. The current source contains automatic backend glob discovery and the Node 25+ jsdom storage workaround.
+The last independently verified green source/CI baseline remains EMS CI #12 on `dc74f1b` (historical). Latest published-source run: EMS CI #35 on full commit `75d3318bb58a88c11a6b9d744eb779474c9eae0d` (EMS-0005). The PostgreSQL 16 + PostGIS backend job passed. The web job failed at `web/src/__tests__/render.test.jsx:777`: `findByText("Critical")` raised a multiple-elements error because the Reports screen intentionally displays the priority in both a table cell and a badge. The failure is a test-selector ambiguity; the production build step was not reached. EMS-0006 replaces this with an explicit assertion for both matching elements, removes arbitrary `detail.reason` free text from the Audit Trail summary, and adds a regression test that verifies such a reason is omitted. Those EMS-0006 changes have not yet run in Vitest/CI. Do not call R7/R8 CI-verified until the full backend/PostGIS suite, web tests and production build on the EMS-0006 published source all pass.
 
 ### 9.3 Test safety
 
@@ -1357,43 +1384,95 @@ COMMON BASE VERSION (for comparison)
 </details>
 
 <details>
-<summary>Concurrent HANDOFF edits retained — EMS-0004 (overlap 5)</summary>
+<summary>Concurrent HANDOFF edits retained — EMS-0006 (overlap 2)</summary>
 
 <pre>
 CURRENT MAIN VERSION (preserved)
 &lt;details&gt;
-&lt;summary&gt;Concurrent HANDOFF edits retained — EMS-0003 (overlap 7)&lt;/summary&gt;
+&lt;summary&gt;Concurrent HANDOFF edits retained — EMS-0004 (overlap 5)&lt;/summary&gt;
 
 &lt;pre&gt;
 CURRENT MAIN VERSION (preserved)
+&amp;lt;details&amp;gt;
+&amp;lt;summary&amp;gt;Concurrent HANDOFF edits retained — EMS-0003 (overlap 7)&amp;lt;/summary&amp;gt;
+
+&amp;lt;pre&amp;gt;
+CURRENT MAIN VERSION (preserved)
+The nullable `field_level` update must use explicit PostgreSQL text casts for the repeated `$1` parameter in both `field_level = $1::text` and `CASE WHEN $1::text IS NULL`. The supplied CI log showed the resulting `42P08` in the field-role removal path; the same path caused failures in both `auth-admin.test.js` and `manning.test.js`. The other reported failures were primarily fixture cascades: (a) move the explicitly eligible EMT into Driver when the MVO becomes non-driver so Medic 1 remains available; (b) keep future shifts non-overlapping, test the denied Driver paths at separate times, then delete temporary shifts; (c) use the non-driving MVO for the 403 vehicle-check assertion and the eligible EMT Driver for the 201 assertion; (d) allow vehicle swap/check completion before downstream in-use vehicle assertions. EMS-0002 changes `backend/backend_routes_admin.js`, `backend/server.js` (health marker 16→17), and `backend/tests/auth-admin.test.js`; `manning.test.js` already exercises the field-role-removal path and needs no source change. Full PostgreSQL/PostGIS tests must pass in GitHub CI before this issue is closed.
+&amp;amp;lt;/pre&amp;amp;gt;
+&amp;amp;lt;/details&amp;amp;gt;
+
+INCOMING RELEASE VERSION EMS-0003 (preserved)
+The pre-R7 Reports API computed intervals from `unit_status_history` and offered aggregate response metrics only; there was no reporter-only per-call timeline. R7 now calculates dispatch from `call_received_at`→`dispatched_at` (with first `unit_assigned` event fallback), turnout from the assignment time→the same unit&amp;amp;#x27;s first `unit_en_route`, travel from that unit&amp;amp;#x27;s en-route→on-scene events, and total response from call received→first on-scene event. `unit_status_history` must not be substituted for the immutable timeline. Missing taps remain NULL. The new `GET /reports/calls/:id/timeline` endpoint is restricted to the REPORTERS role group and tenant-scoped; it omits patient/contact/address/chart/free-text note fields. Reports UI uses shared `--ems-*` theme tokens and adds recent calls with a timeline drill-down. EMS-0003 adds a backend test with deliberately misleading status-history decoys and tests role/tenant isolation, plus a UI interaction test. It introduces no DDL; manifest `requires_database: false`. Full Postgres/PostGIS CI, web Vitest/build, browser Light/Dark and phone QA remain pending; do not close this issue until those pass and the owner accepts the display.
+
+COMMON BASE VERSION (for comparison)
 The nullable `field_level` update must use explicit PostgreSQL text casts for the repeated `$1` parameter in both `field_level = $1::text` and `CASE WHEN $1::text IS NULL`. The supplied CI log showed the resulting `42P08` in the field-role removal path; the same path caused failures in both `auth-admin.test.js` and `manning.test.js`. The other reported failures were primarily fixture cascades: (a) move the explicitly eligible EMT into Driver when the MVO becomes non-driver so Medic 1 remains available; (b) keep future shifts non-overlapping, test the denied Driver paths at separate times, then delete temporary shifts; (c) use the non-driving MVO for the 403 vehicle-check assertion and the eligible EMT Driver for the 201 assertion; (d) allow vehicle swap/check completion before downstream in-use vehicle assertions. EMS-0002 changes `backend/backend_routes_admin.js`, `backend/server.js` (health marker 16→17), and `backend/tests/auth-admin.test.js`; `manning.test.js` already exercises the field-role-removal path and needs no source change. Full PostgreSQL/PostGIS tests must pass in GitHub CI before this issue is closed.
 &amp;lt;/pre&amp;gt;
 &amp;lt;/details&amp;gt;
 
-INCOMING RELEASE VERSION EMS-0003 (preserved)
-The pre-R7 Reports API computed intervals from `unit_status_history` and offered aggregate response metrics only; there was no reporter-only per-call timeline. R7 now calculates dispatch from `call_received_at`→`dispatched_at` (with first `unit_assigned` event fallback), turnout from the assignment time→the same unit&amp;#x27;s first `unit_en_route`, travel from that unit&amp;#x27;s en-route→on-scene events, and total response from call received→first on-scene event. `unit_status_history` must not be substituted for the immutable timeline. Missing taps remain NULL. The new `GET /reports/calls/:id/timeline` endpoint is restricted to the REPORTERS role group and tenant-scoped; it omits patient/contact/address/chart/free-text note fields. Reports UI uses shared `--ems-*` theme tokens and adds recent calls with a timeline drill-down. EMS-0003 adds a backend test with deliberately misleading status-history decoys and tests role/tenant isolation, plus a UI interaction test. It introduces no DDL; manifest `requires_database: false`. Full Postgres/PostGIS CI, web Vitest/build, browser Light/Dark and phone QA remain pending; do not close this issue until those pass and the owner accepts the display.
-
-COMMON BASE VERSION (for comparison)
-The nullable `field_level` update must use explicit PostgreSQL text casts for the repeated `$1` parameter in both `field_level = $1::text` and `CASE WHEN $1::text IS NULL`. The supplied CI log showed the resulting `42P08` in the field-role removal path; the same path caused failures in both `auth-admin.test.js` and `manning.test.js`. The other reported failures were primarily fixture cascades: (a) move the explicitly eligible EMT into Driver when the MVO becomes non-driver so Medic 1 remains available; (b) keep future shifts non-overlapping, test the denied Driver paths at separate times, then delete temporary shifts; (c) use the non-driving MVO for the 403 vehicle-check assertion and the eligible EMT Driver for the 201 assertion; (d) allow vehicle swap/check completion before downstream in-use vehicle assertions. EMS-0002 changes `backend/backend_routes_admin.js`, `backend/server.js` (health marker 16→17), and `backend/tests/auth-admin.test.js`; `manning.test.js` already exercises the field-role-removal path and needs no source change. Full PostgreSQL/PostGIS tests must pass in GitHub CI before this issue is closed.
-&lt;/pre&gt;
-&lt;/details&gt;
-
 INCOMING RELEASE VERSION EMS-0004 (preserved)
 ### 10.24 Audit Trail navigation and semantic theme tokens — P1, implemented in EMS-0004; acceptance pending
 
-The source already had `GET /audit` and `GET /audit/verify`, restricted to `compliance_officer` and `read_only_auditor`, with tenant RLS, `auditView()` read logging, cursor filtering and hash-chain verification. There was no first-class Audit Trail destination. EMS-0004 adds the web screen/navigation and UI tests without new backend routes or DDL. During R8 review, `reports_console.jsx` and the new Audit console referenced `--ems-*` tokens that were not defined. EMS-0004 adds the missing semantic dark/light tokens while rebasing both stylesheets on the exact post-EMS-0001 payload hashes; this preserves all previously published R17 Team/OPS/Schedule/map/date-time fixes. Future releases must use the post-EMS-0001 hashes recorded in the EMS-0004 manifest and must not use the original `EMS-main.zip` stylesheet versions as a current base. Verify only the two API-authorized roles see the screen; backend role enforcement remains authoritative. Inspect filters/paging, verify-chain results, audit-of-audit reads, metadata-only detail rendering and Light/Dark phone/desktop display. Full Vitest/build/CI/browser checks remain pending. Investigations is retained as demo-only and explicitly labeled; do not treat illustrative cases as live case records.
+INCOMING RELEASE VERSION EMS-0006 (preserved)
+### 10.24 Audit Trail navigation and semantic theme tokens — P1, implemented in EMS-0004; EMS-0006 metadata redaction correction prepared, acceptance pending
+
+COMMON BASE VERSION (for comparison)
+### 10.24 Audit Trail navigation and semantic theme tokens — P1, implemented in EMS-0004; acceptance pending
+</pre>
+</details>
+
 <details>
-<summary>Concurrent HANDOFF edits retained — EMS-0005 (overlap 3)</summary>
+<summary>Concurrent HANDOFF edits retained — EMS-0006 (overlap 3)</summary>
+
+<pre>
+CURRENT MAIN VERSION (preserved)
+The source already had `GET /audit` and `GET /audit/verify`, restricted to `compliance_officer` and `read_only_auditor`, with tenant RLS, `auditView()` read logging, cursor filtering and hash-chain verification. There was no first-class Audit Trail destination. EMS-0004 adds the web screen/navigation and UI tests without new backend routes or DDL. During R8 review, `reports_console.jsx` and the new Audit console referenced `--ems-*` tokens that were not defined. EMS-0004 adds the missing semantic dark/light tokens while rebasing both stylesheets on the exact post-EMS-0001 payload hashes; this preserves all previously published R17 Team/OPS/Schedule/map/date-time fixes. Future releases must use the post-EMS-0001 hashes recorded in the EMS-0004 manifest and must not use the original `EMS-main.zip` stylesheet versions as a current base. Verify only the two API-authorized roles see the screen; backend role enforcement remains authoritative. Inspect filters/paging, verify-chain results, audit-of-audit reads, metadata-only detail rendering and Light/Dark phone/desktop display. Full Vitest/build/CI/browser checks remain pending. Investigations is retained as demo-only and explicitly labeled; do not treat illustrative cases as live case records.
+&lt;details&gt;
+&lt;summary&gt;Concurrent HANDOFF edits retained — EMS-0005 (overlap 3)&lt;/summary&gt;
+
+INCOMING RELEASE VERSION EMS-0006 (preserved)
+The source already had `GET /audit` and `GET /audit/verify`, restricted to `compliance_officer` and `read_only_auditor`, with tenant RLS, `auditView()` read logging, cursor filtering and hash-chain verification. There was no first-class Audit Trail destination. EMS-0004 adds the web screen/navigation and UI tests without new backend routes or DDL. During R8 review, `reports_console.jsx` and the new Audit console referenced `--ems-*` tokens that were not defined. EMS-0004 adds the missing semantic dark/light tokens while rebasing both stylesheets on the exact post-EMS-0001 payload hashes; this preserves all previously published R17 Team/OPS/Schedule/map/date-time fixes. Future releases must use the post-EMS-0001 hashes recorded in the EMS-0004 manifest and must not use the original `EMS-main.zip` stylesheet versions as a current base. Verify only the two API-authorized roles see the screen; backend role enforcement remains authoritative. Inspect filters/paging, verify-chain results, audit-of-audit reads, metadata-only detail rendering and Light/Dark phone/desktop display. EMS-0006 removes the arbitrary free-text `detail.reason` from display and adds a regression assertion that `detailSummary({ reason: ... })` returns only `Recorded metadata`; this correction is prepared but awaits hosted Vitest/build/CI and owner acceptance. Investigations is retained as demo-only and explicitly labeled; do not treat illustrative cases as live case records.
+
+COMMON BASE VERSION (for comparison)
+The source already had `GET /audit` and `GET /audit/verify`, restricted to `compliance_officer` and `read_only_auditor`, with tenant RLS, `auditView()` read logging, cursor filtering and hash-chain verification. There was no first-class Audit Trail destination. EMS-0004 adds the web screen/navigation and UI tests without new backend routes or DDL. During R8 review, `reports_console.jsx` and the new Audit console referenced `--ems-*` tokens that were not defined. EMS-0004 adds the missing semantic dark/light tokens while rebasing both stylesheets on the exact post-EMS-0001 payload hashes; this preserves all previously published R17 Team/OPS/Schedule/map/date-time fixes. Future releases must use the post-EMS-0001 hashes recorded in the EMS-0004 manifest and must not use the original `EMS-main.zip` stylesheet versions as a current base. Verify only the two API-authorized roles see the screen; backend role enforcement remains authoritative. Inspect filters/paging, verify-chain results, audit-of-audit reads, metadata-only detail rendering and Light/Dark phone/desktop display. Full Vitest/build/CI/browser checks remain pending. Investigations is retained as demo-only and explicitly labeled; do not treat illustrative cases as live case records.
+</pre>
+</details>
 
 <pre>
 CURRENT MAIN VERSION (preserved)
 &lt;/pre&gt;
 &lt;/details&gt;
 
+<details>
+<summary>Concurrent HANDOFF edits retained — EMS-0006 (overlap 4)</summary>
+
+<pre>
+CURRENT MAIN VERSION (preserved)
 INCOMING RELEASE VERSION EMS-0005 (preserved)
 ### 10.25 R7/R8 CI regression evidence — P1, open; exact failing logs not yet available
 
+INCOMING RELEASE VERSION EMS-0006 (preserved)
+### 10.25 R7/R8 CI regression evidence — P1, EMS-0006 web-test correction prepared; full acceptance pending
+
+COMMON BASE VERSION (for comparison)
+### 10.25 R7/R8 CI regression evidence — P1, open; exact failing logs not yet available
+</pre>
+</details>
+
+<details>
+<summary>Concurrent HANDOFF edits retained — EMS-0006 (overlap 5)</summary>
+
+<pre>
+CURRENT MAIN VERSION (preserved)
+Owner reports that the R7 attempt failed and R8 successfully unzipped but its post-update EMS CI failed. The R7/R8 archive manifests and payload/base hashes audited in §4.0 are internally consistent; R8&amp;#x27;s sequence-4 manifest depends on R7 sequence 3. This does not prove code correctness. The actual failing Actions job, first exception, checked-out SHA, and run numbers were not supplied. Do not guess at an R7/R8 source fix. EMS-0005 installs CI diagnostics that retain backend and web install/test/build logs as 90-day artifacts; retrieve those artifacts, classify the first root exception vs cascade failures, correct the responsible source/test, and require a fresh green full CI run before closing R7/R8.
+
+INCOMING RELEASE VERSION EMS-0006 (preserved)
+R7 and R8 were source-published in the prior EMS-0003/0004 releases but were not CI-accepted. EMS CI #35 on the exact EMS-0005 source HEAD `75d3318bb58a88c11a6b9d744eb779474c9eae0d` provides current diagnostic evidence: backend/PostGIS passed; web Vitest failed at `render.test.jsx:777` because the text query `findByText(&quot;Critical&quot;)` matches the expected priority table cell and badge. This is a test assertion defect, not evidence of a Reports runtime defect; production build was not reached. EMS-0006 changes the test to wait for exactly two matches and fixes a separate Audit Trail privacy issue by omitting raw `detail.reason` from rendered summaries with a regression test. The correction is prepared, not run. Require full green backend/PostGIS + web/Vitest + production build on the same EMS-0006 source commit before CI acceptance. R7 metric-definition review and R7/R8 tenant/role/privacy and desktop/phone browser acceptance remain separate gates.
+
+COMMON BASE VERSION (for comparison)
 Owner reports that the R7 attempt failed and R8 successfully unzipped but its post-update EMS CI failed. The R7/R8 archive manifests and payload/base hashes audited in §4.0 are internally consistent; R8&#x27;s sequence-4 manifest depends on R7 sequence 3. This does not prove code correctness. The actual failing Actions job, first exception, checked-out SHA, and run numbers were not supplied. Do not guess at an R7/R8 source fix. EMS-0005 installs CI diagnostics that retain backend and web install/test/build logs as 90-day artifacts; retrieve those artifacts, classify the first root exception vs cascade failures, correct the responsible source/test, and require a fresh green full CI run before closing R7/R8.
+</pre>
+</details>
 
 ### 10.26 Candidate tests currently run after publication — P1, Protocol v3 prepared
 
@@ -1403,9 +1482,9 @@ The v2.2 updater stages/validates and then publishes source (and any selected DB
 
 The versioned inbox triggers on a push that adds or modifies a direct `uploads/*.zip`. The updater filters the event diff to added/copied/modified/renamed paths; a deletion-only push (including manual cleanup of a failed archive) is recorded as a successful no-op, not misidentified as a new release. This matters because a release removes its ZIP after successful application. A commit containing two pending archive changes is rejected; only one package is processed per run. The updater retains the original package and failure diagnostics as 90-day artifacts. The upload commit is public Git history even after the latest-tree deletion; never store secrets or operational data in a release package.
 
-### 10.27 Audit Trail detail may expose arbitrary reason text — P1, privacy review open
+### 10.28 Audit Trail detail may expose arbitrary reason text — P1, EMS-0006 source correction prepared; hosted regression pending
 
-`web/src/consoles/audit_console.jsx` appends arbitrary `detail.reason` text to the UI. This is not a confirmed CI failure, but a free-text reason can contain sensitive identifiers or narrative. Before closing R8/privacy acceptance, replace the raw value with a neutral indicator (for example, `Reason recorded`) or omit it, add a regression assertion proving the raw text is never rendered, and verify the backend response stays metadata-only. Continue using invented audit fixtures only.
+`web/src/consoles/audit_console.jsx` previously appended arbitrary `detail.reason` text to the UI. A free-text reason can contain sensitive identifiers or narrative. EMS-0006 omits the field entirely and adds a regression assertion proving arbitrary reason text produces only the neutral `Recorded metadata` summary. This source/test correction is prepared but not yet run in hosted Vitest/CI. Verify the backend response remains metadata-only and continue using invented audit fixtures only.
 
 COMMON BASE VERSION (for comparison)
 
@@ -1420,27 +1499,32 @@ R6 Phase 1 adds a server-generated `X-Server-Time` response header, exposed thro
 ### Current release / near-term
 
 <details>
-<summary>Concurrent HANDOFF edits retained — EMS-0005 (overlap 4)</summary>
+<summary>Concurrent HANDOFF edits retained — EMS-0006 (overlap 6)</summary>
 
 <pre>
 CURRENT MAIN VERSION (preserved)
 &lt;details&gt;
-&lt;summary&gt;Concurrent HANDOFF edits retained — EMS-0004 (overlap 6)&lt;/summary&gt;
+&lt;summary&gt;Concurrent HANDOFF edits retained — EMS-0005 (overlap 4)&lt;/summary&gt;
 
 &lt;pre&gt;
 CURRENT MAIN VERSION (preserved)
 &amp;lt;details&amp;gt;
-&amp;lt;summary&amp;gt;Concurrent HANDOFF edits retained — EMS-0003 (overlap 8)&amp;lt;/summary&amp;gt;
+&amp;lt;summary&amp;gt;Concurrent HANDOFF edits retained — EMS-0004 (overlap 6)&amp;lt;/summary&amp;gt;
 
 &amp;lt;pre&amp;gt;
 CURRENT MAIN VERSION (preserved)
 &amp;amp;lt;details&amp;amp;gt;
-&amp;amp;lt;summary&amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0002 (overlap 8)&amp;amp;lt;/summary&amp;amp;gt;
+&amp;amp;lt;summary&amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0003 (overlap 8)&amp;amp;lt;/summary&amp;amp;gt;
 
 &amp;amp;lt;pre&amp;amp;gt;
 CURRENT MAIN VERSION (preserved)
 &amp;amp;amp;lt;details&amp;amp;amp;gt;
-&amp;amp;amp;lt;summary&amp;amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0001 (overlap 11)&amp;amp;amp;lt;/summary&amp;amp;amp;gt;
+&amp;amp;amp;lt;summary&amp;amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0002 (overlap 8)&amp;amp;amp;lt;/summary&amp;amp;amp;gt;
+
+&amp;amp;amp;lt;pre&amp;amp;amp;gt;
+CURRENT MAIN VERSION (preserved)
+&amp;amp;amp;amp;lt;details&amp;amp;amp;amp;gt;
+&amp;amp;amp;amp;lt;summary&amp;amp;amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0001 (overlap 11)&amp;amp;amp;amp;lt;/summary&amp;amp;amp;amp;gt;
 
 INCOMING RELEASE VERSION EMS-0002 (preserved)
 **Immediate next step:** install the EMS-0002 protocol-v2.2 companion workflow, upload the CI repair ZIP, and run Update and set up with **Apply update ON**, **database setup OFF** (`requires_database: false`), and both account-reset options OFF. Then verify the backend/PostGIS tests and the full web tests/production build. After CI is green, complete R17 desktop/phone Light/Dark visual QA and R18 personnel/OPS/vehicle/driver acceptance in §9.8. Do not move to R7+ before these owner-prioritized acceptance items are complete unless the owner changes priority.
@@ -1452,34 +1536,42 @@ INCOMING RELEASE VERSION EMS-0004 (preserved)
 **Current release:** EMS-0002 backend correction was applied successfully per owner report (“It worked”). EMS-0003 implements R7 Reports/timeline and remains the next release in the published sequence; no owner confirmation of its deployment/CI acceptance is recorded in this handoff. EMS-0004 implements R8 as a follow-on release sequence 4 / HANDOFF revision 4 and must not be uploaded until the registry has advanced through EMS-0003 sequence 3 / revision 3. If EMS-0003 is not already applied, upload and verify that package first. Then upload EMS-0004 with **Apply update ON**, **database setup OFF** (`requires_database: false`), and both account-reset options OFF. R8 adds an Audit Trail UI over the existing tenant-scoped, role-protected audit endpoints and keeps Investigations demo-only. Verify backend/PostGIS, web tests and production build after each publication; complete the R7, R8 and outstanding R17/R18 acceptance matrix in §9.8.
 
 INCOMING RELEASE VERSION EMS-0005 (preserved)
-**Current release:** EMS-0004 / sequence 4 / HANDOFF revision 4 is the latest release the owner reports successfully unzipped. R7 (EMS-0003) must precede it; R8&#x27;s manifest requires previous sequence 3 / HANDOFF revision 3, so successful registry validation is consistent with R7 having been applied. The owner reports R7 failed and R8&#x27;s CI failed; exact job logs/run IDs are not available, and R7/R8 must remain open until the retained failure artifacts are reviewed and a complete backend/PostGIS + web test/build run is green. EMS-0005 is a documentation/pipeline bootstrap (no runtime code, no DDL). It installs the `uploads/` inbox instructions and the full release audit. The Protocol-v3 updater and diagnostic CI workflow are separate companions. Do not advance to R9 feature development until R7/R8 CI root causes are identified and fixed; R17/R18 browser/operational acceptance also remains open.
+**Current release:** EMS-0004 / sequence 4 / HANDOFF revision 4 is the latest release the owner reports successfully unzipped. R7 (EMS-0003) must precede it; R8&amp;#x27;s manifest requires previous sequence 3 / HANDOFF revision 3, so successful registry validation is consistent with R7 having been applied. The owner reports R7 failed and R8&amp;#x27;s CI failed; exact job logs/run IDs are not available, and R7/R8 must remain open until the retained failure artifacts are reviewed and a complete backend/PostGIS + web test/build run is green. EMS-0005 is a documentation/pipeline bootstrap (no runtime code, no DDL). It installs the `uploads/` inbox instructions and the full release audit. The Protocol-v3 updater and diagnostic CI workflow are separate companions. Do not advance to R9 feature development until R7/R8 CI root causes are identified and fixed; R17/R18 browser/operational acceptance also remains open.
 
 COMMON BASE VERSION (for comparison)
 **Current release:** EMS-0002 backend correction was applied successfully per owner report (“It worked”). EMS-0003 implements R7 Reports/timeline and remains the next release in the published sequence; no owner confirmation of its deployment/CI acceptance is recorded in this handoff. EMS-0004 implements R8 as a follow-on release sequence 4 / HANDOFF revision 4 and must not be uploaded until the registry has advanced through EMS-0003 sequence 3 / revision 3. If EMS-0003 is not already applied, upload and verify that package first. Then upload EMS-0004 with **Apply update ON**, **database setup OFF** (`requires_database: false`), and both account-reset options OFF. R8 adds an Audit Trail UI over the existing tenant-scoped, role-protected audit endpoints and keeps Investigations demo-only. Verify backend/PostGIS, web tests and production build after each publication; complete the R7, R8 and outstanding R17/R18 acceptance matrix in §9.8.
-</pre>
-</details>
+&lt;/pre&gt;
+&lt;/details&gt;
 
 COMMON BASE VERSION (for comparison)
 **Current release:** EMS-0002 backend correction was applied successfully per owner report (“It worked”). The owner then directed the project to continue with the next major improvement, so R7 is being prioritized now even though R17 visual QA and R18 field/OPS operational acceptance remain open. EMS-0003 implements event-based Reports and per-call timeline. Upload its delta through the installed protocol-v2.2 workflow with **Apply update ON**, **database setup OFF** (`requires_database: false`), and both account-reset options OFF. After Update and set up, verify backend/PostGIS tests, web tests and production build. Then complete the R7 and outstanding R17/R18 acceptance matrix in §9.8. R8 is next after R7 acceptance.
-</pre>
-</details>
+&lt;/pre&gt;
+&lt;/details&gt;
 
 COMMON BASE VERSION (for comparison)
 **Immediate next step:** install the EMS-0002 protocol-v2.2 companion workflow, upload the CI repair ZIP, and run Update and set up with **Apply update ON**, **database setup OFF** (`requires_database: false`), and both account-reset options OFF. Then verify the backend/PostGIS tests and the full web tests/production build. After CI is green, complete R17 desktop/phone Light/Dark visual QA and R18 personnel/OPS/vehicle/driver acceptance in §9.8. Do not move to R7+ before these owner-prioritized acceptance items are complete unless the owner changes priority.
-</pre>
-</details>
+&lt;/pre&gt;
+&lt;/details&gt;
 
 COMMON BASE VERSION (for comparison)
 **Owner-prioritized work before moving on to R7+:** R17 and R18 source implementations are included in the prepared combined delta described in the newest §14 entry. First apply the archive through the hardened updater with database setup enabled, then confirm GitHub CI (backend/PostGIS, web tests and production build). After CI, complete the manual acceptance matrix in §9.8 on both desktop and an actual phone, for both Light and Dark themes. Do not mark either requirement complete until the visual and real-database checks pass and the owner accepts the result. Do not start lower-priority roadmap work at the expense of these requirements unless the owner changes priority.
-</pre>
-</details>
+&lt;/pre&gt;
+&lt;/details&gt;
 
-<pre>
+&lt;pre&gt;
 CURRENT MAIN VERSION (preserved)
 **Owner-prioritized work before moving on to R7+:** (1) finish R17 by correcting every remaining Light-mode issue reported in Team Users/Units/Vehicles/Places, OPS, Schedule date/time selections and map key, and verify Dark-mode regressions; (2) implement R18 so Field Personnel assignment details are read-only in Team, OPS remains the assignment surface, and the employee-level drive-eligibility flag is enforced by the backend. Do not treat the earlier supplemental CSS file as acceptance of R17. Do not start lower-priority roadmap work at the expense of these owner-reported requirements unless the owner changes priority.
 
 INCOMING RELEASE VERSION EMS-0001 (preserved)
 **Owner-prioritized work before moving on to R7+:** R17 and R18 source implementations are included in the prepared combined delta described in the newest §14 entry. First apply the archive through the hardened updater with database setup enabled, then confirm GitHub CI (backend/PostGIS, web tests and production build). After CI, complete the manual acceptance matrix in §9.8 on both desktop and an actual phone, for both Light and Dark themes. Do not mark either requirement complete until the visual and real-database checks pass and the owner accepts the result. Do not start lower-priority roadmap work at the expense of these requirements unless the owner changes priority.
+&lt;/pre&gt;
+&lt;/details&gt;
+
+INCOMING RELEASE VERSION EMS-0006 (preserved)
+**Current candidate:** EMS-0006 / sequence 6 / HANDOFF revision 6 is prepared against live main source base `75d3318bb58a88c11a6b9d744eb779474c9eae0d`; it is not yet uploaded/applied. It changes only the R7 Reports test selector, R8 Audit Trail free-text metadata handling and test coverage, the root handoff, project-registry merge signal and per-release documentation. No backend source, database schema, permissions, account-reset behaviour or health marker changes; `requires_database: false`. EMS CI #35 on the EMS-0005 base passed backend/PostGIS but web Vitest failed because “Critical” is deliberately rendered twice and the test queried it singularly; EMS-0006 asserts both. The separate R8 raw `detail.reason` field is omitted and regression-tested. Require full green backend/PostGIS + web/Vitest + production build after EMS-0006 is published. Keep R7/R8 open until CI, timeline metric-definition review, role/tenant/privacy checks and owner desktop/phone Dark/Light acceptance are complete. Only then install Protocol v3 separately; do not advance to R9 feature work before those gates. R17/R18 browser/operational acceptance remains open.
+
+COMMON BASE VERSION (for comparison)
+**Current release:** EMS-0004 / sequence 4 / HANDOFF revision 4 is the latest release the owner reports successfully unzipped. R7 (EMS-0003) must precede it; R8&#x27;s manifest requires previous sequence 3 / HANDOFF revision 3, so successful registry validation is consistent with R7 having been applied. The owner reports R7 failed and R8&#x27;s CI failed; exact job logs/run IDs are not available, and R7/R8 must remain open until the retained failure artifacts are reviewed and a complete backend/PostGIS + web test/build run is green. EMS-0005 is a documentation/pipeline bootstrap (no runtime code, no DDL). It installs the `uploads/` inbox instructions and the full release audit. The Protocol-v3 updater and diagnostic CI workflow are separate companions. Do not advance to R9 feature development until R7/R8 CI root causes are identified and fixed; R17/R18 browser/operational acceptance also remains open.
 </pre>
 </details>
 | # | Item | Status / acceptance |
@@ -1489,8 +1581,8 @@ INCOMING RELEASE VERSION EMS-0001 (preserved)
 | **R4** | Refresh secondary documentation | **Complete.** `README.md`, `DEPLOYMENT.md`, `backend/README.md` and `HANDOFF.md` applied in commit `847cad8`. |
 | **R5** | Harden update pipeline | **Applied [owner].** Corrected archive published in `edd75fd`; owner reports Update and set up and EMS CI passed. Database upgrade behavior remains unverified because setup was unchecked for the no-DDL release. |
 | **R6** | Dispatch console reliability UI | **Phase 1 applied** at `dc74f1b`; Update and set up #28 and EMS CI #12 succeeded. Server timestamp + CORS exposure, Dispatch freshness/connection indicator, coalesced identical in-flight writes and temporary locking of the active action control. **Still open:** remove priority-based BLS/ALS inference in `dispatch_console.jsx` and perform browser/phone QA. |
-| **R7** | Reports from call timeline | **Source included in EMS-0003; owner reports its attempt failed and CI is red.** Response metrics use call received/dispatched times plus `incident_events` paired with `incident_unit_assignments`; Reports has recent calls and reporter-only per-call timeline, with no PHI/address/narrative fields. Uses semantic theme tokens. No DDL. The exact first failing exception is unknown pending diagnostic artifacts. Verify backend/PostGIS, web tests/build, tenant/role privacy and real desktop/phone Dark/Light behavior. See §5.8, §7, §9.8, §10.23 and §10.25. |
-| **R8** | Audit-trail screen and Investigations decision | **Source included in EMS-0004; owner reports successful unzip but post-update CI failed.** Adds a role-filtered Audit Trail screen for compliance officer/read-only auditor, filters and cursor paging over existing API, chain verification display, detail view and shared Dark/Light semantic tokens. Existing backend route tests cover authorization/tenant isolation/hash verification; new web tests cover the UI. No DDL. CI root cause is unknown until diagnostic artifacts are inspected. Review the raw `detail.reason` UI exposure before acceptance. Investigations remains clearly demo-only until a real case-management design exists. |
+| **R7** | Reports from call timeline | **Source included in EMS-0003; EMS CI #35 backend passed, web test failed at a duplicate-label assertion. EMS-0006 fixes the test selector; hosted verification pending.** Response metrics use call received/dispatched times plus `incident_events` paired with `incident_unit_assignments`; Reports has recent calls and reporter-only per-call timeline, with no PHI/address/narrative fields. Uses semantic theme tokens. No DDL. EMS CI #35 identifies the current web failure as a duplicate-label test query; the Reports runtime is not implicated by that assertion. EMS-0006 corrects the query. Verify backend/PostGIS, web tests/build, tenant/role privacy and real desktop/phone Dark/Light behavior. See §5.8, §7, §9.8, §10.23 and §10.25. |
+| **R8** | Audit-trail screen and Investigations decision | **Source included in EMS-0004; EMS-0006 removes arbitrary free-text `detail.reason` from the Audit Trail summary and adds regression coverage. Hosted verification/privacy acceptance pending.** Adds a role-filtered Audit Trail screen for compliance officer/read-only auditor, filters and cursor paging over existing API, chain verification display, detail view and shared Dark/Light semantic tokens. Existing backend route tests cover authorization/tenant isolation/hash verification; new web tests cover the UI. No DDL. EMS-0006 removes the raw `detail.reason` text and adds regression coverage; hosted test and privacy acceptance remain pending. Investigations remains clearly demo-only until a real case-management design exists. |
 | **R9** | Realtime decision | Decide managed pub/sub, separate always-on host, or polling plus stale indicator. |
 | **R10** | Mutual-aid screen/wiring | Build screen and connect existing grant routes. |
 | **R11** | Separate MFA encryption key | Versioned `MFA_ENCRYPTION_KEY` and safe migration. |
@@ -1588,30 +1680,35 @@ Resolved 2026-12-04:
 | Date | Commit / status | Entry |
 |---|---|---|
 <details>
-<summary>Concurrent HANDOFF edits retained — EMS-0005 (overlap 5)</summary>
+<summary>Concurrent HANDOFF edits retained — EMS-0006 (overlap 7)</summary>
 
 <pre>
 CURRENT MAIN VERSION (preserved)
 &lt;details&gt;
-&lt;summary&gt;Concurrent HANDOFF edits retained — EMS-0004 (overlap 7)&lt;/summary&gt;
+&lt;summary&gt;Concurrent HANDOFF edits retained — EMS-0005 (overlap 5)&lt;/summary&gt;
 
 &lt;pre&gt;
 CURRENT MAIN VERSION (preserved)
 &amp;lt;details&amp;gt;
-&amp;lt;summary&amp;gt;Concurrent HANDOFF edits retained — EMS-0003 (overlap 9)&amp;lt;/summary&amp;gt;
+&amp;lt;summary&amp;gt;Concurrent HANDOFF edits retained — EMS-0004 (overlap 7)&amp;lt;/summary&amp;gt;
 
 &amp;lt;pre&amp;gt;
 CURRENT MAIN VERSION (preserved)
 &amp;amp;lt;details&amp;amp;gt;
-&amp;amp;lt;summary&amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0002 (overlap 10)&amp;amp;lt;/summary&amp;amp;gt;
+&amp;amp;lt;summary&amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0003 (overlap 9)&amp;amp;lt;/summary&amp;amp;gt;
 
 &amp;amp;lt;pre&amp;amp;gt;
 CURRENT MAIN VERSION (preserved)
-| 2026-12-05 | **Update protocol v2.1 conflict-preserving HANDOFF reconciliation [workflow]** | Replaces the protocol-v2 hard-stop on overlapping HANDOFF edits. The updater strips/recreates the machine metadata marker separately; clean changes merge normally; overlapping edits are retained in escaped collapsible blocks showing current `main`, incoming release and common base. Source-target SHA-256 protection, database-before-source ordering and no-partial-write validation remain unchanged. The installed workflow companion must be updated once; the existing EMS-0001 archive can then be rerun without rebuilding or reuploading it. Synthetic conflict and clean-merge validator tests passed locally; live Actions/PostGIS CI remains to be confirmed. |
 &amp;amp;amp;lt;details&amp;amp;amp;gt;
-&amp;amp;amp;lt;summary&amp;amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0001 (overlap 13)&amp;amp;amp;lt;/summary&amp;amp;amp;gt;
+&amp;amp;amp;lt;summary&amp;amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0002 (overlap 10)&amp;amp;amp;lt;/summary&amp;amp;amp;gt;
 
 &amp;amp;amp;lt;pre&amp;amp;amp;gt;
+CURRENT MAIN VERSION (preserved)
+| 2026-12-05 | **Update protocol v2.1 conflict-preserving HANDOFF reconciliation [workflow]** | Replaces the protocol-v2 hard-stop on overlapping HANDOFF edits. The updater strips/recreates the machine metadata marker separately; clean changes merge normally; overlapping edits are retained in escaped collapsible blocks showing current `main`, incoming release and common base. Source-target SHA-256 protection, database-before-source ordering and no-partial-write validation remain unchanged. The installed workflow companion must be updated once; the existing EMS-0001 archive can then be rerun without rebuilding or reuploading it. Synthetic conflict and clean-merge validator tests passed locally; live Actions/PostGIS CI remains to be confirmed. |
+&amp;amp;amp;amp;lt;details&amp;amp;amp;amp;gt;
+&amp;amp;amp;amp;lt;summary&amp;amp;amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0001 (overlap 13)&amp;amp;amp;amp;lt;/summary&amp;amp;amp;amp;gt;
+
+&amp;amp;amp;amp;lt;pre&amp;amp;amp;amp;gt;
 CURRENT MAIN VERSION (preserved)
 | 2026-12-04 | **Handoff reproducibility/repository-retrieval update prepared** (source snapshot `50fec357067d6039f3c67beef1a54782f7abdbcf`) | Owner supplied the current `EMS-main.zip` once so the complete 97-file/109-entry source snapshot could be inspected. The archive comment supplies the full source marker; archive SHA-256 `44de4366b3104db58db6a3efb767b976b2e7a785bd87d3c4448f1b5991958c9b`; no `.git` metadata. Updated this handoff with public-source retrieval fallback ladder (clone → API/codeload at full SHA → raw files/commit diff), explicit no-repeat-owner-ZIP rule, mandatory documentation checklist, exact Node 26 + PostGIS 16-3.4 CI-equivalent commands, destructive-test warnings, migration/upgrade verification, file-level Team/OPS/backend map, and R17/R18 acceptance matrix. Snapshot source includes the R17 CSS import and stylesheet; R17 remains open because the owner reports incomplete Light mode. R18 remains unimplemented. Verification in this assistant environment: backend JavaScript `node --check` passed for all backend `.js` files. Full npm install/web tests/build were not completed: environment Node `v22.16.0` / npm `10.9.2`, web `npm ci` timed out with dependency engine warnings, and Docker/psql/pg_isready are unavailable; no backend PostGIS tests, web tests, production build or live branch/API check are claimed. Last CI evidence remains EMS CI #12 on `dc74f1b`, not this `50fec357` snapshot. |
 | 2026-12-04 | **R17 Light-mode contrast delta prepared** (base `dc74f1b60f938eb10756f62cf91b4b588fbff18c`) | Adds `web/src/appearance_light_fixes.css` after existing `appearance.css` and imports it in `web/src/main.jsx`. Overrides missed inline hex color values used by Team expanded detail panels and OPS surfaces/fields; strengthens date/time input contrast, dropdown options, selected schedule/date/time states and keyboard focus; lightens Leaflet controls and app map-legend containers without changing map tiles or marker colors. Includes updated root handoff. No DDL, API or health marker change. ZIP manifest/member/CRC validation performed locally; repository CI/build and desktop/phone visual QA remain pending after owner upload. Field Personnel read-only assignment display and independent driver-eligibility enforcement are recorded as R18 and are not included in this CSS-only package. |
@@ -1625,6 +1722,12 @@ INCOMING RELEASE VERSION EMS-0003 (preserved)
 INCOMING RELEASE VERSION EMS-0004 (preserved)
 
 INCOMING RELEASE VERSION EMS-0005 (preserved)
+
+INCOMING RELEASE VERSION EMS-0006 (preserved)
+| 2026-12-06 | **EMS-0006 R7/R8 CI + Audit Trail privacy correction prepared** (provenance HEAD `75d3318bb58a88c11a6b9d744eb779474c9eae0d`; sequence 5→6; HANDOFF 5→6; no DDL) | Corrects the Reports render test at `web/src/__tests__/render.test.jsx` to assert exactly two visible `Critical` matches (priority cell + badge), resolving EMS CI #35&#x27;s duplicate-text query error without changing Reports UI. Removes rendering of arbitrary `detail.reason` from `web/src/consoles/audit_console.jsx` and adds a synthetic regression test in `web/src/__tests__/audit_console.test.jsx`. Updates `.ems-project.json` via `merge_current`, the root HANDOFF and `releases/EMS-0006/` release/verification records. Source target SHA-256 preconditions were derived from the exact EMS-0003/0004 chain; EMS-0005 did not change these application targets. `requires_database: false`; no backend, DDL, health marker, permissions or account reset changes. Local Vitest, full backend/PostGIS suite, production build, live Actions and browser QA are not run in this environment; hosted CI after publication is the acceptance gate.
+| 2026-12-06 | **EMS-0005 applied [GitHub]** — `75d3318bb58a88c11a6b9d744eb779474c9eae0d` (parent `4324c06e0e89f42a43f1bdff1ff600abf2117caa`) | `.ems-project.json` records EMS-0005 / sequence 5 / HANDOFF revision 5 as applied, `requires_database: false`, `database_upgrade: not_required`, Protocol-v2 registry merge. The commit contains release-history/inbox housekeeping and documentation/registry only; no application runtime source or DDL changed. EMS CI #35 on this HEAD: backend/PostGIS passed; web tests failed at `render.test.jsx:777` because `findByText(&quot;Critical&quot;)` matched two intended elements; production build was not reached. This is the evidence addressed by EMS-0006.
+</pre>
+</details>
 | 2026-12-06 | **Protocol-v3 security/reliability pass [prepared]** | Added `persist-credentials: false` to updater and CI checkouts so npm scripts/tests/build do not inherit a GitHub token from the checkout. The write token is scoped to the final publication step only. Added two remote-main HEAD guards: after all candidate tests/build and before production migration, and again immediately before source push. These checks reduce accidental database-ahead-of-code and non-fast-forward publication risks; a very small race remains during the production migration window, so database changes must still be additive/backward-compatible. Static workflow syntax and synthetic validator checks are required before installation; no live GitHub run has tested these guards yet. |
 | 2026-12-06 | **EMS-0005 pipeline audit / versioned inbox bootstrap prepared** (source provenance `a960272ffc316bddb526da90ece57e8db0dd4938`; current live main SHA not independently resolved) | Owner reports R7 failed and R8 unzipped but post-update CI failed. Mechanically inspected EMS-0001/R17-R18 through EMS-0004/R8 manifests and payload/base hashes. R7 source-target base hashes match the EMS-0002 chain; R8 target bases match R7 HANDOFF revision3 and the published post-EMS-0001 appearance stylesheets. R8&#x27;s required previous sequence3 makes R7 publication strongly consistent with the owner-reported R8 unpack, but exact GitHub commits/run/CI logs are absent. The audit records the failure cause as unknown and flags arbitrary `detail.reason` rendering in the R8 Audit console for privacy review. EMS-0005 is a no-DDL documentation/pipeline bootstrap: updates this HANDOFF, README, DEPLOYMENT and `.gitignore`; creates `uploads/README.md` and `docs/EMS_RELEASE_AUDIT_2026-12-06.md`; advances registry to release5/HANDOFF revision5 via `merge_current`. Prepared CI companion captures backend/web install/test/build logs as 90-day artifacts; Protocol-v3 updater companion uses versioned filenames in `uploads/`, auto-triggers on push, records package/main SHA, preflights all candidate tests/build before production DB/source publish, stores receipts and retains failure packages/logs; deletion-only inbox pushes are ignored as successful no-op events. The updater and CI checkout actions set `persist-credentials: false`; the write token is scoped to the final source-publish step, and the updater checks remote `main` before production database work and again before source publication. Local verification: the exact EMS-0005 bootstrap archive passed the v2.2 validator in a synthetic EMS-0004 Git checkout and staged seven payloads (sequence 4→5, HANDOFF 4→5, no DDL); v3 YAML parsed, 14 updater/7 CI/8 v2.2 shell blocks passed `bash -n`, and 3 v3/2 v2.2 Python heredocs compiled; a synthetic v3 EMS-0006 package passed, a changed README target was rejected before writes, a new inbox ZIP was identified by name/SHA, and a deletion-only event was a successful no-op. `node --check` passed all 41 backend `.js` files; TypeScript parsing passed 19 web JSX/TSX files; PostCSS parsed both theme stylesheets. Full Postgres/PostGIS tests, full Vitest/build, live GitHub Actions, production migration and browser QA are not run here (Node 22.16, no Docker/PostGIS or installed npm dependencies). Live GitHub run, R7/R8 CI root cause and current main SHA remain unverified. Install CI companion, apply EMS-0005 via current schema-v2 updater once, then install Protocol v3; do not proceed to R9 until R7/R8 are green. |
 </pre>
@@ -1670,98 +1773,117 @@ COMMON BASE VERSION (for comparison)
 ---
 
 <details>
-<summary>Concurrent HANDOFF edits retained — EMS-0005 (overlap 6)</summary>
+<summary>Concurrent HANDOFF edits retained — EMS-0006 (overlap 8)</summary>
 
 <pre>
 CURRENT MAIN VERSION (preserved)
 &lt;details&gt;
-&lt;summary&gt;Concurrent HANDOFF edits retained — EMS-0004 (overlap 8)&lt;/summary&gt;
+&lt;summary&gt;Concurrent HANDOFF edits retained — EMS-0005 (overlap 6)&lt;/summary&gt;
 
 &lt;pre&gt;
 CURRENT MAIN VERSION (preserved)
 &amp;lt;details&amp;gt;
-&amp;lt;summary&amp;gt;Concurrent HANDOFF edits retained — EMS-0003 (overlap 10)&amp;lt;/summary&amp;gt;
+&amp;lt;summary&amp;gt;Concurrent HANDOFF edits retained — EMS-0004 (overlap 8)&amp;lt;/summary&amp;gt;
 
 &amp;lt;pre&amp;gt;
 CURRENT MAIN VERSION (preserved)
 &amp;amp;lt;details&amp;amp;gt;
-&amp;amp;lt;summary&amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0002 (overlap 11)&amp;amp;lt;/summary&amp;amp;gt;
+&amp;amp;lt;summary&amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0003 (overlap 10)&amp;amp;lt;/summary&amp;amp;gt;
 
 &amp;amp;lt;pre&amp;amp;gt;
 CURRENT MAIN VERSION (preserved)
 &amp;amp;amp;lt;details&amp;amp;amp;gt;
-&amp;amp;amp;lt;summary&amp;amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0001 (overlap 14)&amp;amp;amp;lt;/summary&amp;amp;amp;gt;
+&amp;amp;amp;lt;summary&amp;amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0002 (overlap 11)&amp;amp;amp;lt;/summary&amp;amp;amp;gt;
 
 &amp;amp;amp;lt;pre&amp;amp;amp;gt;
 CURRENT MAIN VERSION (preserved)
-&amp;amp;amp;lt;!-- EMS-HANDOFF-RECONCILIATION:START --&amp;amp;amp;gt;
+&amp;amp;amp;amp;lt;details&amp;amp;amp;amp;gt;
+&amp;amp;amp;amp;lt;summary&amp;amp;amp;amp;gt;Concurrent HANDOFF edits retained — EMS-0001 (overlap 14)&amp;amp;amp;amp;lt;/summary&amp;amp;amp;amp;gt;
+
+&amp;amp;amp;amp;lt;pre&amp;amp;amp;amp;gt;
+CURRENT MAIN VERSION (preserved)
+&amp;amp;amp;amp;lt;!-- EMS-HANDOFF-RECONCILIATION:START --&amp;amp;amp;amp;gt;
 ### HANDOFF merge reconciliation (automatically maintained)
 
 The updater preserved 14 overlapping edit block(s) for **EMS-0001**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
+&amp;amp;amp;amp;lt;!-- EMS-HANDOFF-RECONCILIATION:END --&amp;amp;amp;amp;gt;
+
+&amp;amp;amp;lt;!-- EMS-HANDOFF-RECONCILIATION:START --&amp;amp;amp;gt;
+### HANDOFF merge reconciliation (automatically maintained)
+
+The updater preserved 11 overlapping edit block(s) for **EMS-0002**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
 &amp;amp;amp;lt;!-- EMS-HANDOFF-RECONCILIATION:END --&amp;amp;amp;gt;
 
 &amp;amp;lt;!-- EMS-HANDOFF-RECONCILIATION:START --&amp;amp;gt;
 ### HANDOFF merge reconciliation (automatically maintained)
 
-The updater preserved 11 overlapping edit block(s) for **EMS-0002**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
+The updater preserved 10 overlapping edit block(s) for **EMS-0003**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
 &amp;amp;lt;!-- EMS-HANDOFF-RECONCILIATION:END --&amp;amp;gt;
 
 &amp;lt;!-- EMS-HANDOFF-RECONCILIATION:START --&amp;gt;
 ### HANDOFF merge reconciliation (automatically maintained)
 
-The updater preserved 10 overlapping edit block(s) for **EMS-0003**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
+The updater preserved 8 overlapping edit block(s) for **EMS-0004**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
 &amp;lt;!-- EMS-HANDOFF-RECONCILIATION:END --&amp;gt;
 
 &lt;!-- EMS-HANDOFF-RECONCILIATION:START --&gt;
 ### HANDOFF merge reconciliation (automatically maintained)
 
-The updater preserved 8 overlapping edit block(s) for **EMS-0004**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
+The updater preserved 6 overlapping edit block(s) for **EMS-0005**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
 &lt;!-- EMS-HANDOFF-RECONCILIATION:END --&gt;
 
 <!-- EMS-HANDOFF-RECONCILIATION:START -->
 ### HANDOFF merge reconciliation (automatically maintained)
 
-The updater preserved 6 overlapping edit block(s) for **EMS-0005**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
+The updater preserved 8 overlapping edit block(s) for **EMS-0006**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
 <!-- EMS-HANDOFF-RECONCILIATION:END -->
 
-**End of handoff.** Always read this file completely and verify the live GitHub `main` HEAD before beginning another change. Never ask the owner for another repository ZIP as the normal source-retrieval path; follow §0.1. Update this handoff with every delivery per §0.2. R3–R6 are applied; the last independently verified green source/CI baseline is `dc74f1b` (Update and set up #28; EMS CI #12). The one-time source snapshot `50fec357...` includes the R17 CSS import/file, but the owner reports Light-mode fixes remain incomplete and no post-snapshot CI or visual acceptance is established. R17 must be finished across every named screen and verified on desktop/phone. R18 remains unimplemented and requires Team/OPS frontend work, backend driver-eligibility enforcement, a safe schema upgrade and disposable PostgreSQL/PostGIS tests. The priority-based BLS/ALS capability heuristic remains open for a separate targeted edit. The owner uses GitHub&amp;amp;amp;amp;#x27;s web UI only; the assistant supplies the delta ZIP and exact click-by-click instructions.
+**End of handoff.** Always read this file completely and verify the live GitHub `main` HEAD before beginning another change. Never ask the owner for another repository ZIP as the normal source-retrieval path; follow §0.1. Update this handoff with every delivery per §0.2. R3–R6 are applied; the last independently verified green source/CI baseline is `dc74f1b` (Update and set up #28; EMS CI #12). The one-time source snapshot `50fec357...` includes the R17 CSS import/file, but the owner reports Light-mode fixes remain incomplete and no post-snapshot CI or visual acceptance is established. R17 must be finished across every named screen and verified on desktop/phone. R18 remains unimplemented and requires Team/OPS frontend work, backend driver-eligibility enforcement, a safe schema upgrade and disposable PostgreSQL/PostGIS tests. The priority-based BLS/ALS capability heuristic remains open for a separate targeted edit. The owner uses GitHub&amp;amp;amp;amp;amp;#x27;s web UI only; the assistant supplies the delta ZIP and exact click-by-click instructions.
 
 INCOMING RELEASE VERSION EMS-0001 (preserved)
 **End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Use update protocol v2.1: payload and per-file SHA-256 checks, exact archive membership, persistent release/handoff counters, embedded base HANDOFF and conflict-preserving three-way reconciliation. A changed HANDOFF alone must never trigger the old blanket stale-file error; unrelated commits must not block unchanged source targets. Changed source targets still fail closed. Overlapping HANDOFF edits are preserved in clearly labeled collapsible comparison blocks; they no longer block unrelated source publication. Do not ask the owner for another repository ZIP. R17/R18 remains a prepared source release until the database-enabled update, CI and real-browser QA are successful. The owner uses GitHub web UI only; provide delta-only ZIPs and exact click-by-click instructions. The workflow companion is updated separately once when protocol changes; routine source releases do not edit it.
 
 COMMON BASE VERSION (for comparison)
 **End of handoff.** Always verify current GitHub `main` HEAD before beginning the next change. R3–R6 are applied; R6 source commit `dc74f1b` passed Update and set up #28 and EMS CI #12. R17 is a CSS-only Light-mode contrast follow-up prepared from `dc74f1b`; after upload, verify the Update and set up run, EMS CI, and desktop/phone appearance. R18 captures the Field Personnel read-only assignment summary and independent driver-eligibility requirement; it needs a separate backend/schema-aware implementation. The priority-based BLS/ALS capability heuristic remains open for a separate targeted edit.
-&amp;amp;amp;lt;/pre&amp;amp;amp;gt;
-&amp;amp;amp;lt;/details&amp;amp;amp;gt;
+&amp;amp;amp;amp;lt;/pre&amp;amp;amp;amp;gt;
+&amp;amp;amp;amp;lt;/details&amp;amp;amp;amp;gt;
 
 INCOMING RELEASE VERSION EMS-0002 (preserved)
 **End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Use update protocol v2.2: payload and per-application-source SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry. A changed HANDOFF alone must never trigger the old blanket stale-file error; unrelated commits must not block unchanged source targets. Genuine application source target changes still fail closed. Do not ask the owner for another repository ZIP. EMS-0001 (R17/R18) was published at `a960272`; its backend CI is red (83/92 tests passed). EMS-0002 is prepared to correct the SQL parameter typing and R18 backend test fixtures; it has no DDL and declares `requires_database: false`. R17 real-browser/phone visual acceptance and R18 end-to-end operational QA remain open, and EMS-0002 CI has not yet been rerun. The owner uses GitHub web UI only; provide delta-only ZIPs and exact click-by-click instructions. The workflow companion is updated separately only when protocol changes; routine source releases do not edit it.
 
 COMMON BASE VERSION (for comparison)
 **End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Use update protocol v2.2: payload and source-target SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry. A changed HANDOFF alone must never trigger the old blanket stale-file error; unrelated commits must not block unchanged source targets. Changed source targets still fail closed. Overlapping HANDOFF edits are preserved in clearly labeled collapsible comparison blocks; they no longer block unrelated source publication. Do not ask the owner for another repository ZIP. R17/R18 remains a prepared source release until the database-enabled update, CI and real-browser QA are successful. The owner uses GitHub web UI only; provide delta-only ZIPs and exact click-by-click instructions. The workflow companion is updated separately once when protocol changes; routine source releases do not edit it.
-&amp;amp;lt;/pre&amp;amp;gt;
-&amp;amp;lt;/details&amp;amp;gt;
+&amp;amp;amp;lt;/pre&amp;amp;amp;gt;
+&amp;amp;amp;lt;/details&amp;amp;amp;gt;
 
 INCOMING RELEASE VERSION EMS-0003 (preserved)
 **End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Use installed update protocol v2.2: payload and per-application-source SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry. A changed HANDOFF alone must never trigger a blanket stale-file error; unrelated commits must not block unchanged source targets. Genuine application source target changes still fail closed. Do not ask the owner for another repository ZIP. EMS-0002 was applied successfully per owner report; the exact publication commit and CI run details were not supplied. EMS-0003 implements R7 Reports/timeline with no DDL, health marker 18 and `requires_database: false`; full CI and browser acceptance are pending. R17 Light-mode and R18 staffing/driver eligibility visual/operational acceptance remain open. Owner explicitly prioritized R7 before those remaining QA checks; R8 follows R7 acceptance. The owner uses GitHub web UI only; provide delta-only ZIPs and exact click-by-click instructions. Workflow companion is updated separately only when protocol changes; routine source releases do not edit it.
 
 COMMON BASE VERSION (for comparison)
 **End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Use update protocol v2.2: payload and per-application-source SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry. A changed HANDOFF alone must never trigger the old blanket stale-file error; unrelated commits must not block unchanged source targets. Genuine application source target changes still fail closed. Do not ask the owner for another repository ZIP. EMS-0001 (R17/R18) was published at `a960272`; its backend CI is red (83/92 tests passed). EMS-0002 is prepared to correct the SQL parameter typing and R18 backend test fixtures; it has no DDL and declares `requires_database: false`. R17 real-browser/phone visual acceptance and R18 end-to-end operational QA remain open, and EMS-0002 CI has not yet been rerun. The owner uses GitHub web UI only; provide delta-only ZIPs and exact click-by-click instructions. The workflow companion is updated separately only when protocol changes; routine source releases do not edit it.
-&amp;lt;/pre&amp;gt;
-&amp;lt;/details&amp;gt;
+&amp;amp;lt;/pre&amp;amp;gt;
+&amp;amp;lt;/details&amp;amp;gt;
 
 INCOMING RELEASE VERSION EMS-0004 (preserved)
 **End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Use installed update protocol v2.2: payload and per-application-source SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry. A changed HANDOFF alone must never trigger a blanket stale-file error; unrelated commits must not block unchanged source targets. Genuine application source target changes still fail closed. Do not ask the owner for another repository ZIP. EMS-0002 was applied successfully per owner report; exact publication commit/CI run details were not supplied. EMS-0003 implements R7 Reports/timeline, no DDL, health marker 18 and `requires_database: false`; deployment/CI/browser acceptance is not owner-confirmed. EMS-0004 implements R8 Audit Trail UI, shared semantic theme tokens and a clear demo-only Investigations label; no DDL/backend changes, `requires_database: false`, release sequence 4 after EMS-0003 sequence 3. R17 Light-mode and R18 staffing/driver eligibility visual/operational acceptance remain open. The owner uses GitHub web UI only; provide delta-only ZIPs and exact click-by-click instructions. Workflow companion is updated separately only when protocol changes; routine source releases do not edit it.
 
 COMMON BASE VERSION (for comparison)
 **End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Use installed update protocol v2.2: payload and per-application-source SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry. A changed HANDOFF alone must never trigger a blanket stale-file error; unrelated commits must not block unchanged source targets. Genuine application source target changes still fail closed. Do not ask the owner for another repository ZIP. EMS-0002 was applied successfully per owner report; the exact publication commit and CI run details were not supplied. EMS-0003 implements R7 Reports/timeline with no DDL, health marker 18 and `requires_database: false`; full CI and browser acceptance are pending. R17 Light-mode and R18 staffing/driver eligibility visual/operational acceptance remain open. Owner explicitly prioritized R7 before those remaining QA checks; R8 follows R7 acceptance. The owner uses GitHub web UI only; provide delta-only ZIPs and exact click-by-click instructions. Workflow companion is updated separately only when protocol changes; routine source releases do not edit it.
-&lt;/pre&gt;
-&lt;/details&gt;
+&amp;lt;/pre&amp;gt;
+&amp;lt;/details&amp;gt;
 
 INCOMING RELEASE VERSION EMS-0005 (preserved)
 **End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Current next action: complete the protected CI/updater edits in §4.8, then upload `EMS-0005-versioned-release-history.zip` directly to `uploads/`. The installed intake workflow applies the archive automatically to its repository-relative paths; never manually unzip it. Diagnose and fix R7/R8 before R9/R10. Per-release history is kept in `releases/EMS-####/`; this root `HANDOFF.md` remains authoritative. Do not upload a schema-v3 package until the Protocol-v3 workflow is installed.
 
 COMMON BASE VERSION (for comparison)
 **End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Use installed update protocol v2.2: payload and per-application-source SHA-256 checks, exact archive membership, persistent release/HANDOFF counters, embedded base HANDOFF with conflict-preserving three-way reconciliation, and runtime merge of the machine-managed project registry. A changed HANDOFF alone must never trigger a blanket stale-file error; unrelated commits must not block unchanged source targets. Genuine application source target changes still fail closed. Do not ask the owner for another repository ZIP. EMS-0002 was applied successfully per owner report; exact publication commit/CI run details were not supplied. EMS-0003 implements R7 Reports/timeline, no DDL, health marker 18 and `requires_database: false`; deployment/CI/browser acceptance is not owner-confirmed. EMS-0004 implements R8 Audit Trail UI, shared semantic theme tokens and a clear demo-only Investigations label; no DDL/backend changes, `requires_database: false`, release sequence 4 after EMS-0003 sequence 3. R17 Light-mode and R18 staffing/driver eligibility visual/operational acceptance remain open. The owner uses GitHub web UI only; provide delta-only ZIPs and exact click-by-click instructions. Workflow companion is updated separately only when protocol changes; routine source releases do not edit it.
+&lt;/pre&gt;
+&lt;/details&gt;
+
+INCOMING RELEASE VERSION EMS-0006 (preserved)
+**End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Current next action: upload exactly one `uploads/EMS-0006-r7-r8-ci-repair.zip` package to the installed Protocol-v2.2 versioned inbox and commit it to `main`; the intake validates it and automatically starts Update and set up. Never manually unzip it, copy members or click Run workflow for a normal no-DDL release. Keep database setup and both account-reset options OFF. After publication, require backend/PostGIS, web/Vitest and production-build success before marking R7/R8 CI-verified. Keep metric-definition, tenant/role/privacy and desktop/phone acceptance open until actually checked. Once R7/R8 are green and accepted, install the prepared Protocol-v3 updater as a separate protected-workflow edit. Do not advance to R9/R10 before these gates. Per-release history is kept in `releases/EMS-####/`; this root `HANDOFF.md` remains authoritative. Never upload a schema-v3 package until the Protocol-v3 workflow is installed.
+
+COMMON BASE VERSION (for comparison)
+**End of handoff.** Always read this file completely and read `.ems-project.json` at the repository root when present. Resolve the live GitHub `main` HEAD at the start of every task; the updater also resolves it at run time and prints its full SHA. The canonical project is `n0nam3-bot/EMS`; version identity is tracked by `EMS-####` in `.ems-project.json`, mirrored by the first-line HANDOFF metadata marker. Current next action: complete the protected CI/updater edits in §4.8, then upload `EMS-0005-versioned-release-history.zip` directly to `uploads/`. The installed intake workflow applies the archive automatically to its repository-relative paths; never manually unzip it. Diagnose and fix R7/R8 before R9/R10. Per-release history is kept in `releases/EMS-####/`; this root `HANDOFF.md` remains authoritative. Do not upload a schema-v3 package until the Protocol-v3 workflow is installed.
 </pre>
 </details>

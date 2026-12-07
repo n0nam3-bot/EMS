@@ -1,0 +1,28 @@
+{
+  "release_id": "EMS-0006",
+  "sequence": 6,
+  "previous_sequence": 5,
+  "title": "R7/R8 CI and Audit Trail privacy correction",
+  "handoff_revision": 6,
+  "requires_database": false,
+  "base_commit": "75d3318bb58a88c11a6b9d744eb779474c9eae0d",
+  "source_changes": [
+    "web/src/__tests__/render.test.jsx",
+    "web/src/consoles/audit_console.jsx",
+    "web/src/__tests__/audit_console.test.jsx",
+    "HANDOFF.md",
+    ".ems-project.json",
+    "releases/EMS-0006/CHANGELOG.md",
+    "releases/EMS-0006/PIPELINE-AUDIT.md"
+  ],
+  "verification": {
+    "ems_ci_35_backend_postgis": "passed_on_base_commit",
+    "ems_ci_35_web_tests": "failed_on_base_commit_due_to_duplicate_Critical_text_query",
+    "production_build_on_base_commit": "not_reached",
+    "ems_0006_vitest": "not_run_before_publication",
+    "ems_0006_backend_postgis": "not_run_before_publication",
+    "ems_0006_production_build": "not_run_before_publication",
+    "live_actions": "pending_publication",
+    "browser_qa": "pending_owner_acceptance"
+  }
+}
