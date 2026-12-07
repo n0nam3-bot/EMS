@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0011-release-manager-action-dropdowns.zip",
+  "archive_sha256": "717c6b12ba12291ef016effc7bbce1dd219c1bdf10c77867a18b198838699d31",
+  "github_run_attempt": "1",
+  "github_run_id": "47880160624",
+  "handoff_revision": 11,
+  "main_head_before_apply": "8fe9e8db6595c1c5ca5cc70c95004517a2d9d74a",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-07T17:34:52+00:00",
+  "release_id": "EMS-0011",
+  "release_sequence": 11,
+  "requires_database": false,
+  "source_base_commit": "94107c0d787e803c755e973f4c585935083017c2",
+  "title": "Release Manager Actions dropdown and requester attribution"
+}

@@ -3,9 +3,9 @@
 // independent so customers can distinguish an app release from a backend marker.
 export const EMS_VERSION = Object.freeze({
   product: "EMS Dispatch & Operations",
-  releaseId: "EMS-0010",
-  releaseSequence: 10,
-  backendBuild: 19,
+  releaseId: "EMS-0011",
+  releaseSequence: 11,
+  backendBuild: 20,
 });
 
 export function publicEmsVersion(env = process.env) {

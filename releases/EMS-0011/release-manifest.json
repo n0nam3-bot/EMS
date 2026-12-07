@@ -1,0 +1,22 @@
+{
+  "project_id": "n0nam3-bot/EMS",
+  "release_id": "EMS-0011",
+  "release_sequence": 11,
+  "previous_sequence": 10,
+  "title": "Release Manager Actions dropdown and requester attribution",
+  "base_commit": "94107c0d787e803c755e973f4c585935083017c2",
+  "schema_version": 3,
+  "requires_database": false,
+  "handoff_revision": 11,
+  "protected_workflow_companion": ".github/workflows/deploy-release.yml",
+  "deployment_scope": "shared",
+  "company_specific_deployments": "deferred_to_R19",
+  "workflow_dispatch_inputs": [
+    "release_id"
+  ],
+  "manual_requester_attribution": "github.actor_and_github.actor_id",
+  "release_manager_trigger": "repository_dispatch:ems-release-deploy",
+  "github_app_repository_permissions": {
+    "contents": "write"
+  }
+}

@@ -39,7 +39,7 @@ router.get("/platform/me", (req, res) => res.json(req.platformAdmin));
 
 function releaseManagerError(res, error) {
   if (error instanceof ReleaseManagerError && error.code === "EMS_RELEASE_MANAGER_NOT_CONFIGURED") {
-    return res.status(503).json({ error: "Release Manager setup is incomplete. Follow the EMS-0010 Release Manager setup guide." });
+    return res.status(503).json({ error: "Release Manager setup is incomplete. Follow the EMS-0011 Release Manager setup guide." });
   }
   if (error instanceof ReleaseManagerError && error.code === "EMS_RELEASE_INVALID_ID") {
     return res.status(400).json({ error: error.message });

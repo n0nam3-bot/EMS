@@ -70,7 +70,7 @@ export function createReleaseManagerClient({ env = process.env, fetchImpl = fetc
       },
       body: JSON.stringify({
         repositories: ["EMS"],
-        permissions: { contents: "read", actions: "write" },
+        permissions: { contents: "write" },
       }),
     });
     const body = await response.json().catch(() => null);
@@ -141,7 +141,7 @@ export function createReleaseManagerClient({ env = process.env, fetchImpl = fetc
       throw new ReleaseManagerError("The platform administrator identity is unavailable.", "EMS_RELEASE_INVALID_ACTOR");
     }
     const token = await getInstallationToken();
-    const response = await fetchImpl(`${API_ROOT}/repos/${REPOSITORY}/actions/workflows/deploy-release.yml/dispatches`, {
+    const response = await fetchImpl(`${API_ROOT}/repos/${REPOSITORY}/dispatches`, {
       method: "POST",
       headers: {
         Accept: "application/vnd.github+json",
@@ -150,10 +150,16 @@ export function createReleaseManagerClient({ env = process.env, fetchImpl = fetc
         "Content-Type": "application/json",
         "User-Agent": "EMS-Release-Manager",
       },
-      body: JSON.stringify({ ref: "main", inputs: { release_id: releaseId, requested_by: String(requestedBy) } }),
+      body: JSON.stringify({
+        event_type: "ems-release-deploy",
+        client_payload: {
+          release_id: releaseId,
+          platform_admin_id: String(requestedBy),
+        },
+      }),
     });
     if (!response.ok) {
-      throw new ReleaseManagerError("GitHub did not queue the production deployment. Check the protected deployment workflow and GitHub App permissions.", "EMS_RELEASE_DISPATCH_FAILED");
+      throw new ReleaseManagerError("GitHub did not queue the production deployment. Check the protected deployment workflow and the GitHub App Contents: write permission.", "EMS_RELEASE_DISPATCH_FAILED");
     }
     return {
       queued: true,
