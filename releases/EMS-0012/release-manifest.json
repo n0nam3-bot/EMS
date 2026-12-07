@@ -1,0 +1,19 @@
+{
+  "project_id": "n0nam3-bot/EMS",
+  "release_id": "EMS-0012",
+  "release_sequence": 12,
+  "previous_sequence": 11,
+  "title": "R9 real-time transport decision",
+  "base_commit": "94107c0d787e803c755e973f4c585935083017c2",
+  "schema_version": 3,
+  "requires_database": false,
+  "handoff_revision": 12,
+  "runtime_changes": true,
+  "health_marker_changed": false,
+  "decision_document": "docs/EMS-0012-R9-REALTIME-TRANSPORT-DECISION.md",
+  "acceptance_gate": "R7 and R8 owner acceptance must be recorded before R9 runtime Phase A",
+  "runtime_change_scope": "public release version metadata only; no feature behavior or health marker change",
+  "changed_runtime_files": [
+    "backend/backend_version.js"
+  ]
+}

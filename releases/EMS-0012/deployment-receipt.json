@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0012-r9-realtime-transport-decision.zip",
+  "archive_sha256": "f34d2daf7b709dc43241784fd190310ae3f49a38494f46d7797a0ad4a5f4faf9",
+  "github_run_attempt": "1",
+  "github_run_id": "47932760389",
+  "handoff_revision": 12,
+  "main_head_before_apply": "0fabe2532702e0f670bb9638bec332e77b6fc7f7",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-07T22:21:07+00:00",
+  "release_id": "EMS-0012",
+  "release_sequence": 12,
+  "requires_database": false,
+  "source_base_commit": "94107c0d787e803c755e973f4c585935083017c2",
+  "title": "R9 real-time transport decision"
+}
