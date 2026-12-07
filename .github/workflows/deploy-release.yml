@@ -1,17 +1,23 @@
 name: Deploy published EMS release
-run-name: Deploy ${{ inputs.release_id }} to shared EMS production
+run-name: >-
+  Deploy ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.release_id || inputs.release_id }}
+  to shared EMS production
 
 on:
   workflow_dispatch:
     inputs:
       release_id:
-        description: "Published EMS release ID (example: EMS-0009)"
+        description: Choose a verified published release. Latest published resolves automatically.
         required: true
-        type: string
-      requested_by:
-        description: Platform administrator ID recorded by Release Manager
-        required: false
-        type: string
+        type: choice
+        default: latest-published
+        options:
+          - latest-published
+          - EMS-0010
+          - EMS-0011
+  repository_dispatch:
+    types:
+      - ems-release-deploy
 
 permissions:
   contents: read
@@ -34,20 +40,67 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Resolve request identity and selected release
+        id: request
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MANUAL_RELEASE_SELECTION: ${{ inputs.release_id }}
+          APP_RELEASE_ID: ${{ github.event.client_payload.release_id }}
+          APP_PLATFORM_ADMIN_ID: ${{ github.event.client_payload.platform_admin_id }}
+          GITHUB_ACTOR_NAME: ${{ github.actor }}
+          GITHUB_ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          set -Eeuo pipefail
+          uuid_re='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+
+          if [[ "$EVENT_NAME" == "repository_dispatch" ]]; then
+            release_id="$APP_RELEASE_ID"
+            requested_by_kind="platform-admin"
+            requested_by="$APP_PLATFORM_ADMIN_ID"
+            requested_by_label="EMS platform administrator"
+            [[ "$release_id" =~ ^EMS-[0-9]{4}$ ]] || { echo "Release Manager supplied an invalid release ID." >&2; exit 1; }
+            [[ "$requested_by" =~ $uuid_re ]] || { echo "Release Manager did not supply a valid authenticated platform administrator ID." >&2; exit 1; }
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            requested_by_kind="github-actor"
+            requested_by="$GITHUB_ACTOR_ID"
+            requested_by_label="@${GITHUB_ACTOR} (GitHub account)"
+            if [[ "$MANUAL_RELEASE_SELECTION" == "latest-published" ]]; then
+              mapfile -t release_dirs < <(git ls-tree -d --name-only origin/main:releases | grep -E '^EMS-[0-9]{4}$' | sort -r)
+              release_id=""
+              for candidate in "${release_dirs[@]}"; do
+                expected_subject="Apply ${candidate} (validated EMS update)"
+                mapfile -t candidate_commits < <(git log origin/main --format='%H' --fixed-strings --grep="$expected_subject")
+                if [[ "${#candidate_commits[@]}" -eq 1 ]] \
+                  && git cat-file -e "${candidate_commits[0]}:releases/${candidate}/deployment-receipt.json" 2>/dev/null; then
+                  release_id="$candidate"
+                  break
+                fi
+              done
+              [[ -n "$release_id" ]] || { echo "No published EMS release receipt was found on main." >&2; exit 1; }
+            else
+              release_id="$MANUAL_RELEASE_SELECTION"
+            fi
+            [[ "$release_id" =~ ^EMS-[0-9]{4}$ ]] || { echo "Select a verified EMS release from the dropdown." >&2; exit 1; }
+          else
+            echo "Unsupported deployment event: $EVENT_NAME" >&2
+            exit 1
+          fi
+
+          echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
+          echo "requested_by_kind=$requested_by_kind" >> "$GITHUB_OUTPUT"
+          echo "requested_by=$requested_by" >> "$GITHUB_OUTPUT"
+          echo "requested_by_label=$requested_by_label" >> "$GITHUB_OUTPUT"
+
       - name: Validate requested published release and source commit
         id: target
         shell: bash
         env:
-          RELEASE_ID: ${{ inputs.release_id }}
-          REQUESTED_BY: ${{ inputs.requested_by }}
+          RELEASE_ID: ${{ steps.request.outputs.release_id }}
         run: |
           set -Eeuo pipefail
           if [[ ! "$RELEASE_ID" =~ ^EMS-[0-9]{4}$ ]]; then
             echo "Invalid release ID. Expected EMS-####." >&2
-            exit 1
-          fi
-          if [[ -n "$REQUESTED_BY" && ! "$REQUESTED_BY" =~ ^[0-9a-fA-F-]{36}$ ]]; then
-            echo "The requesting platform administrator reference is invalid." >&2
             exit 1
           fi
 
@@ -94,7 +147,7 @@ jobs:
         id: live
         shell: bash
         env:
-          RELEASE_ID: ${{ inputs.release_id }}
+          RELEASE_ID: ${{ steps.request.outputs.release_id }}
         run: |
           set -Eeuo pipefail
           live_json="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 https://ems-delta-indol.vercel.app/api/version)"
@@ -125,7 +178,9 @@ jobs:
 
       - name: Report already-current release
         if: steps.live.outputs.already_current == 'true'
-        run: echo "${{ inputs.release_id }} is already serving production. No redeployment was needed." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          RELEASE_ID: ${{ steps.request.outputs.release_id }}
+        run: echo "${RELEASE_ID} is already serving production. No redeployment was needed." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validate Vercel deployment credentials
         if: steps.live.outputs.already_current != 'true'
@@ -145,10 +200,9 @@ jobs:
         id: source
         shell: bash
         env:
-          RELEASE_ID: ${{ inputs.release_id }}
+          RELEASE_ID: ${{ steps.request.outputs.release_id }}
         run: |
           set -Eeuo pipefail
-          expected_subject="Apply ${RELEASE_ID} (validated EMS update)"
           target_sha="${{ steps.target.outputs.target_sha }}"
           source_dir="$RUNNER_TEMP/ems-release-source"
           git worktree add --detach "$source_dir" "$target_sha"
@@ -179,7 +233,7 @@ jobs:
         if: steps.live.outputs.already_current != 'true'
         shell: bash
         env:
-          RELEASE_ID: ${{ inputs.release_id }}
+          RELEASE_ID: ${{ steps.request.outputs.release_id }}
         run: |
           set -Eeuo pipefail
           for attempt in $(seq 1 30); do
@@ -200,13 +254,24 @@ jobs:
       - name: Record deployment request context
         if: always()
         env:
-          RELEASE_ID: ${{ inputs.release_id }}
-          REQUESTED_BY: ${{ inputs.requested_by }}
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_ID: ${{ steps.request.outputs.release_id }}
+          REQUESTED_BY_KIND: ${{ steps.request.outputs.requested_by_kind }}
+          REQUESTED_BY: ${{ steps.request.outputs.requested_by }}
+          REQUESTED_BY_LABEL: ${{ steps.request.outputs.requested_by_label }}
+          GITHUB_ACTOR: ${{ github.actor }}
         run: |
           {
             echo "## EMS shared production deployment"
-            echo "- Release requested: ${RELEASE_ID}"
-            echo "- Platform admin reference: ${REQUESTED_BY:-not supplied}"
+            echo "- Release requested: ${RELEASE_ID:-not resolved}"
+            if [[ "$REQUESTED_BY_KIND" == "platform-admin" ]]; then
+              echo "- Initiated by: ${REQUESTED_BY_LABEL}"
+              echo "- Platform administrator ID: ${REQUESTED_BY}"
+            else
+              echo "- Initiated by GitHub account: ${REQUESTED_BY_LABEL:-@${GITHUB_ACTOR}}"
+              echo "- GitHub actor ID: ${REQUESTED_BY:-not available}"
+            fi
+            echo "- Trigger type: ${EVENT_NAME}"
             echo "- Scope: all companies on the shared deployment"
             echo "- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           } >> "$GITHUB_STEP_SUMMARY"
