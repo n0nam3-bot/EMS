@@ -1,37 +1,43 @@
 name: Update and set up
 
+# Protocol v3: normal releases are processed directly from uploads/*.zip.
+# Do not manually run this workflow for ordinary no-DDL releases.
+
 on:
+  push:
+    branches: [main]
+    paths:
+      - "uploads/*.zip"
   workflow_dispatch:
     inputs:
-      apply_update:
-        description: Apply the validated root ems-update.zip
+      archive_path:
+        description: Manual retry only — exact pending path, e.g. uploads/EMS-0007-title.zip. Normal uploads start automatically.
+        type: string
+        required: true
+      approve_database_migration:
+        description: Explicitly approve production DDL for a reviewed package declaring requires_database=true. Leave OFF otherwise.
         type: boolean
         required: true
-        default: true
-      setup_database:
-        description: Check/upgrade the database before publishing source
-        type: boolean
-        required: true
-        default: true
+        default: false
       setup_company:
-        description: Create/reset the company owner login (password and account fields are rewritten)
+        description: Create/reset the company owner login (account fields/password are rewritten)
         type: boolean
         required: true
         default: false
       agency_name:
-        description: Company name (only when company setup/reset is deliberately enabled)
+        description: Company name (only when owner setup/reset is deliberately enabled)
         default: Example Ambulance
       agency_state:
-        description: State code (only when company setup/reset is deliberately enabled)
+        description: State code (only when owner setup/reset is deliberately enabled)
         default: NY
       protocol_authority:
         description: Medical protocol authority
         default: Local protocols
       admin_name:
-        description: Company owner's name (only when company setup/reset is deliberately enabled)
+        description: Company owner's name (only when owner setup/reset is deliberately enabled)
         default: ""
       admin_email:
-        description: Company owner's email (only when company setup/reset is deliberately enabled)
+        description: Company owner's email (only when owner setup/reset is deliberately enabled)
         default: ""
       setup_platform_admin:
         description: Create/reset the separate platform administrator
@@ -49,78 +55,160 @@ permissions:
   contents: write
 
 concurrency:
-  group: ems-update-${{ github.ref }}
+  group: ems-release-main
   cancel-in-progress: false
 
 jobs:
   run:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: ems_app
+          POSTGRES_PASSWORD: ems_ci_only_password
+          POSTGRES_DB: ems_dispatch_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ems_app -d ems_dispatch_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
-      - name: Check out the complete main history
+      - name: Check out the complete main history without persisting credentials
         uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Validate selections before making changes
+      - name: Identify the exact uploaded package
+        id: package
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          EVENT_AFTER: ${{ github.sha }}
+          MANUAL_ARCHIVE_PATH: ${{ inputs.archive_path }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ems-preflight-logs"
+          set -Eeuo pipefail
+          python3 - <<'PY' 2>&1 | tee "$RUNNER_TEMP/ems-preflight-logs/package-identification.log"
+          import hashlib, os, re, subprocess
+          from pathlib import Path, PurePosixPath
+
+          root = Path.cwd().resolve()
+          event = os.environ.get("EVENT_NAME", "")
+          if event == "push":
+              before = os.environ.get("EVENT_BEFORE", "")
+              after = os.environ.get("EVENT_AFTER", "")
+              if not re.fullmatch(r"[0-9a-f]{40}", before):
+                  raise SystemExit(f"Could not identify the prior main commit for this upload event: {before!r}")
+              # Ignore deleted archives. An owner may remove a failed package, and the
+              # updater removes a successfully applied package from the inbox. Neither
+              # deletion is a new release. Added/copied/modified/renamed packages are
+              # eligible for processing.
+              changed = subprocess.run(
+                  ["git", "diff", "--name-only", "--diff-filter=ACMR", before, after, "--", "uploads/"],
+                  cwd=root, text=True, capture_output=True, check=True
+              ).stdout.splitlines()
+              candidates = sorted(p for p in changed if p.startswith("uploads/") and p.endswith(".zip") and len(PurePosixPath(p).parts) == 2)
+              if not candidates:
+                  head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True).stdout.strip()
+                  with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                      f.write("archive_path=\narchive_filename=\narchive_sha256=\n")
+                      f.write(f"main_head={head}\n")
+                      f.write("skip_reason=no_added_or_modified_release_archive\n")
+                  with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                      f.write("## EMS upload inbox\n")
+                      f.write(f"- Main HEAD: `{head}`\n")
+                      f.write("- No new or modified direct `uploads/*.zip` package was present in this push. Archive deletions and processed-receipt commits are ignored successfully.\n")
+                  print(f"No new release package in push {before[:8]}..{after[:8]}; ignoring deletion/non-package event.")
+                  raise SystemExit(0)
+              if len(candidates) != 1:
+                  raise SystemExit(f"Upload event must add/change exactly one direct uploads/*.zip package; found {candidates}.")
+              rel = candidates[0]
+          elif event == "workflow_dispatch":
+              rel = os.environ.get("MANUAL_ARCHIVE_PATH", "").strip()
+          else:
+              raise SystemExit(f"Unsupported trigger event: {event}")
+
+          path = PurePosixPath(rel)
+          if path.is_absolute() or len(path.parts) != 2 or path.parts[0] != "uploads" or path.suffix.lower() != ".zip":
+              raise SystemExit("Archive path must be exactly uploads/<version-and-title>.zip; nested folders and root archives are not accepted.")
+          full = root.joinpath(*path.parts)
+          if full.is_symlink() or not full.is_file():
+              raise SystemExit(f"Uploaded package is missing or not a regular file: {rel}")
+          pending = sorted(p.name for p in (root / "uploads").glob("*.zip") if p.is_file() and not p.is_symlink())
+          if pending != [path.name]:
+              raise SystemExit(f"Exactly one pending package is allowed in uploads/. Found: {pending}. Move/remove failed packages before submitting another release.")
+          digest = hashlib.sha256(full.read_bytes()).hexdigest()
+          head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True).stdout.strip()
+          outputs = {
+              "archive_path": rel,
+              "archive_filename": path.name,
+              "archive_sha256": digest,
+              "main_head": head,
+          }
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              for key, value in outputs.items():
+                  f.write(f"{key}={value}\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("## EMS uploaded package\n")
+              f.write(f"- Trigger: `{event}`\n- Package: **{path.name}**\n- Path: `{rel}`\n- Package SHA-256: `{digest}`\n- Main HEAD at job start: `{head}`\n")
+          print(f"Identified {rel}; SHA-256 {digest}; main HEAD {head}")
+          PY
+
+      - name: Retain the original uploaded package for audit (90 days)
+        if: ${{ steps.package.outputs.archive_path != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.archive_filename }}-source-package
+          path: ${{ steps.package.outputs.archive_path }}
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Validate optional account bootstrap selections
+        if: ${{ steps.package.outputs.archive_path != '' }}
         shell: bash
         env:
-          APPLY_UPDATE: ${{ inputs.apply_update }}
-          SETUP_DATABASE: ${{ inputs.setup_database }}
           SETUP_COMPANY: ${{ inputs.setup_company }}
           SETUP_PLATFORM_ADMIN: ${{ inputs.setup_platform_admin }}
           PLATFORM_ADMIN_EMAIL: ${{ inputs.platform_admin_email }}
           ADMIN_NAME: ${{ inputs.admin_name }}
           ADMIN_EMAIL: ${{ inputs.admin_email }}
-          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           PLATFORM_ADMIN_PASSWORD: ${{ secrets.PLATFORM_ADMIN_PASSWORD }}
         run: |
           set -Eeuo pipefail
-          if [[ "$SETUP_COMPANY" == "true" && "$SETUP_DATABASE" != "true" ]]; then
-            echo "Company bootstrap requires database setup to be enabled." >&2
+          if [[ "$SETUP_COMPANY" == "true" && ( -z "$ADMIN_NAME" || -z "$ADMIN_EMAIL" || -z "$ADMIN_PASSWORD" ) ]]; then
+            echo "Company setup/reset requires owner name, email and ADMIN_PASSWORD." >&2
             exit 1
           fi
-          if [[ "$SETUP_PLATFORM_ADMIN" == "true" && "$SETUP_DATABASE" != "true" ]]; then
-            echo "Platform-admin bootstrap requires database setup to be enabled." >&2
-            exit 1
-          fi
-          if [[ "$SETUP_DATABASE" == "true" && -z "$MIGRATION_DATABASE_URL" ]]; then
-            echo "MIGRATION_DATABASE_URL is required when database setup is enabled." >&2
-            exit 1
-          fi
-          if [[ "$SETUP_COMPANY" == "true" && ( -z "$ADMIN_NAME" || -z "$ADMIN_EMAIL" ) ]]; then
-            echo "Company setup/reset requires both the owner's name and email." >&2
-            exit 1
-          fi
-          if [[ "$SETUP_COMPANY" == "true" && -z "$ADMIN_PASSWORD" ]]; then
-            echo "ADMIN_PASSWORD must be configured before enabling company setup/reset." >&2
-            exit 1
-          fi
-          if [[ "$SETUP_PLATFORM_ADMIN" == "true" && -z "$PLATFORM_ADMIN_EMAIL" ]]; then
-            echo "Platform-admin setup/reset requires a platform admin email." >&2
-            exit 1
-          fi
-          if [[ "$SETUP_PLATFORM_ADMIN" == "true" && -z "$PLATFORM_ADMIN_PASSWORD" ]]; then
-            echo "PLATFORM_ADMIN_PASSWORD must be configured before enabling platform-admin setup/reset." >&2
-            exit 1
-          fi
-          if [[ "$APPLY_UPDATE" != "true" ]] && compgen -G "ems-update*.zip" > /dev/null; then
-            echo "An ems-update*.zip archive is present but Apply update is turned off. Enable Apply update or remove all pending update archives first." >&2
+          if [[ "$SETUP_PLATFORM_ADMIN" == "true" && ( -z "$PLATFORM_ADMIN_EMAIL" || -z "$PLATFORM_ADMIN_PASSWORD" ) ]]; then
+            echo "Platform-admin setup/reset requires PLATFORM_ADMIN_EMAIL and PLATFORM_ADMIN_PASSWORD." >&2
             exit 1
           fi
 
       - name: Validate and stage the versioned update archive
         id: archive
-        if: ${{ inputs.apply_update }}
+        if: ${{ steps.package.outputs.archive_path != '' }}
         env:
           RUNNER_TEMP: ${{ runner.temp }}
-          SETUP_DATABASE: ${{ inputs.setup_database }}
+          ARCHIVE_PATH: ${{ steps.package.outputs.archive_path }}
+          ARCHIVE_SHA256: ${{ steps.package.outputs.archive_sha256 }}
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          SETUP_COMPANY: ${{ inputs.setup_company }}
+          SETUP_PLATFORM_ADMIN: ${{ inputs.setup_platform_admin }}
+          APPROVE_DATABASE_MIGRATION: ${{ inputs.approve_database_migration }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          python3 - <<'PY'
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ems-preflight-logs"
+          python3 - <<'PY' 2>&1 | tee "$RUNNER_TEMP/ems-preflight-logs/package-validation.log"
           import hashlib
           import html
           import json
@@ -133,7 +221,16 @@ jobs:
           from pathlib import Path, PurePosixPath
 
           ROOT = Path.cwd().resolve()
-          ARCHIVE = ROOT / "ems-update.zip"
+
+          def reject(message):
+              package_name = Path(os.environ.get("ARCHIVE_PATH", "unknown-package")).name
+              raise SystemExit(f"EMS package {package_name}: rejected — {message}")
+
+          archive_rel = os.environ.get("ARCHIVE_PATH", "")
+          archive_posix = PurePosixPath(archive_rel)
+          if archive_posix.is_absolute() or len(archive_posix.parts) != 2 or archive_posix.parts[0] != "uploads" or archive_posix.suffix.lower() != ".zip":
+              reject("Package path must be uploads/<version-and-title>.zip.")
+          ARCHIVE = ROOT.joinpath(*archive_posix.parts)
           MANIFEST_NAME = ".ems-update-manifest.json"
           PROJECT_NAME = ".ems-project.json"
           HANDOFF_PATH = "HANDOFF.md"
@@ -141,10 +238,6 @@ jobs:
           EXPECTED_REPOSITORY = "n0nam3-bot/ems"
           MAX_MEMBER_BYTES = 20 * 1024 * 1024
           MAX_TOTAL_BYTES = 50 * 1024 * 1024
-
-
-          def reject(message):
-              raise SystemExit(f"Update archive rejected: {message}")
 
 
           def sha256(data):
@@ -235,12 +328,14 @@ jobs:
                   summary.write("- Canonical handoff path: `HANDOFF.md`\n")
 
           if ARCHIVE.is_symlink() or not ARCHIVE.is_file():
-              reject("Apply update is enabled, but exact root file ems-update.zip is missing or is not a regular file.")
-          other_archives = sorted(ROOT.glob("ems-update*.zip"))
-          if other_archives != [ARCHIVE]:
-              reject("Upload exactly one archive named ems-update.zip at the repository root. Multiple or renamed archives are not applied.")
-
-          setup_database = os.environ.get("SETUP_DATABASE", "false").lower() == "true"
+              reject(f"Uploaded package is missing or not a regular file: {archive_rel}.")
+          pending_archives = sorted(p.name for p in (ROOT / "uploads").glob("*.zip") if p.is_file() and not p.is_symlink())
+          if pending_archives != [ARCHIVE.name]:
+              reject(f"Exactly one package is allowed in uploads/. Found: {pending_archives}.")
+          archive_digest = sha256(ARCHIVE.read_bytes())
+          expected_archive_digest = os.environ.get("ARCHIVE_SHA256", "")
+          if archive_digest != expected_archive_digest:
+              reject(f"Uploaded package SHA-256 changed after identification: {archive_digest} != {expected_archive_digest}.")
 
           with zipfile.ZipFile(ARCHIVE, "r") as zf:
               infos = zf.infolist()
@@ -267,8 +362,8 @@ jobs:
                   reject(f"ZIP CRC check failed for {bad_member}.")
 
               manifest = parse_json(zf.read(MANIFEST_NAME), MANIFEST_NAME)
-              if manifest.get("schema_version") != 2:
-                  reject("Unsupported update manifest; this updater requires schema_version 2.")
+              if manifest.get("schema_version") != 3:
+                  reject("Unsupported update manifest; upload-folder protocol requires schema_version 3.")
               if str(manifest.get("project_id", "")).lower() != EXPECTED_REPOSITORY:
                   reject(f"Manifest project_id must identify {EXPECTED_REPOSITORY}.")
 
@@ -276,14 +371,18 @@ jobs:
               if not isinstance(project_registry_spec, dict):
                   reject("Manifest project_registry must be an object when supplied.")
               registry_mode = project_registry_spec.get("mode", "replace")
-              if registry_mode not in ("replace", "merge_current"):
-                  reject("project_registry.mode must be replace or merge_current.")
+              if registry_mode != "merge_current":
+                  reject("Protocol v3 requires project_registry.mode=merge_current; the runtime registry must not be replaced by a prepared snapshot.")
 
               requires_database = manifest.get("requires_database")
               if not isinstance(requires_database, bool):
                   reject("Manifest requires_database must be true or false.")
-              if requires_database and not setup_database:
-                  reject("This update requires a database upgrade. Enable Set up / upgrade database before applying it.")
+              if requires_database and not os.environ.get("MIGRATION_DATABASE_URL"):
+                  reject("This package requires a database upgrade, but MIGRATION_DATABASE_URL is not configured.")
+              if os.environ.get("APPROVE_DATABASE_MIGRATION", "false").lower() == "true" and not requires_database:
+                  reject("Database migration approval was enabled, but this package declares requires_database=false.")
+              if (os.environ.get("SETUP_COMPANY", "false").lower() == "true" or os.environ.get("SETUP_PLATFORM_ADMIN", "false").lower() == "true") and not requires_database:
+                  reject("Account bootstrap/reset was requested but this package does not require a database upgrade; prepare a dedicated database-bootstrap release.")
 
               # This is provenance, not a fragile whole-tree lock. Current file hashes below
               # are the authoritative stale-target protection. HANDOFF uses its embedded base.
@@ -296,16 +395,27 @@ jobs:
               sequence = release.get("sequence")
               previous_sequence = release.get("previous_sequence")
               release_id = release.get("id")
+              release_title = release.get("title")
+              declared_filename = release.get("archive_filename")
+              if not isinstance(release_title, str) or not release_title.strip() or len(release_title.strip()) > 100:
+                  reject("release.title must be a human-readable title of 1–100 characters.")
+              if declared_filename != ARCHIVE.name:
+                  reject(f"Manifest release.archive_filename must exactly match uploaded file {ARCHIVE.name!r}.")
+              if not re.fullmatch(r"EMS-[0-9]{4}-[a-z0-9]+(?:-[a-z0-9]+)*\.zip", ARCHIVE.name):
+                  reject("Filename must be EMS-####-<lowercase-title-slug>.zip, for example EMS-0007-r9-realtime-dispatch.zip.")
               if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 1:
                   reject("release.sequence must be a positive integer.")
               if isinstance(previous_sequence, bool) or not isinstance(previous_sequence, int) or previous_sequence < 0:
                   reject("release.previous_sequence must be a non-negative integer.")
               if release_id != f"EMS-{sequence:04d}":
                   reject(f"release.id must be EMS-{sequence:04d} to match its sequence.")
+              if not ARCHIVE.name.startswith(release_id + "-"):
+                  reject(f"Package filename {ARCHIVE.name!r} does not start with release id {release_id!r}.")
               if summary_path:
                   with open(summary_path, "a", encoding="utf-8") as summary:
                       summary.write(f"- Package source snapshot (provenance): `{base_commit}`\n")
-                      summary.write(f"- EMS release: **{release_id}** (sequence {sequence})\n")
+                      summary.write(f"- EMS release: **{release_id}** — {release_title} (sequence {sequence})\n")
+                      summary.write(f"- Uploaded filename: `{ARCHIVE.name}`\n- Uploaded SHA-256: `{archive_digest}`\n")
                       summary.write(f"- Project registry handling: `{registry_mode}`\n")
 
               handoff_spec = manifest.get("handoff")
@@ -349,7 +459,7 @@ jobs:
               if project_current is not None:
                   if str(project_current.get("project_id", "")).lower() != EXPECTED_REPOSITORY:
                       reject(f"Existing {PROJECT_NAME} belongs to {project_current.get('project_id')!r}, not {EXPECTED_REPOSITORY}.")
-                  if project_current.get("update_protocol_version") != 2:
+                  if project_current.get("update_protocol_version") not in (2, 3):
                       reject(f"Existing {PROJECT_NAME} has unsupported update_protocol_version.")
                   current_sequence = project_current.get("release_sequence")
                   current_handoff_revision = project_current.get("handoff_revision")
@@ -494,7 +604,7 @@ jobs:
                   target_project.update({
                       "project_id": EXPECTED_REPOSITORY,
                       "default_branch": "main",
-                      "update_protocol_version": 2,
+                      "update_protocol_version": 3,
                       "release_sequence": sequence,
                       "release_id": release_id,
                       "handoff_path": HANDOFF_PATH,
@@ -504,8 +614,8 @@ jobs:
                   target_project = parse_json(payloads[PROJECT_NAME], PROJECT_NAME)
               if str(target_project.get("project_id", "")).lower() != EXPECTED_REPOSITORY:
                   reject(f"Archive {PROJECT_NAME} project_id does not match {EXPECTED_REPOSITORY}.")
-              if target_project.get("update_protocol_version") != 2:
-                  reject(f"Archive {PROJECT_NAME} must set update_protocol_version=2.")
+              if target_project.get("update_protocol_version") != 3:
+                  reject(f"Validated upload protocol requires {PROJECT_NAME} update_protocol_version=3.")
               if target_project.get("default_branch") != "main":
                   reject(f"Archive {PROJECT_NAME} must identify main as its default branch.")
               if target_project.get("release_sequence") != sequence or target_project.get("release_id") != release_id:
@@ -765,7 +875,6 @@ jobs:
                   "base_commit": base_commit,
                   "main_head_before_apply": current_head,
                   "requires_database": requires_database,
-                  "archive_sha256": sha256(ARCHIVE.read_bytes()),
                   "validated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                   "state": "validated_waiting_for_database_or_publish",
                   "handoff_merge_strategy": "git-three-way-preserve-both",
@@ -805,6 +914,10 @@ jobs:
               "deletions": delete_paths,
               "project_id": EXPECTED_REPOSITORY,
               "release_id": release_id,
+              "release_title": release_title,
+              "archive_filename": ARCHIVE.name,
+              "archive_sha256": archive_digest,
+              "archive_path": archive_rel,
               "release_sequence": sequence,
               "previous_sequence": previous_sequence,
               "handoff_revision": target_revision,
@@ -819,6 +932,9 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"change_file={change_file}\n")
               output.write(f"release_id={release_id}\n")
+              output.write(f"release_title={release_title}\n")
+              output.write(f"archive_filename={ARCHIVE.name}\n")
+              output.write(f"archive_sha256={archive_digest}\n")
               output.write(f"release_sequence={sequence}\n")
               output.write(f"handoff_revision={target_revision}\n")
               output.write(f"base_commit={base_commit}\n")
@@ -826,27 +942,121 @@ jobs:
               output.write(f"requires_database={str(requires_database).lower()}\n")
               output.write(f"handoff_merge_conflicts={handoff_conflict_count}\n")
 
-          print(f"Validated {EXPECTED_REPOSITORY} {release_id}; HANDOFF revision {target_revision} merged with {handoff_conflict_count} preserved overlap block(s).")
+          print(f"Validated {EXPECTED_REPOSITORY} {release_id} — {release_title}; package {ARCHIVE.name}; HANDOFF revision {target_revision}; {handoff_conflict_count} preserved overlap block(s).")
           print(f"Live main HEAD: {current_head}")
+          print(f"Uploaded filename: {ARCHIVE.name}")
+          print(f"Uploaded SHA-256: {archive_digest}")
           print(f"Package base (provenance only): {base_commit}")
           print(f"Applied {len(write_paths)} file(s) and {len(delete_paths)} deletion(s); database_required={requires_database}.")
           PY
 
-      - name: Set up Node.js 22 for database tasks
-        if: ${{ inputs.setup_database }}
+      - name: Set up the CI runtime (Node.js 26)
+        if: ${{ steps.archive.outputs.release_id != '' }}
         uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
+          node-version: 26
 
-      - name: Install backend dependencies
-        if: ${{ inputs.setup_database }}
+      - name: Install backend dependencies for preflight and migrations
+        if: ${{ steps.archive.outputs.release_id != '' }}
         working-directory: backend
-        run: npm ci --no-audit --no-fund
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ems-preflight-logs"
+          npm ci --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/ems-preflight-logs/backend-install.log"
+
+      - name: Run every backend integration test against disposable PostGIS BEFORE production migration
+        id: backend_preflight
+        if: ${{ steps.archive.outputs.release_id != '' }}
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgres://ems_app:ems_ci_only_password@localhost:5432/ems_dispatch_test
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ems-preflight-logs"
+          set +e
+          npm test 2>&1 | tee "$RUNNER_TEMP/ems-preflight-logs/backend-tests.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          exit "$result"
+
+      - name: Install web dependencies for preflight
+        if: ${{ steps.archive.outputs.release_id != '' }}
+        working-directory: web
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ems-preflight-logs"
+          npm ci --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/ems-preflight-logs/web-install.log"
+
+      - name: Run all web tests BEFORE production migration
+        id: web_test_preflight
+        if: ${{ steps.archive.outputs.release_id != '' }}
+        working-directory: web
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ems-preflight-logs"
+          set +e
+          npm test 2>&1 | tee "$RUNNER_TEMP/ems-preflight-logs/web-tests.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          exit "$result"
+
+      - name: Build production web app BEFORE production migration
+        id: web_build_preflight
+        if: ${{ steps.archive.outputs.release_id != '' }}
+        working-directory: web
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ems-preflight-logs"
+          set +e
+          npm run build 2>&1 | tee "$RUNNER_TEMP/ems-preflight-logs/web-build.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          exit "$result"
+
+      - name: Confirm main did not advance during candidate preflight
+        if: ${{ steps.archive.outputs.release_id != '' }}
+        env:
+          EXPECTED_MAIN_HEAD: ${{ steps.archive.outputs.main_head_before_apply }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          remote_head=$(git ls-remote origin refs/heads/main | awk '{print $1}')
+          if [[ -z "$remote_head" || "$remote_head" != "$EXPECTED_MAIN_HEAD" ]]; then
+            echo "main advanced during preflight (expected $EXPECTED_MAIN_HEAD, now ${remote_head:-missing}); stopping before production database work." >&2
+            exit 1
+          fi
+          echo "main is still $remote_head; preflight candidate remains current."
+
+      - name: Require explicit approval before production database changes
+        if: ${{ steps.archive.outputs.requires_database == 'true' }}
+        env:
+          APPROVE_DATABASE_MIGRATION: ${{ inputs.approve_database_migration }}
+          RELEASE_ID: ${{ steps.archive.outputs.release_id }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if [[ "${APPROVE_DATABASE_MIGRATION:-false}" != "true" ]]; then
+            {
+              echo "## Production database approval required — no DDL applied"
+              echo "- Release: **${RELEASE_ID}**"
+              echo "- Candidate backend/PostGIS tests, web tests and production build completed before this gate."
+              echo "- The manifest declares `requires_database: true`, but explicit owner approval was not supplied."
+              echo "- No production database upgrade, account reset or source publication was performed."
+              echo "- To approve a reviewed migration, use **Actions → Update and set up → Run workflow**, enter the exact pending `uploads/<filename>.zip` path, set `approve_database_migration` ON, and leave both account-reset options OFF unless separately intended."
+              echo "- The original ZIP remains in `uploads/` and diagnostics are retained for 90 days."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Production database migration for ${RELEASE_ID} requires explicit approve_database_migration=true. No database or source changes were made." >&2
+            exit 1
+          fi
+          echo "Explicit production database migration approval supplied for ${RELEASE_ID}."
 
       - name: Check schema state and apply database upgrades before publishing code
-        if: ${{ inputs.setup_database }}
+        if: ${{ steps.archive.outputs.requires_database == 'true' }}
         working-directory: backend
         env:
           MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
@@ -854,6 +1064,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/ems-preflight-logs"
+          exec > >(tee -a "$RUNNER_TEMP/ems-preflight-logs/database-upgrade.log") 2>&1
           if [[ -z "${MIGRATION_DATABASE_URL:-}" ]]; then
             echo "MIGRATION_DATABASE_URL is not configured in GitHub Actions secrets." >&2
             exit 1
@@ -928,7 +1140,7 @@ jobs:
           echo "Database upgrade completed successfully before source publication."
 
       - name: Create or reset company owner (explicit opt-in only)
-        if: ${{ inputs.setup_database && inputs.setup_company }}
+        if: ${{ steps.archive.outputs.requires_database == 'true' && inputs.setup_company }}
         working-directory: backend
         env:
           MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
@@ -943,7 +1155,7 @@ jobs:
         run: node scripts/bootstrap.js
 
       - name: Create or reset platform administrator (explicit opt-in only)
-        if: ${{ inputs.setup_database && inputs.setup_platform_admin }}
+        if: ${{ steps.archive.outputs.requires_database == 'true' && inputs.setup_platform_admin }}
         working-directory: backend
         env:
           MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
@@ -953,10 +1165,15 @@ jobs:
         run: node scripts/bootstrap_platform.js
 
       - name: Publish validated source update after database success
-        if: ${{ inputs.apply_update }}
+        if: ${{ steps.archive.outputs.release_id != '' }}
         env:
           CHANGE_FILE: ${{ steps.archive.outputs.change_file }}
-          SETUP_DATABASE: ${{ inputs.setup_database }}
+          ARCHIVE_PATH: ${{ steps.package.outputs.archive_path }}
+          ARCHIVE_FILENAME: ${{ steps.package.outputs.archive_filename }}
+          ARCHIVE_SHA256: ${{ steps.package.outputs.archive_sha256 }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -974,35 +1191,74 @@ jobs:
           if last_release.get("id") != changes["release_id"] or last_release.get("sequence") != changes["release_sequence"]:
               raise SystemExit("Project release registry changed after validation; refusing source publication.")
           last_release["state"] = "applied"
-          last_release["database_upgrade"] = "completed" if os.environ.get("SETUP_DATABASE", "false").lower() == "true" else "not_required"
+          last_release["database_upgrade"] = "completed" if changes.get("requires_database") else "not_required"
           last_release["project_registry_mode"] = changes.get("project_registry_mode", "replace")
+          last_release["archive_filename"] = changes.get("archive_filename")
+          last_release["archive_sha256"] = changes.get("archive_sha256")
+          last_release["preflight"] = "backend_postgis_web_tests_and_build_passed"
           last_release["published_at_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
           registry_path.write_text(json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           for path in changes["files"]:
               subprocess.run(["git", "add", "--", path], check=True)
           for path in changes["deletions"]:
               subprocess.run(["git", "rm", "--", path], check=True)
-          subprocess.run(["git", "rm", "--", "ems-update.zip"], check=True)
+          receipt_dir = Path("uploads/processed")
+          receipt_dir.mkdir(parents=True, exist_ok=True)
+          receipt_path = receipt_dir / f"{changes['release_id']}.json"
+          if receipt_path.exists():
+              raise SystemExit(f"Release receipt already exists: {receipt_path}; refusing duplicate release publication.")
+          receipt = {
+              "project_id": changes["project_id"],
+              "release_id": changes["release_id"],
+              "release_sequence": changes["release_sequence"],
+              "title": changes.get("release_title"),
+              "archive_filename": changes.get("archive_filename"),
+              "archive_sha256": changes.get("archive_sha256"),
+              "source_base_commit": changes["base_commit"],
+              "main_head_before_apply": changes["main_head_before_apply"],
+              "handoff_revision": changes["handoff_revision"],
+              "requires_database": changes["requires_database"],
+              "preflight": "passed_backend_postgis_web_tests_and_production_build",
+              "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+              "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "published_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+          }
+          receipt_path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          subprocess.run(["git", "rm", "--", os.environ["ARCHIVE_PATH"]], check=True)
+          subprocess.run(["git", "add", "--", str(receipt_path)], check=True)
           PY
 
           RELEASE_ID=$(python3 -c 'import json,os; print(json.load(open(os.environ["CHANGE_FILE"]))["release_id"])')
+          expected_head=$(python3 -c 'import json,os; print(json.load(open(os.environ["CHANGE_FILE"]))["main_head_before_apply"])')
+          remote_head=$(git ls-remote origin refs/heads/main | awk '{print $1}')
+          if [[ -z "$remote_head" || "$remote_head" != "$expected_head" ]]; then
+            echo "main advanced after preflight/database work (expected $expected_head, now ${remote_head:-missing}); refusing to publish over a newer branch. Review the database compatibility note before retrying." >&2
+            exit 1
+          fi
           if git diff --cached --quiet; then
             echo "No source changes to publish after removing the validated archive."
           else
             git commit -m "Apply ${RELEASE_ID} (validated EMS update)"
-            git push origin HEAD:refs/heads/main
-            echo "Validated ${RELEASE_ID} pushed after database work succeeded."
+            # Checkout credentials are not persisted; the write token exists only in
+            # this final trusted publication step, never during npm install/tests/build.
+            token_header=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $token_header" push origin HEAD:refs/heads/main
+            unset token_header GITHUB_TOKEN
+            echo "Validated ${RELEASE_ID} pushed after preflight and database work succeeded."
             echo "Final source commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Record workflow outcome
         if: always()
         env:
-          APPLY_UPDATE: ${{ inputs.apply_update }}
-          SETUP_DATABASE: ${{ inputs.setup_database }}
+          TRIGGER_EVENT: ${{ github.event_name }}
+          ARCHIVE_FILENAME: ${{ steps.package.outputs.archive_filename }}
+          ARCHIVE_SHA256: ${{ steps.package.outputs.archive_sha256 }}
           SETUP_COMPANY: ${{ inputs.setup_company }}
           SETUP_PLATFORM_ADMIN: ${{ inputs.setup_platform_admin }}
+          APPROVE_DATABASE_MIGRATION: ${{ inputs.approve_database_migration }}
           RELEASE_ID: ${{ steps.archive.outputs.release_id }}
+          RELEASE_TITLE: ${{ steps.archive.outputs.release_title }}
           RELEASE_SEQUENCE: ${{ steps.archive.outputs.release_sequence }}
           HANDOFF_REVISION: ${{ steps.archive.outputs.handoff_revision }}
           BASE_COMMIT: ${{ steps.archive.outputs.base_commit }}
@@ -1014,25 +1270,40 @@ jobs:
             echo "## EMS Update and Set Up"
             echo "- Repository: **${GITHUB_REPOSITORY}**"
             if [[ -n "${RELEASE_ID:-}" ]]; then
-              echo "- EMS release: **${RELEASE_ID}** (sequence ${RELEASE_SEQUENCE})"
+              echo "- EMS release: **${RELEASE_ID}** — ${RELEASE_TITLE} (sequence ${RELEASE_SEQUENCE})"
               echo "- HANDOFF revision: **${HANDOFF_REVISION}**"
               echo "- Full checked-out main HEAD: ${MAIN_HEAD_BEFORE_APPLY}"
               echo "- Package source snapshot: ${BASE_COMMIT}"
               echo "- Manifest requires database: **${REQUIRES_DATABASE}**"
-            fi
-            echo "- Apply update: **${APPLY_UPDATE}**"
-            echo "- Database setup/upgrade requested: **${SETUP_DATABASE}**"
-            echo "- Company owner create/reset requested: **${SETUP_COMPANY}**"
-            echo "- Platform administrator create/reset requested: **${SETUP_PLATFORM_ADMIN}**"
-            if [[ "$SETUP_DATABASE" == "true" ]]; then
-              echo "- Database steps must complete successfully before source is pushed."
+              echo "- Upload filename: **${ARCHIVE_FILENAME}**"
+              echo "- Upload SHA-256: `${ARCHIVE_SHA256}`"
             else
-              echo "- Database steps were intentionally skipped; only use this for changes that do not require schema updates."
+              echo "- No release package was processed; this was a deletion/non-package inbox event."
             fi
+            echo "- Trigger: **${TRIGGER_EVENT}**"
+            echo "- Automatic extraction/staging: **yes**"
+            echo "- Candidate backend/PostGIS tests, web tests and production build run before any production database migration or source publication."
+            echo "- Explicit production database migration approval: **${APPROVE_DATABASE_MIGRATION:-false}**"
+            echo "- Company owner create/reset requested: **${SETUP_COMPANY:-false}**"
+            echo "- Platform administrator create/reset requested: **${SETUP_PLATFORM_ADMIN:-false}**"
+            echo "- Production database work requires BOTH manifest `requires_database: true` AND explicit `approve_database_migration=true`, after candidate preflight."
             echo "- A successful source push starts the separate EMS CI workflow via its workflow_run trigger."
+            echo "- On success, the pending ZIP is removed from uploads/; the original package is retained as a 90-day Actions artifact and a permanent uploads/processed receipt JSON is committed."
+            echo "- On failure, the original ZIP remains in uploads/ for inspection/retry; do not upload a second package until it is resolved or moved out of the inbox."
             echo "- Release sequence and HANDOFF revision are persisted in `.ems-project.json` and the HANDOFF metadata marker."
             if [[ -n "${CHANGE_FILE:-}" && -f "${CHANGE_FILE}" ]]; then
               CHANGED_PATHS=$(python3 -c 'import json,os; d=json.load(open(os.environ["CHANGE_FILE"])); print(", ".join(d["files"] + ["DELETE " + x for x in d["deletions"]]))')
               echo "- Validated paths: ${CHANGED_PATHS}"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain release diagnostics and pending packages if any stage failed
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ems-${{ steps.archive.outputs.release_id || 'unvalidated' }}-${{ github.run_id }}-failure-diagnostics
+          path: |
+            ${{ runner.temp }}/ems-preflight-logs/
+            uploads/*.zip
+          if-no-files-found: warn
+          retention-days: 90
