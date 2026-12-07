@@ -1,26 +1,28 @@
 {
   "default_branch": "main",
   "handoff_path": "HANDOFF.md",
-  "handoff_revision": 6,
+  "handoff_revision": 7,
   "last_release": {
-    "archive_sha256": "2e4ab132db09107ece9833949e6bdaf7aa38da6ac80c0ec7d36508c3196332ef",
-    "base_commit": "75d3318bb58a88c11a6b9d744eb779474c9eae0d",
+    "archive_filename": "EMS-0007-r7-timeline-readme-create-fix.zip",
+    "archive_sha256": "eb7e9c5395ec3b653296af3b688e398ad1aacbee40e7844fc3102c1989edf615",
+    "base_commit": "e54845cafb10c647287bf8a398b4d142256401da",
     "database_upgrade": "not_required",
-    "handoff_merge_conflicts_preserved": 8,
+    "handoff_merge_conflicts_preserved": 5,
     "handoff_merge_strategy": "git-three-way-preserve-both",
-    "id": "EMS-0006",
-    "main_head_before_apply": "06bebc060ffd6d03abd5abab263197ad65682bf6",
+    "id": "EMS-0007",
+    "main_head_before_apply": "896881b772f8741213a429c883fb524bf7194e9a",
+    "preflight": "backend_postgis_web_tests_and_build_passed",
     "project_registry_mode": "merge_current",
-    "published_at_utc": "2026-12-07T03:27:43+00:00",
+    "published_at_utc": "2026-12-07T04:36:22+00:00",
     "requires_database": false,
-    "sequence": 6,
+    "sequence": 7,
     "state": "applied",
-    "validated_at_utc": "2026-12-07T03:27:43+00:00"
+    "validated_at_utc": "2026-12-07T04:35:15+00:00"
   },
   "project_id": "n0nam3-bot/ems",
   "project_name": "EMS Dispatch & Operations Platform",
-  "release_id": "EMS-0006",
-  "release_sequence": 6,
+  "release_id": "EMS-0007",
+  "release_sequence": 7,
   "schema_version": 1,
-  "update_protocol_version": 2
+  "update_protocol_version": 3
 }

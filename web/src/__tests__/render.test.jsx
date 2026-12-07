@@ -778,9 +778,10 @@ describe("reports", () => {
     expect(screen.getByText("7:00 / 11:40")).toBeTruthy();                      // response median / 90th
     expect(screen.getAllByText("– / –").length).toBe(4);                  // routine has no timed calls: all four intervals blank, not zero
     expect(screen.getByText(/missing taps remain untimed/i)).toBeTruthy();
-    expect(screen.getAllByText(/Medic 8/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "View timeline" }));
     expect(await screen.findByText("Call timeline")).toBeTruthy();
+    // Unit designations are returned by the per-call timeline endpoint, not the summary endpoint.
+    await waitFor(() => expect(screen.getAllByText(/Medic 8/).length).toBeGreaterThan(0));
     expect(screen.getByText("Unit en route")).toBeTruthy();
     expect(screen.getAllByText("4:00").length).toBeGreaterThan(0);
     expect(calls.some((c) => c.key === `GET /reports/calls/${incidentId}/timeline`)).toBe(true);

@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0007-r7-timeline-readme-create-fix.zip",
+  "archive_sha256": "eb7e9c5395ec3b653296af3b688e398ad1aacbee40e7844fc3102c1989edf615",
+  "github_run_attempt": "1",
+  "github_run_id": "47750261618",
+  "handoff_revision": 7,
+  "main_head_before_apply": "896881b772f8741213a429c883fb524bf7194e9a",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-07T04:36:22+00:00",
+  "release_id": "EMS-0007",
+  "release_sequence": 7,
+  "requires_database": false,
+  "source_base_commit": "e54845cafb10c647287bf8a398b4d142256401da",
+  "title": "R7 timeline test ordering and CI receipt gate"
+}

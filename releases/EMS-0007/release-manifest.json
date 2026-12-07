@@ -1,0 +1,24 @@
+{
+  "release_id": "EMS-0007",
+  "sequence": 7,
+  "previous_sequence": 6,
+  "title": "R7 timeline test ordering and upload README creation",
+  "requires_database": false,
+  "source_provenance": "e54845cafb10c647287bf8a398b4d142256401da",
+  "files": [
+    "HANDOFF.md",
+    ".ems-project.json",
+    "web/src/__tests__/render.test.jsx",
+    "uploads/README.md (create; absent on EMS-0006 main)",
+    "releases/EMS-0007/CHANGELOG.md",
+    "releases/EMS-0007/RELEASE-AUDIT.md"
+  ],
+  "workflow_companion_installed_separately": ".github/workflows/ci.yml (receipt-gated workflow already present on main; no CI workflow replacement in this ZIP)",
+  "preconditions": [
+    "Confirm the receipt-gated .github/workflows/ci.yml is already installed (verified on current main).",
+    "Delete .github/workflows/uploads-intake.yml if it is still present; it is a competing schema-v2 bridge for the same uploads/*.zip push.",
+    "Delete the previous failed EMS-0007 archive from uploads/ before adding the corrected archive; deletion-only events are Protocol-v3 no-ops.",
+    "Do not upload the workflow installation kit as an EMS release."
+  ],
+  "archive_filename": "EMS-0007-r7-timeline-readme-create-fix.zip"
+}
