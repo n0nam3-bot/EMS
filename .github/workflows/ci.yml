@@ -74,14 +74,14 @@ jobs:
             echo "Updater head is not an ancestor of current main; refusing to verify an ambiguous source state."
             exit 0
           fi
-          receipts="$(git diff --name-only --diff-filter=ACMR "$UPDATER_HEAD_SHA"..origin/main -- 'uploads/processed/EMS-*.json')"
+          receipts="$(git diff --name-only --diff-filter=ACMR "$UPDATER_HEAD_SHA"..origin/main -- 'releases/EMS-*/deployment-receipt.json')"
           if [[ -n "$receipts" ]]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
-            echo "A new processed EMS release receipt exists after the updater head:"
+            echo "A new deployment receipt exists in releases/ after the updater head:"
             printf '%s\n' "$receipts"
           else
             echo "should_run=false" >> "$GITHUB_OUTPUT"
-            echo "Successful updater run did not publish a release receipt (for example, a deletion-only inbox cleanup); no post-publication CI is needed."
+            echo "Successful updater run did not publish a canonical releases/ receipt (for example, a deletion-only inbox cleanup); no post-publication CI is needed."
           fi
 
   backend:
