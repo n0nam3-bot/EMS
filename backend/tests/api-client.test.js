@@ -107,6 +107,21 @@ after(() => {
   serverProcess?.kill();
 });
 
+test("GET /version exposes the shared EMS release without authentication or tenant data", async () => {
+  const response = await fetch(`http://localhost:${PORT}/api/version`, { cache: "no-store" });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control") || "", /no-store/i);
+  const version = await response.json();
+  assert.equal(version.product, "EMS Dispatch & Operations");
+  assert.equal(version.releaseId, "EMS-0008");
+  assert.equal(version.releaseSequence, 8);
+  assert.equal(version.backendBuild, 18);
+  assert.ok(["production", "preview", "development", "vercel", "local"].includes(version.channel));
+  assert.ok(version.sourceCommit === null || /^[0-9a-f]{40}$/.test(version.sourceCommit));
+  assert.equal("tenant_id" in version, false);
+  assert.equal("patient" in version, false);
+});
+
 test("creating an incident through the client returns a real, persisted record", async () => {
   const incident = await client.createIncident({
     incidentType: "emergency_911",

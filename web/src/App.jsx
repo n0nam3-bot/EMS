@@ -13,6 +13,7 @@ import ReportsConsole from "./consoles/reports_console.jsx";
 import AuditConsole from "./consoles/audit_console.jsx";
 import { CallDraftTray } from "./consoles/call_form.jsx";
 import { apiRequest } from "./api.js";
+import { AboutEmsButton } from "./components/ems_version.jsx";
 
 const API_BASE = import.meta.env?.VITE_API_URL || `${window.location.origin}/api`;
 const SESSION_KEY = "ems:session";
@@ -128,6 +129,7 @@ export default function App() {
           <a key={key} href={`#/${key}`} style={{ ...pill, color: key === current ? C.text : C.faint, backgroundColor: key === current ? C.panel : "transparent" }}>{VIEWS[key].label}</a>
         ))}
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: C.sub }}>
+          <AboutEmsButton apiBaseUrl={session.apiBaseUrl || API_BASE} />
           {demo ? (
             <>
               <span style={{ color: C.amber, border: `1px solid ${C.amber}`, borderRadius: "6px", padding: "2px 8px" }}>DEMO: sample data, nothing is saved</span>

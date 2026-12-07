@@ -39,6 +39,7 @@ import auditRoutes from "./backend_routes_audit.js";
 import { attachWebSocket } from "./backend_websocket.js";
 import { assertIsolationEnforced } from "./backend_db.js";
 import { publicKeyStatus, sessionSecretStatus } from "./backend_auth.js";
+import { publicEmsVersion } from "./backend_version.js";
 // On Vercel this file runs as a serverless function: no port to listen on and
 // no long-lived WebSocket. Everywhere else (local, Docker, tests) it behaves
 // exactly as before.
@@ -77,7 +78,7 @@ if (ON_VERCEL) {
   // (a serverless function has no "startup" to refuse). Retried on failure.
   let isolationCheck;
   app.use(async (req, res, next) => {
-    if (req.path.endsWith("/health")) return next();
+    if (req.path.endsWith("/health") || req.path.endsWith("/version")) return next();
     try {
       isolationCheck ??= assertIsolationEnforced();
       await isolationCheck;
@@ -95,7 +96,14 @@ if (!ON_VERCEL) {
   const io = attachWebSocket(httpServer);
   app.set("io", io);
 }
-// Before the routers: they require a login, health must not.
+// Public deployment metadata: no tenant, user, patient or operational data.
+// Keep this separate from /health's backend build marker (currently 18).
+app.get(["/version", "/api/version"], (req, res) => {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("Pragma", "no-cache");
+  res.json(publicEmsVersion());
+});
+// Before the routers: they require a login, health and version do not.
 app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 18, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
 // Sign-in first: every router below demands a session, login is the one thing that can't.
 app.use("/api", authRoutes);

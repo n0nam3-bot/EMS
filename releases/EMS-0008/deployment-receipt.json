@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0008-company-version-and-release-records.zip",
+  "archive_sha256": "bc5aefcda32a333fbe7bb37993ccf4a36dedd6e5c11b454cf074aed96b9f1e47",
+  "github_run_attempt": "1",
+  "github_run_id": "47756692402",
+  "handoff_revision": 8,
+  "main_head_before_apply": "77d6d0b3e7c82d8a6487372b7b6277607b62bf1c",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-07T05:31:16+00:00",
+  "release_id": "EMS-0008",
+  "release_sequence": 8,
+  "requires_database": false,
+  "source_base_commit": "896881b772f8741213a429c883fb524bf7194e9a",
+  "title": "Company and platform version visibility; release-history consolidation"
+}
