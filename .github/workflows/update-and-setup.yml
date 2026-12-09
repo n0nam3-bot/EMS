@@ -388,6 +388,9 @@ jobs:
               # are the authoritative stale-target protection. HANDOFF uses its embedded base.
               base_commit = manifest.get("base_commit")
               ensure_full_sha(base_commit, "Manifest base_commit")
+              base_ancestor = git(["git", "merge-base", "--is-ancestor", base_commit, current_head])
+              if base_ancestor.returncode != 0:
+                  reject("Manifest base_commit must exist in history and be an ancestor of current main HEAD.")
 
               release = manifest.get("release")
               if not isinstance(release, dict):
@@ -590,22 +593,42 @@ jobs:
                       if target.is_symlink() or not target.is_file():
                           reject(f"Update precondition failed; path is missing or not a regular file: {path}")
                       if path == PROJECT_NAME and registry_mode == "merge_current":
-                          # The registry is generated metadata: its last_release timestamp and state
-                          # change during each apply. Requiring a prepared SHA for this one file
-                          # would make every subsequent release depend on a timestamp the author
-                          # cannot know. Verify the signed-by-archive payload hash above, preserve
-                          # the current registry, and advance only its version fields below.
+                          # This registry is runtime-generated metadata. Preserve the live registry
+                          # and advance only its release fields after all validation succeeds.
                           pass
-                      else:
+                      elif path == HANDOFF_PATH:
+                          # HANDOFF uses the exact embedded base because its three-way merge is
+                          # intentionally independent of source-file changes made after base_commit.
                           base_hash = item.get("base_sha256")
                           ensure_sha256(base_hash, f"files[{path}].base_sha256")
-                          if path == HANDOFF_PATH:
-                              if base_hash != base_handoff_hash:
-                                  reject("HANDOFF.md base_sha256 must equal embedded handoff.base_sha256.")
-                          elif sha256(target.read_bytes()) != base_hash:
+                          if base_hash != base_handoff_hash:
+                              reject("HANDOFF.md base_sha256 must equal embedded handoff.base_sha256.")
+                      else:
+                          # The manifest base_commit is the authoritative source snapshot. Derive
+                          # the expected blob hash from Git itself; never copy a hash from an older
+                          # package or infer it from the target payload.
+                          base_blob = git(["git", "show", f"{base_commit}:{path}"])
+                          if base_blob.returncode != 0:
+                              reject(f"Manifest base_commit does not contain update target {path}.")
+                          expected_base_hash = sha256(base_blob.stdout)
+                  
+                          # base_sha256 is optional for ordinary source updates. If supplied, it
+                          # must agree with the Git blob so a stale/manual value is diagnosed.
+                          declared_base_hash = item.get("base_sha256")
+                          if declared_base_hash is not None:
+                              ensure_sha256(declared_base_hash, f"files[{path}].base_sha256")
+                              if declared_base_hash != expected_base_hash:
+                                  reject(
+                                      f"Manifest base_sha256 for {path} does not match {base_commit}; "
+                                      f"expected {expected_base_hash}, received {declared_base_hash}. "
+                                      "Rebuild from the declared Git source snapshot or omit base_sha256 to derive it."
+                                  )
+                  
+                          current_target_hash = sha256(target.read_bytes())
+                          if current_target_hash != expected_base_hash:
                               reject(
-                                  f"Target file changed since this delta was prepared: {path} (SHA-256 mismatch). "
-                                  "The HANDOFF may advance independently; source files are never overwritten when their exact base version differs."
+                                  f"Target file diverged from manifest base_commit: {path} (SHA-256 mismatch). "
+                                  "The current file is preserved; rebuild the package from a current source snapshot."
                               )
 
               # Validate the new project registry and the handoff revision/release marker.
