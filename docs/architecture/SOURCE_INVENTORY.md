@@ -1,10 +1,10 @@
 # EMS Source Inventory and Dependency Guide
 
-**Audited source commit:** [`d79eaece4e609c74b4165d33ae7f8fee0de09db1`](https://github.com/n0nam3-bot/EMS/commit/d79eaece4e609c74b4165d33ae7f8fee0de09db1)  
-**Application version at audit:** EMS-0016 · sequence 16 · backend build marker 20  
+**Audited source commit:** [`5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b`](https://github.com/n0nam3-bot/EMS/commit/5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b)  
+**Application version at audit:** EMS-0018 · sequence 18 · backend build marker 20  
 **Purpose:** explain which files are wired into the application, what they own, and where a future rename or refactor would have to be coordinated.
 
-This inventory records backend route registration, browser entrypoints, console composition and shared module ownership at the EMS-0016 apply commit. EMS-0017 added the repository-side static reference scanner; EMS-0018 makes its full reference matrix visible in the hosted candidate job summary. No file is declared orphaned or safe to delete from static reachability alone.
+This inventory records backend route registration, browser entrypoints, console composition and shared module ownership at the EMS-0018 apply commit. EMS-0017 added the repository-side static reference scanner; EMS-0018 added exact candidate-reference reporting; EMS-0019 persists the complete report in the repository during candidate preflight. No file is declared orphaned or safe to delete from static reachability alone.
 
 ## 1. How the application starts
 
@@ -121,18 +121,18 @@ These are **candidates for later work**, not automatic rename/delete instruction
 
 ### Unused and redundant files
 
-No source file is classified as confirmed orphaned or safe to delete by this audit. The review verified entrypoint imports and route registration, but the environment did not provide a full clone/source archive for repository-wide reverse search. Dynamic imports, string-based references, package scripts, workflow references and generated/runtime-loaded assets must still be scanned before removal.
+No source file is classified as confirmed orphaned or safe to delete. The complete EMS-0019 static reference report is generated during candidate preflight and persisted at [`audits/EMS-0019-reference-audit.md`](audits/EMS-0019-reference-audit.md). Static analysis still cannot prove the absence of computed imports, string-built paths, runtime registration, package-script conventions or generated/runtime-loaded assets; manually review those before removal.
 
-## 6. Known map coverage gaps corrected in this release
+## 6. Project-map coverage history
 
-The previous `project-map.json` listed only a subset of the 16 server-mounted routers and omitted several directly imported browser modules and consoles. This release adds the observed backend route modules, shared backend services, `web/src/main.jsx`, the application shell's 11 consoles, active styles/shell helpers, and this inventory document to the human/machine maps.
+The original project map listed only a subset of the 16 server-mounted routers and omitted several directly imported browser modules and consoles. EMS-0016 expanded the observed backend route modules, shared services, browser entrypoint, 11 consoles, active styles/shell helpers and source inventory in both human and machine maps. EMS-0019 adds the durable versioned audit-report location.
 
-The existing `check-project-map.mjs` remains a path-existence checker. EMS-0017 adds `scripts/check-repository-references.mjs` and fixture tests. See [`REFERENCE_AUDIT.md`](REFERENCE_AUDIT.md) for coverage and limitations. Its output is review evidence, not authority to delete files.
+`check-project-map.mjs` remains a path-existence checker. The reference scanner adds literal import, configured filename-reference, local Markdown-link and static-reachability checks. See [`REFERENCE_AUDIT.md`](REFERENCE_AUDIT.md). Its output is review evidence, not authority to delete files.
 
 ## 7. Audit boundary and next actions
 
 - **Verified at source:** `server.js` imports/mounts 16 routers; `main.jsx` imports the browser shell/reliability helpers; `App.jsx` registers 11 consoles; selected route-module comments document deliberate limitations.
-- **Scanner added in EMS-0017; report surfacing added in EMS-0018:** literal relative import/export/require checks, configured filename-reference search, local Markdown-link reporting and static reachability from backend/web runtime entrypoints. The hosted candidate summary includes exact paths and line numbers.
-- **Next evidence step:** inspect the EMS-0018 hosted job summary for `backend/backend_routes_example.js` and every configured candidate.
+- **Scanner added in EMS-0017; report surfacing added in EMS-0018; durable report added in EMS-0019:** literal relative import/export/require checks, configured filename-reference search, local Markdown-link reporting and static reachability from backend/web runtime entrypoints. EMS-0019 writes the exact report to [`audits/EMS-0019-reference-audit.md`](audits/EMS-0019-reference-audit.md) and the hosted job summary.
+- **Next evidence step:** review the committed EMS-0019 report and manually resolve every dynamic/runtime reference before preparing any rename.
 - **Not proven:** dynamic/generated references, runtime reflection, complete browser behaviour or that any file is safe to delete.
 - **Next safe naming candidate:** `backend/backend_routes_example.js` → `backend/backend_routes_incidents.js`, only after the full hosted reference matrix and manual dynamic-reference checks are reviewed and every live reference is updated atomically.

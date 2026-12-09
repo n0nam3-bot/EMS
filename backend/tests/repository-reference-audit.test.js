@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appendFile, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { auditRepository } from "../../scripts/check-repository-references.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const AUDIT_REPORT_RELATIVE_PATH = "docs/architecture/audits/EMS-0019-reference-audit.md";
 
 async function write(root, relativePath, content) {
   const target = path.join(root, relativePath);
@@ -77,11 +78,23 @@ function renderAuditSummary(report) {
   return lines.join("\n");
 }
 
-async function publishAuditSummary(report) {
+async function publishAuditSummary(report, options = {}) {
   const summary = renderAuditSummary(report);
   console.log(summary);
-  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
-  if (summaryPath) await appendFile(summaryPath, `${summary}\n`, "utf8");
+  const summaryPath = options.summaryPath ?? process.env.GITHUB_STEP_SUMMARY;
+  if (!summaryPath) return;
+
+  // The update workflow stages every manifest-listed path after candidate tests.
+  // Persist the same report in the repository so future chats and mobile owners
+  // can inspect it without needing access to a private Actions job summary.
+  const root = options.root ?? repositoryRoot;
+  const reportRelativePath = options.reportPath ?? AUDIT_REPORT_RELATIVE_PATH;
+  const reportPath = path.resolve(root, reportRelativePath);
+  const rootPath = path.resolve(root);
+  assert.ok(reportPath.startsWith(`${rootPath}${path.sep}`), "Audit report path must stay inside the repository root.");
+  await mkdir(path.dirname(reportPath), { recursive: true });
+  await writeFile(reportPath, `${summary}\n`, "utf8");
+  await appendFile(summaryPath, `${summary}\n`, "utf8");
 }
 
 test("reference scanner resolves literal imports and finds path mentions in a fixture", async () => {
@@ -172,7 +185,40 @@ test("audit summary renders exact path/line references and labels reachability a
   assert.match(summary, /No active text references found/);
 });
 
-test("all repository literal relative imports resolve and full audit appears in the hosted job summary", async () => {
+test("hosted audit writes the durable repository report and the job summary", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "ems-reference-publish-"));
+  try {
+    const summaryPath = path.join(root, "job-summary.md");
+    await writeFile(summaryPath, "", "utf8");
+    const report = {
+      scannedFiles: 7,
+      scannedSourceFiles: 3,
+      staticRelativeImports: 2,
+      unresolvedRelativeImports: [],
+      reachableRuntimeModules: 3,
+      markdownLinksChecked: 1,
+      unresolvedMarkdownLinks: [],
+      targetReferences: [
+        { target: "backend/backend_routes_example.js", file: "backend/server.js", line: 31, category: "application source" },
+      ],
+      referenceTargets: ["backend/backend_routes_example.js"],
+      modulesNotStaticallyReachable: ["backend/legacy_candidate.js"],
+    };
+
+    const expected = `${renderAuditSummary(report)}\n`;
+    await publishAuditSummary(report, { root, summaryPath });
+
+    const durablePath = path.join(root, AUDIT_REPORT_RELATIVE_PATH);
+    assert.equal(await readFile(durablePath, "utf8"), expected);
+    assert.equal(await readFile(summaryPath, "utf8"), expected);
+    assert.match(await readFile(durablePath, "utf8"), /manual-review candidate/);
+    assert.match(await readFile(durablePath, "utf8"), /backend\/server\.js:31/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("all repository literal relative imports resolve and the hosted audit is published", async () => {
   const report = await auditRepository(repositoryRoot);
   assert.deepEqual(report.runtimeEntryPoints, ["backend/server.js", "web/src/main.jsx"]);
   assert.deepEqual(report.unresolvedRelativeImports, []);

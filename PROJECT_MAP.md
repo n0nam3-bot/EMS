@@ -49,7 +49,7 @@ This is the human navigation guide. Start here to find the correct owner for a c
 Repository integrity commands:
 
 - `node scripts/check-project-map.mjs` — validates the declared map paths exist.
-- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. The backend test also publishes the complete report in the GitHub Actions job summary during candidate preflight. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md).
+- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. During hosted candidate preflight, the backend test publishes the report to the GitHub Actions job summary and, for EMS-0019, commits the durable report at [`audits/EMS-0019-reference-audit.md`](docs/architecture/audits/EMS-0019-reference-audit.md). See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md).
 
 Database setup and safety:
 
@@ -103,6 +103,7 @@ Start with [`docs/README.md`](docs/README.md).
 | `docs/architecture/INVARIANTS.md` | Non-negotiable architecture, tenant, privacy and release rules. |
 | `docs/architecture/SOURCE_INVENTORY.md` | Verified entrypoints, route/console wiring, ownership and naming candidates. |
 | `docs/architecture/REFERENCE_AUDIT.md` | Scope, commands and limitations of the automated static reference scanner. |
+| `docs/architecture/audits/` | Generated, version-specific audit evidence; each report is tied to its release candidate. |
 | `docs/decisions/` | Accepted technical decisions and rationale. |
 | `docs/features/` | Feature workflows and acceptance requirements. |
 | `docs/operations/OWNER_GUIDE.md` | Phone-friendly one-ZIP procedure. |
@@ -129,4 +130,4 @@ Never include workflow files in an ordinary update ZIP. Protected workflow chang
 4. Run `node scripts/check-project-map.mjs` and backend/web tests relevant to the change.
 5. Do not classify an unreferenced file as unused until the whole repository has been scanned.
 
-The current inventory contains a verified naming candidate: `backend/backend_routes_example.js` is the incident/call/mutual-aid router. EMS-0017 adds the read-only repository scanner; EMS-0018 publishes its full candidate-reference and line-number report in the hosted job summary. Review that report and dynamic/runtime references before renaming the router; static reachability is not an orphan/deletion oracle.
+The current inventory contains a verified naming candidate: `backend/backend_routes_example.js` is the incident/call/mutual-aid router. EMS-0017 adds the read-only repository scanner; EMS-0018 adds full candidate-reference reporting; EMS-0019 persists the report at [`docs/architecture/audits/EMS-0019-reference-audit.md`](docs/architecture/audits/EMS-0019-reference-audit.md) as well as the hosted job summary. Review the report and dynamic/runtime references before renaming the router; static reachability is not an orphan/deletion oracle.

@@ -100,7 +100,9 @@
     "scripts/check-repository-references.mjs",
     "scripts/repository-audit.config.json",
     "backend/tests/repository-reference-audit.test.js",
-    "docs/architecture/REFERENCE_AUDIT.md"
+    "docs/architecture/REFERENCE_AUDIT.md",
+    "docs/architecture/audits/README.md",
+    "docs/architecture/audits/EMS-0019-reference-audit.md"
   ],
   "features": [
     {
@@ -213,7 +215,9 @@
         "docs/architecture/REFERENCE_AUDIT.md",
         "scripts/check-repository-references.mjs",
         "scripts/repository-audit.config.json",
-        "backend/tests/repository-reference-audit.test.js"
+        "backend/tests/repository-reference-audit.test.js",
+        "docs/architecture/audits/README.md",
+        "docs/architecture/audits/EMS-0019-reference-audit.md"
       ]
     },
     {
@@ -292,7 +296,9 @@
         "docs/architecture/INVARIANTS.md",
         "docs/roadmap/ROADMAP.md",
         "scripts/check-project-map.mjs",
-        "backend/tests/project-map.test.js"
+        "backend/tests/project-map.test.js",
+        "docs/architecture/audits/README.md",
+        "docs/architecture/audits/EMS-0019-reference-audit.md"
       ]
     }
   ]

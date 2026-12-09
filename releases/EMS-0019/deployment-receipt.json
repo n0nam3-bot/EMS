@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0019-publish-reference-audit-report.zip",
+  "archive_sha256": "50ad07c0a0f8ab1b6ca1d08e32e130eb00da6d1b2ad00c2c9d89a84d464e3eeb",
+  "github_run_attempt": "1",
+  "github_run_id": "48231644761",
+  "handoff_revision": 19,
+  "main_head_before_apply": "ede54806ff20179d8256693abaf6a2c93390fd21",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T04:53:21+00:00",
+  "release_id": "EMS-0019",
+  "release_sequence": 19,
+  "requires_database": false,
+  "source_base_commit": "5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b",
+  "title": "Persist repository reference audit report"
+}

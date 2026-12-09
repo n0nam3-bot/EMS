@@ -1,37 +1,37 @@
 # EMS Roadmap and Acceptance Gates
 
-This roadmap separates committed source from verified behavior. A source file, package upload or passing build alone does not close an item. Current release evidence and the next action are in [`HANDOFF.md`](../../HANDOFF.md).
+This roadmap tracks intended work separately from verified outcomes. A source change, upload or passing build does not by itself prove production deployment or owner acceptance. The current verified source state and next action are in [`HANDOFF.md`](../../HANDOFF.md).
 
 ## Repository revamp
 
 | Phase | Scope | Exit criteria | Status |
 |---|---|---|---|
-| 1 — Documentation foundation | One purpose per Markdown file; concise HANDOFF; clear README/docs index; readable project map; mobile owner guide; release status and archived prior HANDOFF. | Current operating links resolve; the pre-cleanup HANDOFF is preserved; candidate preflight and post-publication CI are recorded; current docs agree on the release state. | **Published in EMS-0015.** The previous HANDOFF is preserved under `releases/EMS-0015/`. EMS-0015 candidate preflight and source publication are recorded in its permanent receipt; the exact post-publication CI evidence must be read from the corresponding Actions run, not inferred from a different release. |
-| 2 — Source inventory and naming | Trace backend route registration, browser bootstrap, console composition, shared services, tests, package scripts, workflows and documentation references. | Complete reverse-reference scan; evidence-backed keep/rename/merge/remove plan; no deletion without proof. | **Inventory delivered in EMS-0016; scanner added in EMS-0017; full report surfaced in EMS-0018.** EMS-0018 candidate preflight will expose exact filename references and line numbers in the GitHub Actions job summary. Review that report and dynamic/runtime references before any rename; no deletion is authorized by static reachability alone. |
-| 3 — Module boundaries | Refactor oversized/coupled modules by domain; consolidate appearance and app-shell behavior only with regression coverage. | Backend/web tests pass; domain ownership and APIs documented; no unrelated behavior loss. | Planned after the EMS-0018 hosted reference report is reviewed and the first evidence-backed path rename is completed. |
-| 4 — Repository guardrails | Add automated Markdown-link checks, import/reference checks and stale-doc detection where reliable. | CI rejects broken local links, missing map entries and invalid references without false positives from historical releases. | Partially delivered in EMS-0017/0018. The project-map checker validates declared path existence; the reference scanner checks literal static relationships and publishes its complete report in candidate CI. Dynamic loading and orphan classification still require manual review. |
+| 1 — Documentation foundation | Clear README/docs navigation, one purpose per document, concise HANDOFF, readable project map and phone-friendly update process. | Current links resolve; previous HANDOFF preserved; release and CI evidence are correctly recorded. | **Published in EMS-0015.** The prior HANDOFF is backed up under `releases/EMS-0015/`. |
+| 2 — Source inventory and naming | Trace backend route registration, browser bootstrap, console composition, shared services, tests, package scripts, workflows and documentation references. | Full candidate-reference report reviewed; dynamic/runtime references checked; evidence-backed keep/rename/merge/remove plan; no deletion without proof. | Inventory delivered in EMS-0016; scanner delivered in EMS-0017; detailed candidate reporting in EMS-0018; EMS-0019 makes the report a durable repository file at [`../architecture/audits/EMS-0019-reference-audit.md`](../architecture/audits/EMS-0019-reference-audit.md). Review that report before any source rename. |
+| 3 — Module boundaries | Refactor oversized or coupled modules by domain; consolidate appearance and application-shell behavior only with regression coverage. | Backend/web tests pass; domain ownership and APIs documented; no unrelated behavior loss. | Planned after the EMS-0019 reference report and dynamic/runtime review. |
+| 4 — Repository guardrails | Automated Markdown-link checks, import/reference checks, project-map validation and stale-documentation checks where reliable. | CI catches broken references and missing map entries without false positives from historical releases. | Partially delivered in EMS-0016 through EMS-0019. Static reachability remains review-only. |
 | 5 — Full acceptance | Browser/phone QA, tenant/security regression, performance and deployment evidence. | Explicit owner acceptance and readiness review; no real-data claim without required approvals. | Planned. |
 
 ## Product and operational priorities
 
-| Area | Current state | Next evidence/action |
+| Area | Current evidence | Next action |
 |---|---|---|
-| Single live source/version authority | EMS-0017 source publication is recorded in its permanent receipt. EMS CI #76 completed successfully on the EMS-0017 apply commit, including backend/PostgreSQL 16/PostGIS tests and web tests/build. Vercel/live `/api/version` remains independently unverified; do not infer production deployment from source publication or CI. | Verify Vercel/Release Manager production deployment and live `/api/version`; do not infer either from source publication or CI. |
-| Release Manager | Existing UI/API/GitHub App/protected deployment workflow retained. | Confirm deployment uses the latest applied receipt and live backend version matches. Do not bypass or remove it. |
-| Reports (R7) | Awaiting owner acceptance. | Confirm metric definitions, event-based timeline, role/tenant boundaries and privacy on desktop and phone. |
-| Audit Trail (R8) | Awaiting owner acceptance. | Confirm role gates, hash-chain verification, immutable storage and privacy/browser behavior. |
-| Realtime (R9) | Architecture decision recorded; runtime remains gated. | Only after R7/R8 acceptance: prove authenticated event distribution; preserve REST authority and polling fallback. |
+| Shared application version | EMS-0018 is the latest verified source release in the baseline for this package. Its permanent receipt records candidate preflight and publication; EMS CI #79 passed on the exact EMS-0018 apply commit. | Verify the EMS-0019 release receipt/CI after publication. Verify Vercel and live `/api/version` separately; do not infer production deployment from source publication or CI. |
+| Release Manager | Existing UI, API, GitHub App integration and protected deployment workflow remain in place. | Keep the existing deployment gate. Confirm it targets the newest applied receipt and verify the live backend version. |
+| Reports (R7) | Owner acceptance remains open. | Confirm metric definitions, event-based timelines, role/tenant boundaries and privacy on desktop and phone. |
+| Audit Trail (R8) | Owner acceptance remains open. | Confirm role gates, hash-chain verification, immutable storage and privacy/browser behavior. |
+| Realtime (R9) | Architecture decision exists; runtime remains gated. | Only after R7/R8 acceptance: prove authenticated event distribution and preserve REST authority and polling fallback. |
 | Light/Dark appearance (R17) | Source corrections reported; visual acceptance remains open. | Test Team, OPS, Schedule, map, date/time, selection and dialog states in both themes on desktop and phone. |
-| Staffing and driver eligibility (R18) | Source changes reported; operational acceptance remains open. | Verify assigned unit/current role/vehicle display and employee driver-eligibility control end to end. |
+| Staffing and driver eligibility (R18) | Source changes reported; operational acceptance remains open. | Verify assigned unit, current role, vehicle display and employee driver-eligibility control end to end. |
 | Independent company deployments (R19) | Deferred/not started. | Requires a separate isolated application/database architecture; do not simulate it with per-company version labels. |
 | Real patient/staff data readiness | Not approved. | Requires documented security, privacy, clinical, hosting and operational review plus explicit owner approval. Use invented data only. |
 
-## Repository findings requiring follow-up
+## Findings that must remain visible
 
-- `backend/backend_routes_example.js` is a real incident/call/assignment/mutual-aid router; it is a rename candidate, not a sample file.
-- `web/src/EMSChromeEnhancements.jsx`, `DispatchReliability.jsx`, `dispatch_reliability.js`, and `appearance_light_fixes.css` are wired from the browser entrypoint. Do not treat them as orphaned.
-- `backend/README.md` still contains a stale health build marker (14); a separate complete-file correction remains open. `backend/server.js` and root `version.json` use build marker 20.
-- The project-map checker verifies declared path existence and map structure. The repository reference scanner adds literal import/path and Markdown-link checks but does not prove dynamic references or safe deletion. EMS-0018 publishes the full scanner report in candidate CI.
+- `backend/backend_routes_example.js` is a real incident/call/assignment/mutual-aid router; it is a naming candidate, not an example file or disposable code.
+- `web/src/EMSChromeEnhancements.jsx`, `DispatchReliability.jsx`, `dispatch_reliability.js` and `appearance_light_fixes.css` are wired from the browser entrypoint. Do not treat them as orphaned.
+- `backend/README.md` still has a stale health build marker (14); source and root `version.json` use build marker 20. A complete-file correction remains open.
+- The reference scanner resolves literal imports and local Markdown links and lists static-reachability candidates. It cannot prove dynamic/runtime usage or safe deletion. Review the EMS-0019 committed report and manually inspect all proposed renames/removals.
 
 ## Priority rule
 

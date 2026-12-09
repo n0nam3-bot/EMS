@@ -1,8 +1,8 @@
 # Repository Reference Audit
 
-This guide explains the repository's read-only static reference scanner, where to find its full hosted report, and what its findings do **not** prove.
+This is the operating guide for EMS's read-only static reference scanner. The scanner helps identify real dependencies and naming references before a rename or cleanup; it is not permission to delete files.
 
-## Run it locally
+## Run the audit
 
 From the repository root:
 
@@ -10,53 +10,41 @@ From the repository root:
 node scripts/check-repository-references.mjs
 ```
 
-The backend test suite runs the same audit against the complete checkout:
+The full backend test suite also runs the audit against the complete checkout:
 
 ```bash
 cd backend
 npm test
 ```
 
-## Where to find the full hosted report
+## Where hosted results are saved
 
-During the EMS update candidate preflight, the backend reference-audit test writes a complete report to the GitHub Actions **job summary** and the test log. Open the successful `Update and set up` run, select its `run` job, and inspect the job summary. The report includes:
+During the Protocol v3 candidate preflight, the backend reference-audit integration test writes the complete report to both:
 
-- scanned file and source-module totals;
-- resolved and unresolved literal relative imports;
-- the exact files and line numbers mentioning each configured naming candidate;
-- unresolved local Markdown links;
-- source modules not statically reachable from the declared runtime entrypoints, explicitly labelled **manual review only**.
+- the GitHub Actions `run` job summary; and
+- the versioned repository report [`audits/EMS-0019-reference-audit.md`](audits/EMS-0019-reference-audit.md).
 
-The report deliberately lists paths and line numbers rather than copying source excerpts into CI output.
+The repository copy is created during backend candidate tests. The update workflow stages every manifest-listed path only after all backend tests, web tests and the production build pass. If a later candidate check fails, the generated report is not published as source.
 
-## What it checks
+The report includes scanned-file and source-module totals, resolved/unresolved literal relative imports, exact candidate filename references with file and line numbers, unresolved local Markdown links, and modules that are not statically reachable from the declared runtime entrypoints.
+
+## What the scanner checks
 
 - Literal relative JavaScript/JSX/TypeScript imports and exports.
-- Literal dynamic `import("./path")` calls and literal CommonJS `require("./path")` calls.
+- Literal dynamic `import("./path")` and CommonJS `require("./path")` calls.
 - Local CSS `@import` references.
 - Local Markdown links.
-- Text references to the configured candidate filenames, grouped by source, tests, documentation, workflows/configuration and tooling.
-- Static import reachability from `backend/server.js` and `web/src/main.jsx`.
+- Configured candidate filename mentions, grouped by source, tests, docs, workflows/configuration and tooling.
+- Static reachability from `backend/server.js` and `web/src/main.jsx`.
 
-Historical `releases/` backups and pending `uploads/` packages are intentionally excluded from active reference counts.
+Historical `releases/` backups and pending `uploads/` packages are excluded from active reference counts.
 
-## Important limitations
+## Limitations and safe interpretation
 
-This is a static aid, not a complete JavaScript parser or proof that a file is unused. It cannot reliably resolve computed dynamic imports, reflection, generated paths, runtime database values, framework conventions or names assembled from strings. The local Markdown-link check does not validate heading anchors on remote sites.
+This is a static scanner, not a complete JavaScript parser and not proof that a file is unused. Computed imports, runtime reflection, generated paths, runtime database values, framework conventions and names assembled from strings may not be resolved. Remote Markdown targets and every heading anchor are not fully validated.
 
-A file listed as not statically reachable is a **review candidate only**. Never delete it based on this output alone. Confirm runtime registration, bundler entrypoints, package scripts, workflow references, generated assets, test discovery and browser behaviour first.
+A module reported as not statically reachable is a **manual-review candidate only**, never a deletion recommendation. Before removing or renaming anything, inspect dynamic/runtime registration, package scripts, Vite configuration, test discovery, SQL comments, workflow references, generated assets and actual browser behaviour.
 
-## First rename candidate
+## First naming candidate
 
-`backend/backend_routes_example.js` is the real incident/call/assignment/mutual-aid router mounted by `backend/server.js`. The preferred name is `backend/backend_routes_incidents.js`.
-
-Do not perform that rename until the EMS-0018 hosted report has been reviewed. The rename must update the server import, backend route catalogue, both project maps, source inventory, active documentation and any test/script references atomically. Historical release backups remain unchanged.
-
-## Interpreting results
-
-- **Unresolved relative imports** are candidate-blocking errors and cause the backend test to fail.
-- **Unresolved local Markdown links** are reported for manual correction; they do not currently fail the release.
-- **Modules not statically reachable** require manual investigation; they are not deletion recommendations.
-- **Target references** show exact active files and line numbers that must be reviewed during a rename.
-
-The source inventory and project maps remain human navigation tools. This scanner supplements them; it does not replace code review or tests.
+`backend/backend_routes_example.js` is the real incident, call lifecycle, assignment and mutual-aid router mounted by `backend/server.js`. A clearer future name is `backend/backend_routes_incidents.js`. The rename must update all source imports, tests, project maps, docs and any runtime/config references atomically. Do not rename until the EMS-0019 persisted report has been reviewed.
