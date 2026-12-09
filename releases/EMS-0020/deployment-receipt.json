@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0020-complete-entrypoint-audit.zip",
+  "archive_sha256": "57e29be89407a54b01a12de96b8ab27ec257346634eba9bf54b2c31f05274e24",
+  "github_run_attempt": "1",
+  "github_run_id": "48286869445",
+  "handoff_revision": 20,
+  "main_head_before_apply": "b0db4075e7850fbb56708c24b2c147cb51e1fbfa",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T11:01:45+00:00",
+  "release_id": "EMS-0020",
+  "release_sequence": 20,
+  "requires_database": false,
+  "source_base_commit": "5893e56c6252858468edd328e5db91b4357a51fd",
+  "title": "Complete repository entrypoint audit"
+}

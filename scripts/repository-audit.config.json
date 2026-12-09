@@ -1,9 +1,29 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "runtime_entrypoints": [
     "backend/server.js",
     "web/src/main.jsx"
   ],
+  "entrypoint_groups": {
+    "production-runtime": [
+      "backend/server.js",
+      "web/src/main.jsx"
+    ],
+    "operations": [
+      "backend/scripts/run_upgrade.js",
+      "backend/scripts/bootstrap.js",
+      "backend/scripts/bootstrap_platform.js",
+      "scripts/check-project-map.mjs",
+      "scripts/check-repository-references.mjs"
+    ],
+    "tests": [
+      "backend/tests/*.test.js",
+      "web/*.test.*",
+      "web/**/*.test.*",
+      "web/*.spec.*",
+      "web/**/*.spec.*"
+    ]
+  },
   "reference_targets": [
     "backend/backend_routes_example.js",
     "web/src/EMSChromeEnhancements.jsx",
