@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0023-incident-router-route-organization.zip",
+  "archive_sha256": "fbff6410fdc33f0cae7b81fd35543754afffa70f2d104c77b8eef82a769b69b0",
+  "github_run_attempt": "1",
+  "github_run_id": "48326361754",
+  "handoff_revision": 23,
+  "main_head_before_apply": "ffb297ecc39371380c62034868e91bf29a5fd3b5",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T14:40:22+00:00",
+  "release_id": "EMS-0023",
+  "release_sequence": 23,
+  "requires_database": false,
+  "source_base_commit": "59ecceb6ed83de1b3769a7d00455d987a16695b5",
+  "title": "Incident Router Route Organization"
+}

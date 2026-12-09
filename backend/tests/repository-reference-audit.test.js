@@ -5,16 +5,14 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { auditRepository } from "../../scripts/check-repository-references.mjs";
-
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const AUDIT_REPORT_RELATIVE_PATH = "docs/architecture/audits/EMS-0019-reference-audit.md";
+const AUDIT_REPORT_RELATIVE_PATH = "docs/architecture/audits/EMS-0023-reference-audit.md";
 
 async function write(root, relativePath, content) {
   const target = path.join(root, relativePath);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, content, "utf8");
 }
-
 function renderAuditSummary(report) {
   const lines = [
     "## EMS repository reference audit",
@@ -30,7 +28,6 @@ function renderAuditSummary(report) {
     "### Configured filename references",
     "",
   ];
-
   const grouped = new Map();
   for (const item of report.targetReferences) {
     if (!grouped.has(item.target)) grouped.set(item.target, []);
@@ -46,7 +43,6 @@ function renderAuditSummary(report) {
     }
     lines.push("");
   }
-
   lines.push("### Unresolved relative imports", "");
   if (!report.unresolvedRelativeImports.length) lines.push("None.");
   for (const item of report.unresolvedRelativeImports) {
@@ -77,26 +73,25 @@ function renderAuditSummary(report) {
   );
   return lines.join("\n");
 }
-
 async function publishAuditSummary(report, options = {}) {
   const summary = renderAuditSummary(report);
   console.log(summary);
   const summaryPath = options.summaryPath ?? process.env.GITHUB_STEP_SUMMARY;
   if (!summaryPath) return;
-
   // The update workflow stages every manifest-listed path after candidate tests.
   // Persist the same report in the repository so future chats and mobile owners
   // can inspect it without needing access to a private Actions job summary.
   const root = options.root ?? repositoryRoot;
-  const reportRelativePath = options.reportPath ?? AUDIT_REPORT_RELATIVE_PATH;
-  const reportPath = path.resolve(root, reportRelativePath);
-  const rootPath = path.resolve(root);
-  assert.ok(reportPath.startsWith(`${rootPath}${path.sep}`), "Audit report path must stay inside the repository root.");
-  await mkdir(path.dirname(reportPath), { recursive: true });
-  await writeFile(reportPath, `${summary}\n`, "utf8");
+  if (options.persistRepositoryReport !== false) {
+    const reportRelativePath = options.reportPath ?? AUDIT_REPORT_RELATIVE_PATH;
+    const reportPath = path.resolve(root, reportRelativePath);
+    const rootPath = path.resolve(root);
+    assert.ok(reportPath.startsWith(`${rootPath}${path.sep}`), "Audit report path must stay inside the repository root.");
+    await mkdir(path.dirname(reportPath), { recursive: true });
+    await writeFile(reportPath, `${summary}\n`, "utf8");
+  }
   await appendFile(summaryPath, `${summary}\n`, "utf8");
 }
-
 test("reference scanner resolves literal imports and finds path mentions in a fixture", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "ems-reference-audit-"));
   try {
@@ -112,7 +107,6 @@ test("reference scanner resolves literal imports and finds path mentions in a fi
     await write(root, "web/src/main.jsx", 'import React from "react";\n');
     await write(root, "README.md", "See `backend/routes/legacy_name.js` for the route.\n");
     await write(root, "releases/EMS-0001/old.md", "backend/routes/legacy_name.js is historical only.\n");
-
     const report = await auditRepository(root);
     assert.equal(report.unresolvedRelativeImports.length, 0);
     assert.equal(report.staticRelativeImports, 2);
@@ -123,7 +117,6 @@ test("reference scanner resolves literal imports and finds path mentions in a fi
     await rm(root, { recursive: true, force: true });
   }
 });
-
 test("reference scanner reports the actual import line after leading comments", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "ems-reference-line-"));
   try {
@@ -142,7 +135,6 @@ test("reference scanner reports the actual import line after leading comments", 
     await rm(root, { recursive: true, force: true });
   }
 });
-
 test("reference scanner reports missing relative imports", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "ems-reference-missing-"));
   try {
@@ -160,7 +152,6 @@ test("reference scanner reports missing relative imports", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
-
 test("audit summary renders exact path/line references and labels reachability as review-only", () => {
   const summary = renderAuditSummary({
     scannedFiles: 10,
@@ -184,7 +175,6 @@ test("audit summary renders exact path/line references and labels reachability a
   assert.match(summary, /web\/src\/orphan_candidate\.js.*0 reference/);
   assert.match(summary, /No active text references found/);
 });
-
 test("hosted audit writes the durable repository report and the job summary", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "ems-reference-publish-"));
   try {
@@ -204,10 +194,8 @@ test("hosted audit writes the durable repository report and the job summary", as
       referenceTargets: ["backend/backend_routes_example.js"],
       modulesNotStaticallyReachable: ["backend/legacy_candidate.js"],
     };
-
     const expected = `${renderAuditSummary(report)}\n`;
     await publishAuditSummary(report, { root, summaryPath });
-
     const durablePath = path.join(root, AUDIT_REPORT_RELATIVE_PATH);
     assert.equal(await readFile(durablePath, "utf8"), expected);
     assert.equal(await readFile(summaryPath, "utf8"), expected);
@@ -217,25 +205,30 @@ test("hosted audit writes the durable repository report and the job summary", as
     await rm(root, { recursive: true, force: true });
   }
 });
-
 test("all repository literal relative imports resolve and the hosted audit is published", async () => {
   const report = await auditRepository(repositoryRoot);
   assert.deepEqual(report.runtimeEntryPoints, ["backend/server.js", "web/src/main.jsx"]);
   assert.deepEqual(report.unresolvedRelativeImports, []);
-  const incidentTarget = "backend/backend_routes_example.js";
-  const incidentReferences = report.targetReferences.filter((item) => item.target === incidentTarget);
-  const incidentImport = incidentReferences.find((item) =>
+  const canonicalTarget = "backend/routes/incidents.routes.js";
+  const canonicalReferences = report.targetReferences.filter((item) => item.target === canonicalTarget);
+  const canonicalImport = canonicalReferences.find((item) =>
     item.file === "backend/server.js" &&
     item.reference_kind === "import-from" &&
-    item.excerpt === "./backend_routes_example.js"
+    item.excerpt === "./routes/incidents.routes.js"
   );
-  assert.ok(
-    incidentImport,
-    "The real incident router must remain imported by the backend composition root.",
+  assert.ok(canonicalImport, "The backend composition root must import the canonical incident-router module.");
+  assert.ok(Number.isInteger(canonicalImport.line) && canonicalImport.line > 0, "The canonical router import must include its source line number.");
+
+  const legacyTarget = "backend/backend_routes_example.js";
+  const legacyShimReference = report.targetReferences.find((item) =>
+    item.target === legacyTarget &&
+    item.file === legacyTarget &&
+    item.excerpt.includes("Compatibility alias")
   );
-  assert.ok(
-    Number.isInteger(incidentImport.line) && incidentImport.line > 0,
-    "The incident-router reference must include a valid source line number.",
+  assert.ok(legacyShimReference, "The old path must remain a documented compatibility shim, not duplicate router logic.");
+  const serverStillImportsLegacy = report.targetReferences.some((item) =>
+    item.target === legacyTarget && item.file === "backend/server.js" && item.reference_kind === "import-from"
   );
-  await publishAuditSummary(report);
+  assert.equal(serverStillImportsLegacy, false, "server.js must use only the canonical route path.");
+  await publishAuditSummary(report, { persistRepositoryReport: false });
 });

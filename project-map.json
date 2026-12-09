@@ -102,7 +102,15 @@
     "backend/tests/repository-reference-audit.test.js",
     "docs/architecture/REFERENCE_AUDIT.md",
     "docs/architecture/audits/README.md",
-    "docs/architecture/audits/EMS-0019-reference-audit.md"
+    "docs/architecture/audits/EMS-0019-reference-audit.md",
+    "backend/routes/incidents.routes.js",
+    "backend/tests/incident-router-api-regression.test.js",
+    "backend/tests/incident-router-module-location.test.js",
+    "backend/tests/repository-entrypoint-audit.test.js",
+    "docs/architecture/TARGET_ARCHITECTURE.md",
+    "docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md",
+    "docs/architecture/audits/EMS-0020-reference-audit.md",
+    "docs/architecture/audits/EMS-0023-reference-audit.md"
   ],
   "features": [
     {
@@ -135,10 +143,13 @@
         "web/src/consoles/dispatch_console.jsx",
         "web/src/consoles/call_form.jsx",
         "web/src/consoles/map_kit.jsx",
+        "backend/routes/incidents.routes.js",
         "backend/backend_routes_example.js",
         "backend/backend_dispatch.js",
         "backend/migrations/ems_dispatch_core_schema.sql",
-        "backend/tests/api-client.test.js"
+        "backend/tests/api-client.test.js",
+        "backend/tests/incident-router-api-regression.test.js",
+        "backend/tests/incident-router-module-location.test.js"
       ]
     },
     {
@@ -166,6 +177,7 @@
       "paths": [
         "web/src/consoles/schedule_console.jsx",
         "web/src/consoles/ops_console.jsx",
+        "backend/routes/incidents.routes.js",
         "backend/backend_routes_example.js",
         "backend/tests/api-client.test.js"
       ]
@@ -204,6 +216,8 @@
         "docs/product/PRODUCT_OVERVIEW.md",
         "docs/architecture/SYSTEM_OVERVIEW.md",
         "docs/architecture/INVARIANTS.md",
+        "docs/architecture/TARGET_ARCHITECTURE.md",
+        "docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md",
         "docs/operations/OWNER_GUIDE.md",
         "docs/operations/UPDATE_PROCESS.md",
         "docs/quality/TESTING_AND_ACCEPTANCE.md",
@@ -216,8 +230,12 @@
         "scripts/check-repository-references.mjs",
         "scripts/repository-audit.config.json",
         "backend/tests/repository-reference-audit.test.js",
+        "backend/tests/repository-entrypoint-audit.test.js",
+        "backend/tests/incident-router-module-location.test.js",
         "docs/architecture/audits/README.md",
-        "docs/architecture/audits/EMS-0019-reference-audit.md"
+        "docs/architecture/audits/EMS-0019-reference-audit.md",
+        "docs/architecture/audits/EMS-0020-reference-audit.md",
+        "docs/architecture/audits/EMS-0023-reference-audit.md"
       ]
     },
     {
@@ -234,6 +252,7 @@
         "backend/backend_pcr_access.js",
         "backend/backend_routes_auth.js",
         "backend/backend_routes_platform.js",
+        "backend/routes/incidents.routes.js",
         "backend/backend_routes_example.js",
         "backend/backend_routes_admin.js",
         "backend/backend_routes_qa.js",
@@ -247,7 +266,8 @@
         "backend/backend_routes_compliance.js",
         "backend/backend_routes_pcr.js",
         "backend/backend_routes_pcr_detail.js",
-        "backend/backend_routes_audit.js"
+        "backend/backend_routes_audit.js",
+        "backend/tests/incident-router-module-location.test.js"
       ]
     },
     {
@@ -294,11 +314,17 @@
         "docs/architecture/SOURCE_INVENTORY.md",
         "docs/architecture/SYSTEM_OVERVIEW.md",
         "docs/architecture/INVARIANTS.md",
+        "docs/architecture/TARGET_ARCHITECTURE.md",
+        "docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md",
         "docs/roadmap/ROADMAP.md",
         "scripts/check-project-map.mjs",
         "backend/tests/project-map.test.js",
+        "backend/tests/incident-router-module-location.test.js",
+        "docs/architecture/REFERENCE_AUDIT.md",
         "docs/architecture/audits/README.md",
-        "docs/architecture/audits/EMS-0019-reference-audit.md"
+        "docs/architecture/audits/EMS-0019-reference-audit.md",
+        "docs/architecture/audits/EMS-0020-reference-audit.md",
+        "docs/architecture/audits/EMS-0023-reference-audit.md"
       ]
     }
   ]

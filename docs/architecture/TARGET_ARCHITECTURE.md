@@ -1,10 +1,10 @@
 # EMS Target Architecture and Migration Contract
 
-**Verified application baseline:** `e808661c70ef645a66002dfd21a6eef46639c724` — EMS-0021 apply commit  
-**Application version:** EMS-0021 · sequence 21 · backend build marker 20  
-**Audit source:** [`docs/architecture/audits/EMS-0020-reference-audit.md`](https://github.com/n0nam3-bot/EMS/blob/main/docs/architecture/audits/EMS-0020-reference-audit.md)
+**Verified source base for EMS-0023:** `59ecceb6ed83de1b3769a7d00455d987a16695b5` — EMS-0022 apply commit  
+**Application version after EMS-0023:** EMS-0023 · sequence 23 · backend build marker 20  
+**Current audit target:** [`docs/architecture/audits/EMS-0023-reference-audit.md`](audits/EMS-0023-reference-audit.md); EMS-0020 remains historical evidence.
 
-> This is a proposed destination and migration contract, not a claim that the target directories already exist. EMS-0020 expanded the audit tooling; EMS-0021 published this architecture contract and reconciled the documentation. Neither release moved, renamed or deleted application modules. EMS-0022 adds the incident-router API regression gate and migration review without moving production source.
+> This document defines the target structure and migration contract. EMS-0023 populates `backend/routes/` with the first migrated domain module, `incidents.routes.js`, while retaining a one-line old-path alias. Other routers and frontend modules remain at their existing locations until their own isolated migrations.
 
 ## 1. Verified audit findings
 
@@ -26,12 +26,12 @@ The EMS-0020 persisted static audit reports:
 
 These are overlapping reachability graphs, not disjoint file counts. A module can legitimately be reachable from more than one group.
 
-The EMS-0020 audit snapshot recorded 23 configured textual references to `backend/backend_routes_example.js`. Treat that as a historical count, not a fresh EMS-0021 line-by-line matrix. EMS-0022's candidate audit must provide the exact current set before the path move. The module is the active incident/call/assignment/mutual-aid router mounted by `backend/server.js`; its filename is misleading, but it is not unused.
+The EMS-0020 audit snapshot recorded 23 configured textual references to `backend/backend_routes_example.js`; this count is historical and must not be treated as the current post-migration count. EMS-0023 moves the route implementation to `backend/routes/incidents.routes.js`, updates `backend/server.js`, and keeps the former path as a one-line compatibility re-export. The EMS-0023 audit report provides the current static path matches; the alias remains visible as a configured target until its separate retirement gate is met.
 
 ### Residual findings and their interpretation
 
-- `backend/scripts/dev_token.js` is the one file not statically reachable from any configured group. Manual inspection shows it is a development/testing-only JWT minting utility that reads a locally generated private key. It is not a production endpoint or routine release command. **Retain it for now; do not run it in production, commit private keys, or treat the audit result as deletion approval.** The repository `.gitignore` excludes `*.pem` and `*.key`.
-- The report lists unmatched patterns `web/*.test.*`, `web/*.spec.*` and `web/**/*.spec.*`. The configured `web/**/*.test.*` pattern discovers the existing web tests under `web/src/__tests__/`. The unmatched patterns currently correspond to no root-level tests and no web `*.spec.*` files. This is expected for the current layout, but must be reviewed if the test naming/layout changes.
+- The EMS-0020 historical report listed `backend/scripts/dev_token.js` as not statically reachable from a configured group. Manual inspection at that time showed a development/testing-only JWT minting utility that reads a locally generated private key. Retain it unless a fresh EMS-0023 report and a new manual review justify a separate decision; never run it in production, commit private keys or treat static reachability as deletion approval.
+- The EMS-0020 report listed unmatched patterns `web/*.test.*`, `web/*.spec.*` and `web/**/*.spec.*`. The configured `web/**/*.test.*` pattern discovered the existing web tests under `web/src/__tests__/` at that snapshot. Consult the EMS-0023 report for current unmatched patterns; review them if test naming/layout changes.
 - The web package runs `vitest run`; its Vite test configuration does not define a narrower custom `include` or `exclude`. Keep the scanner's test discovery aligned with Vitest's effective defaults.
 - The audit is static. It does not trace arbitrary shell scripts, computed imports, reflection, dependency injection, generated paths, SQL-loaded code, arbitrary CSS `url()` assets, remote integrations or all runtime registrations. Browser behavior still requires acceptance testing.
 - `backend/README.md` had a stale build marker 14 on the earlier baseline. EMS-0021 corrected it to 20; this was documentation-only and did not change backend implementation.
@@ -42,7 +42,7 @@ The EMS-0020 audit snapshot recorded 23 configured textual references to `backen
 2. **Stable composition roots.** Keep `backend/server.js` and `web/src/main.jsx` as stable entrypoints. Move modules behind them in small slices.
 3. **Business-domain ownership before folder cosmetics.** A file moves only after its responsibility, callers, imports, tests, operational use and runtime contract are understood.
 4. **One cohesive migration per release.** Do not combine backend route moves, frontend console moves, stylesheet consolidation, permission changes and schema work.
-5. **No duplicated business logic.** A temporary re-export shim is acceptable only when a real consumer requires it and an explicit removal condition is recorded.
+5. **No duplicated business logic.** A temporary one-line re-export alias is acceptable when static analysis cannot conclusively exclude opaque computed/runtime consumers. It must contain no duplicate implementation, must not be used by the production composition root, and must have an explicit manual-review and checksum-verified removal condition.
 6. **Server-side security remains authoritative.** Frontend visibility is not authorization. Preserve authenticated server identity, tenant context, PostgreSQL RLS, restricted runtime roles, MFA/session controls, audit integrity and mutual-aid privacy.
 7. **Database history is load-bearing.** Do not casually move, reorder or rewrite migrations. Repository-structure releases declare no DDL.
 8. **Realtime is non-authoritative.** Messages remain metadata-only invalidation hints; authenticated REST/database reads and reconciliation remain authoritative.
@@ -50,7 +50,7 @@ The EMS-0020 audit snapshot recorded 23 configured textual references to `backen
 
 ## 3. Proposed destination layout
 
-The following is a logical destination. Exact file assignments remain provisional until each module's complete contents and consumers are reviewed. Do not create empty folders merely to match this drawing.
+The following is the broader logical destination. EMS-0023 creates and populates `backend/routes/` with the incident router; the remaining directory assignments stay provisional until each module's complete contents and consumers are reviewed. Do not create empty folders merely to match this drawing.
 
 ```text
 EMS/
@@ -124,15 +124,15 @@ EMS-0021 delivers this target architecture, replaces the EMS-0020 HANDOFF's nine
 
 ### Gate B — domain review and behavioral regression (EMS-0022)
 
-EMS-0022 records the incident router's runtime composition, endpoint contracts, five sibling imports, authorization/tenant/audit/redaction invariants and the planned destination path. It adds API-level integration coverage for detail visibility, mutual-aid grant/revoke role gates, the duration cap, shared-incident identity redaction, list/detail view auditing and denied-action auditing. The new test's local syntax check passed during package preparation; its PostgreSQL/PostGIS execution remains a hosted candidate-preflight requirement.
+EMS-0022 records the incident router's runtime composition, endpoint contracts, five sibling imports, authorization/tenant/audit/redaction invariants and the planned destination path. Its API-level integration test covers detail visibility, mutual-aid grant/revoke role gates, the duration cap, shared-incident identity redaction, list/detail view auditing and denied-action auditing. The EMS-0022 candidate preflight and post-publication EMS CI #83 passed on exact apply commit `59ecceb6ed83de1b3769a7d00455d987a16695b5`, including PostgreSQL 16 + PostGIS.
 
-The 23-reference figure is the EMS-0020 historical snapshot. Before a move, the EMS-0022 candidate audit must regenerate exact matches at its immutable source commit and classify active imports, tests, current docs/maps/configuration and historical audit evidence. Trace static imports/exports, literal dynamic imports, computed paths, runtime registration, package scripts, workflow commands, map/scanner configuration, and any SQL/runtime consumers.
+The 23-reference figure is the EMS-0020 historical snapshot. EMS-0023 retains the EMS-0022 evidence and regenerates exact path matches after the route move.
 
-### Gate C — first backend vertical slice (EMS-0023, conditional)
+### Gate C — first backend vertical slice (EMS-0023)
 
-Only after EMS-0022 candidate preflight **and** post-publication CI pass, move the incident router to `backend/routes/incidents.routes.js` in one atomic, path-only release. Update its five relative sibling imports, `backend/server.js`, all active tests and path assertions, scanner configuration, machine/human project maps, current HANDOFF, source inventory, reference-audit guidance and roadmap. Preserve export shape, authentication/role middleware, tenant context, RLS, audit calls, identity redaction, transaction boundaries and exact server mount order.
+EMS-0023 moves the route implementation to `backend/routes/incidents.routes.js`, changes only its five relative sibling imports, updates `backend/server.js`, scanner configuration, tests, maps and current documentation, and preserves the exact server registration order. The former `backend/backend_routes_example.js` path remains a one-line re-export because the static audit cannot conclusively rule out every computed/runtime import. A module-identity test proves that the alias and canonical path return the same router instance. The generated EMS-0023 audit is listed in the package so that hosted candidate preflight can publish its exact post-migration measurements.
 
-Declare deletion of `backend/backend_routes_example.js` with the exact current base-file SHA-256 and the matching archive member required by Protocol v3. Preserve EMS-0019/EMS-0020 audit reports as immutable historical evidence. Do not add a compatibility shim unless the fresh matrix finds a real consumer that cannot migrate atomically; record an explicit removal condition if one is needed.
+The release preserves default export shape, authentication/role middleware, tenant context, RLS, audit calls, identity redaction, transaction boundaries and all route behavior. It declares no database changes. The alias is not a second implementation and may be removed only after separate manual dynamic/runtime-reference review and regression tests, followed by Protocol v3's exact checksum-verified deletion procedure.
 
 ### Gate D — remaining backend services
 
@@ -152,8 +152,8 @@ Remove shims or files only after manual reference review and tests prove no cons
 |---|---|---|
 | EMS-0020 | Entrypoint audit completeness | Published. Audit tooling/report only; no source path changes. |
 | EMS-0021 | Clean HANDOFF, target architecture and synchronized documentation; correct backend README build marker 14 to 20 | Published. No application source, SQL, permission or workflow changes. EMS CI #82 passed on the exact apply commit. |
-| EMS-0022 | Incident-router domain review and API-level regression gate | Adds one disposable-PostgreSQL integration test and synchronized review/navigation/roadmap documentation. Fresh exact reference inventory and database execution are pending hosted candidate preflight; no source move. |
-| EMS-0023 (conditional) | Move the incident router to `backend/routes/incidents.routes.js` | One atomic path-only migration after EMS-0022 candidate preflight and post-publication CI pass. Preserve behavior and database state. |
+| EMS-0022 | Incident-router domain review and API-level regression gate | Published; candidate preflight and EMS CI #83 passed on exact apply commit `59ecceb6ed83de1b3769a7d00455d987a16695b5`. |
+| EMS-0023 | Move the incident router to `backend/routes/incidents.routes.js`; retain a one-line compatibility alias; refresh audit/report and documentation | Candidate package prepared against EMS-0022. Hosted candidate tests, report generation and post-publication CI are pending upload. No database changes. |
 | Later releases | One verified backend or frontend domain migration at a time | No unrelated rename/delete bundles; each release independently tested. |
 
 ## 8. Release and safety contract

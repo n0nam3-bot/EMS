@@ -10,7 +10,7 @@ From the repository root:
 node scripts/check-repository-references.mjs
 ```
 
-The complete backend test suite also runs the repository audit:
+The complete backend test suite also runs both the entrypoint audit and reference assertions:
 
 ```bash
 cd backend
@@ -19,26 +19,28 @@ npm test
 
 ## Where hosted results are saved
 
-During Protocol v3 candidate preflight, `backend/tests/repository-entrypoint-audit.test.js` writes the complete EMS-0020 report to both:
+During Protocol v3 candidate preflight, `backend/tests/repository-entrypoint-audit.test.js` writes the complete release-specific report to both:
 
-- the GitHub Actions `run` job summary; and
-- the versioned repository report [`audits/EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md).
+- the GitHub Actions job summary; and
+- the manifest-listed repository report [`audits/EMS-0023-reference-audit.md`](audits/EMS-0023-reference-audit.md).
 
-The report file is included as a manifest-listed create target. The backend test generates its contents during candidate preflight; the updater stages manifest-listed files only after backend tests, web tests and the production build pass. If a later candidate check fails, the generated report is not published as source.
+The backend test generates the report from the exact candidate source tree. The updater stages manifest-listed files only after the backend tests, web tests and production build pass. If a later candidate check fails, the generated report is not published as source.
 
-The older [`audits/EMS-0019-reference-audit.md`](audits/EMS-0019-reference-audit.md) remains a historical snapshot. It records the prior production-root-only view and must not be confused with the expanded EMS-0020 report.
+`backend/tests/repository-reference-audit.test.js` retains focused scanner unit tests and contributes a CI summary, but no longer overwrites the historical EMS-0019 report. The older [`audits/EMS-0019-reference-audit.md`](audits/EMS-0019-reference-audit.md) and [`audits/EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md) remain immutable snapshots.
 
 ## What the scanner checks
 
 - Literal relative JavaScript/JSX/TypeScript imports and exports.
 - Literal dynamic `import("./path")` and CommonJS `require("./path")` calls.
-- quoted or unquoted CSS/SCSS `@import` dependencies in the static module graph.
+- Quoted or unquoted CSS/SCSS `@import` dependencies in the static module graph.
 - Local Markdown links.
 - Configured filename mentions with exact file and line references.
 - Separate static reachability graphs for production runtime, operations and test discovery.
 - Simple direct `node <file>` commands in package scripts, plus explicitly configured workflow entrypoints.
 
 The current configuration identifies `backend/server.js` and `web/src/main.jsx` as production roots. It separately includes the Protocol v3 workflow's upgrade/bootstrap entrypoints, repository checking scripts, backend test patterns and web Vitest test/spec patterns. `backend/migrate.js` is discovered from the backend package's `migrate` script.
+
+The canonical incident-router implementation is `backend/routes/incidents.routes.js`. The former `backend/backend_routes_example.js` path is retained as a one-line compatibility re-export; the server composition root imports only the canonical path. The release-specific audit lists both paths so references to the alias remain visible.
 
 See [`ENTRYPOINT_AUDIT_MODEL.md`](ENTRYPOINT_AUDIT_MODEL.md) for the exact group definitions and interpretation. Pending `uploads/` packages and historical `releases/` material are excluded from active reference scanning.
 
@@ -48,6 +50,6 @@ This is a static scanner, not a complete JavaScript parser, shell interpreter, b
 
 A module reported as not statically reachable from configured groups is a **manual-review candidate only**, never a deletion recommendation. A module outside production runtime may still be required by operations or tests. Before removing, renaming or moving anything, inspect dynamic/runtime registration, package scripts, workflow references, Vite configuration, test discovery, SQL references, project maps, generated assets and actual browser behavior.
 
-## First naming candidate
+## Incident-router migration status
 
-`backend/backend_routes_example.js` is the real incident, call lifecycle, assignment and mutual-aid router mounted by `backend/server.js`. A clearer destination name and location must be selected from the target architecture plan before changing it. The route must remain mounted, every dependent reference must be updated atomically, and route behavior must be covered by regression tests. Do not treat the filename as evidence that the router is disposable.
+The production implementation now lives at `backend/routes/incidents.routes.js`; `backend/server.js` imports it and preserves its established `/api` mount position. The old path remains a one-line re-export as a precaution for opaque computed/runtime consumers that a static text/import scan cannot conclusively rule out. It has no separate business logic. Remove it only after manual dynamic-reference review and regression tests establish that no consumer remains, then use Protocol v3's exact checksum-verified deletion process.

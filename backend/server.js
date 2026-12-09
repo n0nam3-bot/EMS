@@ -29,7 +29,7 @@ import facilityRoutes from "./backend_routes_facilities.js";
 import scheduleRoutes from "./backend_routes_schedule.js";
 import fleetRoutes from "./backend_routes_fleet.js";
 import reportRoutes from "./backend_routes_reports.js";
-import incidentRoutes from "./backend_routes_example.js";
+import incidentRoutes from "./routes/incidents.routes.js";
 import locationRoutes from "./backend_routes_location.js";
 import unitRoutes from "./backend_routes_units.js";
 import complianceRoutes from "./backend_routes_compliance.js";
