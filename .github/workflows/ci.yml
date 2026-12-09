@@ -153,7 +153,7 @@ jobs:
 
       - name: Retain backend diagnostic logs on failure
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ems-ci-${{ github.run_id }}-backend-failure-logs
           path: ${{ runner.temp }}/ems-ci-logs/
@@ -220,7 +220,7 @@ jobs:
 
       - name: Retain web diagnostic logs on failure
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ems-ci-${{ github.run_id }}-web-failure-logs
           path: ${{ runner.temp }}/ems-ci-logs/
