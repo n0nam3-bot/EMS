@@ -1,10 +1,10 @@
 # EMS Target Architecture and Migration Contract
 
-**Verified source baseline:** `f38cfc51f3cc01fa68ad0ef85eb9916d51126cdf` — EMS-0020 apply commit  
-**Application version:** EMS-0020 · sequence 20 · backend build marker 20  
+**Verified application baseline:** `e808661c70ef645a66002dfd21a6eef46639c724` — EMS-0021 apply commit  
+**Application version:** EMS-0021 · sequence 21 · backend build marker 20  
 **Audit source:** [`docs/architecture/audits/EMS-0020-reference-audit.md`](https://github.com/n0nam3-bot/EMS/blob/main/docs/architecture/audits/EMS-0020-reference-audit.md)
 
-> This is a proposed destination and migration contract, not a claim that the target directories already exist. EMS-0020 changed audit tooling and documentation only; it did not move, rename or delete application modules.
+> This is a proposed destination and migration contract, not a claim that the target directories already exist. EMS-0020 expanded the audit tooling; EMS-0021 published this architecture contract and reconciled the documentation. Neither release moved, renamed or deleted application modules. EMS-0022 adds the incident-router API regression gate and migration review without moving production source.
 
 ## 1. Verified audit findings
 
@@ -26,7 +26,7 @@ The EMS-0020 persisted static audit reports:
 
 These are overlapping reachability graphs, not disjoint file counts. A module can legitimately be reachable from more than one group.
 
-The audit records 23 configured references to `backend/backend_routes_example.js`. This is the active incident/call/assignment/mutual-aid router mounted by `backend/server.js`; its filename is misleading, but it is not unused.
+The EMS-0020 audit snapshot recorded 23 configured textual references to `backend/backend_routes_example.js`. Treat that as a historical count, not a fresh EMS-0021 line-by-line matrix. EMS-0022's candidate audit must provide the exact current set before the path move. The module is the active incident/call/assignment/mutual-aid router mounted by `backend/server.js`; its filename is misleading, but it is not unused.
 
 ### Residual findings and their interpretation
 
@@ -34,7 +34,7 @@ The audit records 23 configured references to `backend/backend_routes_example.js
 - The report lists unmatched patterns `web/*.test.*`, `web/*.spec.*` and `web/**/*.spec.*`. The configured `web/**/*.test.*` pattern discovers the existing web tests under `web/src/__tests__/`. The unmatched patterns currently correspond to no root-level tests and no web `*.spec.*` files. This is expected for the current layout, but must be reviewed if the test naming/layout changes.
 - The web package runs `vitest run`; its Vite test configuration does not define a narrower custom `include` or `exclude`. Keep the scanner's test discovery aligned with Vitest's effective defaults.
 - The audit is static. It does not trace arbitrary shell scripts, computed imports, reflection, dependency injection, generated paths, SQL-loaded code, arbitrary CSS `url()` assets, remote integrations or all runtime registrations. Browser behavior still requires acceptance testing.
-- `backend/README.md` on the EMS-0020 baseline still says build marker 14, while `backend/server.js` and root `version.json` confirm build 20. EMS-0021 corrects that documentation mismatch in the same documentation release; it does not change the backend implementation or build marker.
+- `backend/README.md` had a stale build marker 14 on the earlier baseline. EMS-0021 corrected it to 20; this was documentation-only and did not change backend implementation.
 
 ## 2. Architecture principles
 
@@ -122,24 +122,17 @@ Any appearance migration requires Dark and Light visual regression on desktop an
 
 EMS-0021 delivers this target architecture, replaces the EMS-0020 HANDOFF's nine auto-preserved overlap blocks with one coherent operating snapshot, preserves the exact live pre-cleanup document at the updater-generated release backup path, synchronizes `HANDOFF.md`, `PROJECT_MAP.md`, `docs/architecture/SOURCE_INVENTORY.md`, `docs/README.md` and `docs/roadmap/ROADMAP.md`, and corrects the backend README health marker to build 20. No application source, SQL, permission or workflow changes are included.
 
-### Gate B — manual domain review
+### Gate B — domain review and behavioral regression (EMS-0022)
 
-For each selected domain, inspect complete files at the current immutable commit and trace:
+EMS-0022 records the incident router's runtime composition, endpoint contracts, five sibling imports, authorization/tenant/audit/redaction invariants and the planned destination path. It adds API-level integration coverage for detail visibility, mutual-aid grant/revoke role gates, the duration cap, shared-incident identity redaction, list/detail view auditing and denied-action auditing. The new test's local syntax check passed during package preparation; its PostgreSQL/PostGIS execution remains a hosted candidate-preflight requirement.
 
-- static imports/exports, literal dynamic imports and `require`;
-- computed/string-built paths and runtime registrations;
-- `server.js` / `main.jsx` composition and registration order;
-- test discovery, direct test imports, fixtures and mocked paths;
-- package scripts, Vite configuration, workflow commands and generated assets;
-- SQL references, triggers/functions and stored procedure callers where relevant;
-- project maps, scanner configuration and documentation references;
-- actual browser behavior for affected workflows.
+The 23-reference figure is the EMS-0020 historical snapshot. Before a move, the EMS-0022 candidate audit must regenerate exact matches at its immutable source commit and classify active imports, tests, current docs/maps/configuration and historical audit evidence. Trace static imports/exports, literal dynamic imports, computed paths, runtime registration, package scripts, workflow commands, map/scanner configuration, and any SQL/runtime consumers.
 
-### Gate C — first backend vertical slice
+### Gate C — first backend vertical slice (EMS-0023, conditional)
 
-The incident router may be the first candidate because its current filename is misleading and its production mount is known. Before moving it, build a reference matrix for all 23 current references and add/confirm regression coverage for incident list/detail/events, call create/update/close, unit assignment/release, event history, mutual-aid grant/revoke, tenant redaction, audit logging and role-denied actions.
+Only after EMS-0022 candidate preflight **and** post-publication CI pass, move the incident router to `backend/routes/incidents.routes.js` in one atomic, path-only release. Update its five relative sibling imports, `backend/server.js`, all active tests and path assertions, scanner configuration, machine/human project maps, current HANDOFF, source inventory, reference-audit guidance and roadmap. Preserve export shape, authentication/role middleware, tenant context, RLS, audit calls, identity redaction, transaction boundaries and exact server mount order.
 
-Move only that router in one release, update imports and relative paths, tests, scanner configuration, project maps, docs and HANDOFF atomically, and preserve its export, middleware and mount order. If a real external consumer needs the old path temporarily, use a small re-export shim with a dated removal condition.
+Declare deletion of `backend/backend_routes_example.js` with the exact current base-file SHA-256 and the matching archive member required by Protocol v3. Preserve EMS-0019/EMS-0020 audit reports as immutable historical evidence. Do not add a compatibility shim unless the fresh matrix finds a real consumer that cannot migrate atomically; record an explicit removal condition if one is needed.
 
 ### Gate D — remaining backend services
 
@@ -157,12 +150,11 @@ Remove shims or files only after manual reference review and tests prove no cons
 
 | Release | Scope | Boundary |
 |---|---|---|
-| EMS-0020 | Entrypoint audit completeness | Published. Tooling/report only; no source path changes. |
-| EMS-0021 | Target architecture and synchronized documentation baseline; clean HANDOFF overlap artifacts; correct backend README marker 14 to 20 | Included in this documentation-only release; no application source, SQL, permission or workflow changes. |
-| EMS-0022 (separate) | Correct stale backend README build marker 14 to the verified build marker | Documentation-only correction, kept separate from architecture publication. |
+| EMS-0020 | Entrypoint audit completeness | Published. Audit tooling/report only; no source path changes. |
+| EMS-0021 | Clean HANDOFF, target architecture and synchronized documentation; correct backend README build marker 14 to 20 | Published. No application source, SQL, permission or workflow changes. EMS CI #82 passed on the exact apply commit. |
+| EMS-0022 | Incident-router domain review and API-level regression gate | Adds one disposable-PostgreSQL integration test and synchronized review/navigation/roadmap documentation. Fresh exact reference inventory and database execution are pending hosted candidate preflight; no source move. |
+| EMS-0023 (conditional) | Move the incident router to `backend/routes/incidents.routes.js` | One atomic path-only migration after EMS-0022 candidate preflight and post-publication CI pass. Preserve behavior and database state. |
 | Later releases | One verified backend or frontend domain migration at a time | No unrelated rename/delete bundles; each release independently tested. |
-
-The first source move should not be assumed to be EMS-0021. It follows only after EMS-0021 establishes the architecture baseline and the incident route behavior/reference matrix is complete. The next candidate can be scoped as EMS-0022 only after current-source review; release numbering must always be checked against the live registry immediately before packaging.
 
 ## 8. Release and safety contract
 

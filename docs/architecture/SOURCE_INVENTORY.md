@@ -2,7 +2,7 @@
 
 **Detailed wiring snapshot:** [`5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b`](https://github.com/n0nam3-bot/EMS/commit/5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b) — EMS-0018 apply commit.  
 **Latest expanded dependency audit:** [`EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md), generated at EMS-0020 source commit `f38cfc51f3cc01fa68ad0ef85eb9916d51126cdf`.  
-**Application baseline for this documentation update:** EMS-0020 · sequence 20 · backend build marker 20.
+**Application baseline for this review:** EMS-0021 · sequence 21 · backend build marker 20. EMS-0022 adds one API-level regression suite but does not move application source.
 
 This file preserves the detailed backend route registration, browser entrypoint, console composition and shared-module ownership observed at EMS-0018. It is a historical wiring inventory, not the current dependency-count report. The EMS-0020 report is the current expanded static audit: production-runtime, operations and test roots are tracked separately, and CSS/SCSS imports are included. No file is declared orphaned or safe to delete from static reachability alone.
 
@@ -103,6 +103,8 @@ These are shared services, not independent HTTP routers. Do not rename or reloca
 
 ## 4. Tests, build and repository guardrails
 
+At the EMS-0021 application baseline, the new EMS-0022 test `backend/tests/incident-router-api-regression.test.js` is added to the existing `backend/package.json` `tests/*.test.js` glob. It adds API-level checks for incident detail visibility, mutual-aid role gates, redaction and audit behavior. Its local Node syntax check passed during package preparation; PostgreSQL 16 + PostGIS execution is pending hosted EMS-0022 candidate preflight. See [`INCIDENT_ROUTER_MIGRATION_REVIEW.md`](INCIDENT_ROUTER_MIGRATION_REVIEW.md) for its exact scope and the path-migration gate.
+
 | Path | Role |
 |---|---|
 | `backend/tests/` | Backend unit/integration suites. API/database integration tests require a disposable PostgreSQL 16 + PostGIS database. |
@@ -121,7 +123,7 @@ These are candidates for later work, not automatic rename/delete instructions.
 
 | Current path(s) | Finding | Safe next step |
 |---|---|---|
-| `backend/backend_routes_example.js` | Misleading name; the live router handles incidents/calls, assignments and mutual aid. `server.js` imports it as `incidentRoutes`. EMS-0020's report records 23 configured references. | Proposed concept: `backend/routes/incidents.routes.js`. Before rename, run a full reverse-reference matrix covering JS/JSX imports, runtime strings, tests, docs, workflows, scripts, SQL comments and release tooling. Update all references atomically. |
+| `backend/backend_routes_example.js` | Misleading name; the live router handles incidents/calls, assignments and mutual aid. `server.js` imports it as `incidentRoutes`. The EMS-0020 report's historical snapshot records 23 configured references; refresh the exact current matrix from the EMS-0022 candidate audit before moving it. | Proposed concept: `backend/routes/incidents.routes.js`. Before rename, run a full reverse-reference matrix covering JS/JSX imports, runtime strings, tests, docs, workflows, scripts, SQL comments and release tooling. Update all references atomically. |
 | `web/src/EMSChromeEnhancements.jsx` | Active shell enhancer, but the name does not communicate its precise scope. | Inspect component responsibilities and all references before considering a name or split. |
 | `web/src/DispatchReliability.jsx` and `web/src/dispatch_reliability.js` | Both are active and imported by `main.jsx`; one is the React UI component and the other installs reliability/fetch instrumentation. Similar names do not mean duplicate implementations. | Keep both until contracts and tests are documented; consider clearer component/service naming only with reference proof. |
 | `web/src/appearance.css` and `web/src/appearance_light_fixes.css` | Both are active stylesheets; the supplemental file contains Light-mode overrides. | Consolidate only after selector ownership is mapped and Dark/Light browser regression coverage exists. |
@@ -135,7 +137,7 @@ No source file is classified as confirmed orphaned or safe to delete. The EMS-00
 
 ## 6. Project-map coverage history
 
-The original project map listed only a subset of the server-mounted routers and omitted several directly imported browser modules and consoles. EMS-0016 expanded the observed backend route modules, shared services, browser entrypoint, 11 consoles, active styles/shell helpers and source inventory in both human and machine maps. EMS-0019 added the durable versioned audit-report location. EMS-0020 expanded the report to production, operations and test roots and CSS/SCSS imports. This EMS-0021 document refresh publishes the target architecture contract and synchronizes human navigation; it does not move application paths.
+The original project map listed only a subset of the server-mounted routers and omitted several directly imported browser modules and consoles. EMS-0016 expanded the observed backend route modules, shared services, browser entrypoint, 11 consoles, active styles/shell helpers and source inventory in both human and machine maps. EMS-0019 added the durable versioned audit-report location. EMS-0020 expanded the report to production, operations and test roots and CSS/SCSS imports. EMS-0021 published the target architecture contract and synchronized human navigation without moving application paths. EMS-0022 adds API regression coverage and the incident-router migration review; its hosted candidate audit must refresh exact current path matches before EMS-0023.
 
 `check-project-map.mjs` remains a path-existence/schema checker. The reference scanner adds literal import, configured filename-reference, local Markdown-link and static reachability checks. See [`REFERENCE_AUDIT.md`](REFERENCE_AUDIT.md). Its output is review evidence, not authority to delete files.
 
@@ -144,5 +146,5 @@ The original project map listed only a subset of the server-mounted routers and 
 - **Verified detailed wiring snapshot:** `server.js` imports/mounts 16 routers; `main.jsx` imports the browser shell/reliability helpers; `App.jsx` registers 11 consoles. This inventory is anchored to EMS-0018 and must be refreshed when source paths or registrations change.
 - **Latest automated audit:** EMS-0020 distinguishes production runtime, operations and tests, includes CSS/SCSS `@import` edges, and persists its report at [`audits/EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md).
 - **Manual review remains required:** computed/dynamic imports, runtime reflection, command wrappers, generated assets, SQL references and browser behavior.
-- **Next source migration candidate:** the incident router, only after the target architecture's complete reference matrix and behavior/regression plan are complete at the then-current immutable `main` SHA.
+- **Next source migration candidate:** the incident router, only after EMS-0022 candidate preflight and post-publication CI pass and the generated audit at that exact commit has been manually reconciled with the migration review.
 - **Not proven:** dynamic/generated references, runtime reflection, complete browser behavior or that any file is safe to delete.

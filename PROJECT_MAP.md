@@ -1,6 +1,6 @@
 # EMS Project Map
 
-This is the human navigation guide. Start here to find the correct owner for a change. The current architecture proposal is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed historical source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md); the latest static report is [`docs/architecture/audits/EMS-0020-reference-audit.md`](docs/architecture/audits/EMS-0020-reference-audit.md). The machine-checked critical-path list is [`project-map.json`](project-map.json).
+This is the human navigation guide. Start here to find the correct owner for a change. The current architecture proposal is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed historical source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md); the latest static report is [`docs/architecture/audits/EMS-0020-reference-audit.md`](docs/architecture/audits/EMS-0020-reference-audit.md); the incident-router migration review is [`docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md). The machine-checked critical-path list is [`project-map.json`](project-map.json).
 
 ## 1. Repository at a glance
 | Location | Owns | Do not use it for |
@@ -35,7 +35,7 @@ This is the human navigation guide. Start here to find the correct owner for a c
 | Application bootstrap and routing | `backend/server.js` |
 | Authentication and MFA | `backend/backend_auth.js`, `backend/backend_mfa.js`, `backend/backend_routes_auth.js` |
 | Platform administration | `backend/backend_routes_platform.js`, `backend/platform_release_manager.js` |
-| Incidents, calls and mutual aid | `backend/backend_routes_example.js`, `backend/backend_dispatch.js` — the `example` filename is misleading; this is real incident routing. |
+| Incidents, calls and mutual aid | `backend/backend_routes_example.js`, `backend/backend_dispatch.js` — the `example` filename is misleading; this is active incident routing. EMS-0022 documents the historical EMS-0020 reference count and API regression gate; the route has not yet moved. |
 | Agency people/admin and units | `backend/backend_routes_admin.js`, `backend/backend_routes_units.js` |
 | Scheduling and fleet | `backend/backend_routes_schedule.js`, `backend/backend_routes_fleet.js`, `backend/backend_routes_inspections.js` |
 | Facilities and location | `backend/backend_routes_facilities.js`, `backend/backend_routes_location.js`, `backend/backend_geocode.js` |
@@ -124,4 +124,4 @@ Never include workflow files in an ordinary update ZIP. Protected workflow chang
 4. Run `node scripts/check-project-map.mjs` and relevant backend/web tests.
 5. Do not classify an unreferenced file as unused until the whole repository and runtime behavior have been reviewed.
 
-The EMS-0020 audit expands static reachability to production, operations and tests. It is evidence for human review, not authority to delete files. The incident router remains a candidate for a later isolated migration after its 23 known references and behavior matrix are reviewed.
+The EMS-0020 audit expands static reachability to production, operations and tests. It is evidence for human review, not authority to delete files. The incident router remains at its current path through EMS-0022. The migration review distinguishes the historical EMS-0020 count from the exact current reference set, which must be regenerated during EMS-0022 candidate preflight. Move it only after candidate preflight and post-publication CI pass.

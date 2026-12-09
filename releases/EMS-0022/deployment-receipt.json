@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0022-incident-router-regression-gate.zip",
+  "archive_sha256": "a1596c4967be4087fd55e17da3e6b79405d346c18c63ccbc27239eb57c16019f",
+  "github_run_attempt": "1",
+  "github_run_id": "48307896006",
+  "handoff_revision": 22,
+  "main_head_before_apply": "16169fbcb2adcb58fdb2772e5e26b219f020d830",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T13:03:47+00:00",
+  "release_id": "EMS-0022",
+  "release_sequence": 22,
+  "requires_database": false,
+  "source_base_commit": "e808661c70ef645a66002dfd21a6eef46639c724",
+  "title": "Incident Router Regression Gate"
+}
