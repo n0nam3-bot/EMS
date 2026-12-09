@@ -1,86 +1,90 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0024","release_sequence":24,"revision":24} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0025","release_sequence":25,"revision":25} -->
 # EMS Handoff — Current Project State
 
-Start here for every development session. Follow [`AGENTS.md`](AGENTS.md), [`PROJECT_MAP.md`](PROJECT_MAP.md), and the manuals indexed in [`docs/README.md`](docs/README.md).
+This is the concise operating snapshot. Follow [`AGENTS.md`](AGENTS.md), [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), and the architecture invariants before changing source.
 
 ## 0.1 Verify public source and `main` HEAD
 
-Resolve the full 40-character `main` commit before reading or preparing a release.
+Resolve and record the full 40-character `main` commit before every task or release.
 
-1. **Preferred:** use `git ls-remote https://github.com/n0nam3-bot/EMS.git refs/heads/main` or an equivalent Git fetch. Record the exact SHA.
-2. **Public-web fallback:** open a cache-busted `https://github.com/n0nam3-bot/EMS/commit/main.patch?cachebust=<unique-value>`. The first `From <40-character-SHA>` line identifies the represented commit. Verify subject, date and parent; do not infer HEAD from a cached branch page or upload commit.
-3. Fetch required files from SHA-pinned raw URLs. Read `HANDOFF.md`, `AGENTS.md`, `PROJECT_MAP.md`, `docs/README.md`, `docs/architecture/INVARIANTS.md`, `docs/architecture/SOURCE_INVENTORY.md`, `version.json`, `.ems-project.json`, the latest release receipt and `.github/workflows/update-and-setup.yml`.
-4. Reconcile version, registry, receipt, commit history and post-publication CI. A green CI run does not prove Vercel is serving that version; verify live `/api/version` separately when relevant.
-5. If evidence disagrees, stop and resolve it using immutable commit-pinned sources. Do not prepare from an ambiguous baseline.
+1. Prefer `git ls-remote https://github.com/n0nam3-bot/EMS.git refs/heads/main` or an equivalent Git fetch.
+2. If Git transport is unavailable, open a cache-busted `https://github.com/n0nam3-bot/EMS/commit/main.patch?cachebust=<unique-value>` and use its first `From <40-character-SHA>` line. Verify the subject, date and parent. Do not infer HEAD from a cached branch page or an upload commit.
+3. Read the complete SHA-pinned `HANDOFF.md`, `AGENTS.md`, `PROJECT_MAP.md`, `docs/README.md`, `docs/architecture/INVARIANTS.md`, `docs/architecture/SOURCE_INVENTORY.md`, `version.json`, `.ems-project.json`, latest deployment receipt, latest release audit and `.github/workflows/update-and-setup.yml`.
+4. Reconcile the immutable commit, version, registry, receipt and post-publication CI. Candidate preflight, post-publication CI, Vercel deployment and live `/api/version` are separate evidence.
+5. If evidence disagrees, stop and resolve it against immutable commit-pinned files. Never prepare from an ambiguous baseline.
 
-## 1. Verified operating state
+## 1. Verified operating state after EMS-0025
 
-| Item | Verified state |
+| Item | State to verify against the repository |
 |---|---|
 | Repository | [`n0nam3-bot/EMS`](https://github.com/n0nam3-bot/EMS), branch `main` |
-| Immutable EMS-0023 base commit | `025bb848fbe19710df1484b1f3730025172b8ea1` — validated EMS-0023 apply commit |
-| Application version after this release | EMS-0024 · sequence 24 · backend build marker 20 |
-| HANDOFF marker after this release | EMS-0024 · revision 24 |
-| EMS-0023 updater receipt | `releases/EMS-0023/deployment-receipt.json`; candidate backend/PostGIS tests, web tests and build passed (run `48326361754`) |
-| EMS-0023 post-publication CI | EMS CI #84 passed on exact apply commit `025bb848fbe19710df1484b1f3730025172b8ea1` |
-| Vercel/live version | Production deployment and live `/api/version` are not independently confirmed by these source/CI records |
+| Source base before EMS-0025 | EMS-0024 apply commit `0bc31890718825d5465cdc2c5fb5f4996c0fd9ae` |
+| Application version after EMS-0025 | EMS-0025 · sequence 25 · backend build marker 20 |
+| HANDOFF after EMS-0025 | EMS-0025 · revision 25 |
+| Previous release CI | EMS CI #85 passed on exact EMS-0024 apply commit `0bc31890718825d5465cdc2c5fb5f4996c0fd9ae` |
+| EMS-0025 evidence | Verify `releases/EMS-0025/deployment-receipt.json`, generated `docs/architecture/audits/EMS-0025-reference-audit.md`, and the post-publication EMS CI run against the exact apply commit. Do not invent a run ID or assume a pass. |
+| Production/live version | Vercel deployment and live `/api/version` are not established by source publication or CI alone. |
 
-EMS-0023 moved the incident-router implementation to `backend/routes/incidents.routes.js`; EMS-0024 moves the Fleet router to `backend/routes/fleet.routes.js`. Both previous root-level paths remain one-line compatibility re-exports. EMS-0024 changes the two Fleet service import paths and the server import only; Fleet remains mounted after schedule and before reports. APIs, middleware, permissions, tenant context, SQL and business behavior remain unchanged. Backend build marker remains 20.
+EMS-0023 established `backend/routes/incidents.routes.js`; EMS-0024 established `backend/routes/fleet.routes.js`. The previous paths remain small compatibility re-exports. EMS-0025 adds disposable-PostgreSQL API regression coverage for the existing Schedule router but deliberately does not move or modify its runtime implementation. The first candidate attempt failed three Schedule assertions because its fixture sent `users.user_id` values where the API requires the separately generated `crew_members.crew_member_id`; no release files were applied. The corrected candidate captures each `crew_member_id` with `INSERT ... RETURNING`, while JWT subjects continue to use `user_id`. No production scheduling code is changed. The backend build marker remains 20.
 
 ## 2. Audit baseline and manual findings
 
-The expanded EMS-0020 audit remains a historical snapshot at `docs/architecture/audits/EMS-0020-reference-audit.md`. Its 140-file/84-source-module and 169-dependency counts, as well as its 23-reference count for the old router path, must not be presented as current EMS-0024 measurements. The EMS-0023 report at [`docs/architecture/audits/EMS-0023-reference-audit.md`](docs/architecture/audits/EMS-0023-reference-audit.md) is an immutable post-incident migration snapshot. The current EMS-0024 per-release audit is generated by `backend/tests/repository-entrypoint-audit.test.js` and committed at [`docs/architecture/audits/EMS-0024-reference-audit.md`](docs/architecture/audits/EMS-0024-reference-audit.md) only when the candidate passes its publication gates.
+The EMS-0020 and EMS-0024 reports are immutable historical snapshots. EMS-0025 generates a fresh report from its candidate tree at [`docs/architecture/audits/EMS-0025-reference-audit.md`](docs/architecture/audits/EMS-0025-reference-audit.md). Use that report for current static measurements only after it is generated by hosted candidate preflight and published with the release.
 
-The scanner follows configured JS/JSX imports, literal dynamic imports/`require`, CSS/SCSS `@import`, workflow entrypoints, direct `node` package-script commands and configured test roots. It does not prove that every computed/runtime reference or browser behavior is captured.
+The scanner distinguishes production runtime, package/workflow operations and automated tests. It follows configured static JS/JSX imports, literal dynamic imports and `require`, CSS/SCSS `@import`, configured test roots, direct `node` package scripts and workflow entrypoints. It does not trace every computed/runtime reference, generated path, framework convention or browser behavior.
 
-Preserve these manual conclusions:
+Preserve these manual findings:
 
-- `backend/api-client.js` is used by backend tests. `backend/migrate.js` is both the `npm run migrate` operational entrypoint and a backend-test dependency. Neither is unused.
-- `backend/scripts/dev_token.js` is a local development/testing JWT utility outside configured groups. Retain it; never run it in production or commit private keys.
-- Unmatched web test patterns are recorded in the release-specific audit. The active `web/**/*.test.*` pattern discovers the existing `web/src/__tests__/` tests; revisit scanner patterns if test layout changes.
-- `backend/routes/incidents.routes.js` and `backend/routes/fleet.routes.js` are the canonical incident and Fleet implementations. `backend/backend_routes_example.js` and `backend/backend_routes_fleet.js` are compatibility re-exports, not duplicate implementations. Historical reports retain their source-era paths.
+- `backend/api-client.js` is imported by backend tests. `backend/migrate.js` is both an operational package-script entrypoint and a test dependency. Neither is unused.
+- `backend/scripts/dev_token.js` is a local-only development/testing JWT utility. Retain it pending separate review; never run it in production or commit private keys.
+- The existing Schedule router is `backend/backend_routes_schedule.js`, mounted by `backend/server.js` after facilities and before Fleet. Its imports are `withTenant`, `requireAuth`/`requireRole`, and `placeCrewMember` from sibling modules.
+- EMS-0025 adds `backend/tests/schedule-api.test.js` to the active `backend/tests/*.test.js` test root. Its real HTTP/API tests require a disposable PostgreSQL 16 + PostGIS database; the test drops and recreates the `public` schema. Never point it at production, staging-with-data or another valuable database.
+- The planned Schedule destination is `backend/routes/schedule.routes.js`. Do not move the route until EMS-0025's hosted schedule API regression test, full candidate preflight, generated reference report and post-publication CI are verified.
+- The incident and Fleet legacy paths are compatibility re-exports, not duplicate route implementations. Keep each until a separate manual dynamic/runtime-reference decision and exact checksum-verified deletion release.
 
 ## 3. Architecture and safety invariants
 
-- Maintain one active application tree. `backend/` and `web/` are application roots; `releases/` stores evidence and justified backups; `uploads/` is the single pending ZIP inbox.
-- Keep `backend/server.js` and `web/src/main.jsx` as stable composition roots while moving modules behind them incrementally.
-- PostgreSQL remains authoritative for agency data. Preserve restricted runtime roles, RLS, server-side tenant context, MFA/session controls, audit integrity, immutable incident history and mutual-aid privacy.
-- Never trust client-supplied tenant/user IDs as authorization context. Frontend visibility is not authorization.
-- Do not change dispatch permissions, clinical-access boundaries, authentication behavior or tenant isolation under unrelated work. Permission changes remain deferred.
-- Routine structure/documentation releases declare `requires_database=false`. DDL requires explicit manifest declaration, disposable upgrade testing and separate owner approval.
-- Realtime remains a metadata-only invalidation hint; authenticated REST/database reads and polling/reconciliation remain authoritative.
+- Maintain one active application tree. `backend/` and `web/` are application roots; `releases/` stores manifests, receipts, audit evidence and narrowly justified backups; `uploads/` is the single pending ZIP inbox.
+- Keep `backend/server.js` and `web/src/main.jsx` as stable composition roots while modules are migrated behind them incrementally.
+- PostgreSQL remains authoritative for agency data. Preserve restricted runtime roles, row-level security, server-derived tenant/user context, MFA/session controls, audit integrity, immutable incident history and mutual-aid privacy.
+- Never trust client-supplied tenant or user IDs as authorization context. Frontend visibility is not authorization.
+- Do not change dispatch permissions, clinical access, authentication or tenant isolation under unrelated structural work. Permission changes remain deferred.
+- Routine structure, regression-test and documentation releases declare `requires_database:false`. DDL requires explicit manifest declaration, disposable upgrade testing and separate owner approval.
+- Scheduling remains explicit user-triggered behavior. “Crew units as scheduled” is not a background job; preserve dry-run behavior, tenant-scoped reads/writes, crew field eligibility, explicit `can_drive` eligibility, shift overlap rejection and all-or-nothing occurrence creation.
+- Realtime remains a metadata-only invalidation hint; authenticated REST/database reads and reconciliation remain authoritative.
 - Use invented/demo data only. EMS is not approved for real patient or staff information.
 
-## 4. Architecture and current migration state
+## 4. Architecture and migration state
 
-The target structure and release boundaries are in [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md). The `backend/routes/` folder is populated incrementally with incident and Fleet domain routers; untouched route modules remain at their existing paths.
+The intended destination structure and migration boundaries are in [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md). `backend/routes/` is populated incrementally with incidents and Fleet; Schedule remains at its current path until its regression gate is proven.
 
-EMS-0021 published the reconciled HANDOFF and architecture contract; EMS CI #82 passed on its exact apply commit.
-
-EMS-0022 added [`backend/tests/incident-router-api-regression.test.js`](backend/tests/incident-router-api-regression.test.js). Its hosted PostgreSQL 16/PostGIS candidate tests and full EMS CI #83 passed. Coverage includes incident detail visibility, missing/ungranted 404s, mutual-aid grant/revoke role gates, the duration cap, identity redaction, shared-read audit and denied-action audit.
-
-EMS-0023 completed the incident-router move, and EMS CI #84 passed on exact apply commit `025bb848fbe19710df1484b1f3730025172b8ea1`. EMS-0024 moves Fleet to the canonical route directory, changes its two relative service imports and server import, and adds a router-identity/mount-order test. The existing `manning.test.js` continues to cover Fleet API behavior against disposable PostgreSQL.
-
-Both old paths remain as tiny compatibility aliases because static analysis cannot conclusively trace every computed or runtime-built module reference. Neither alias contains business logic and neither is imported by `backend/server.js`. Remove each only after a separate manual dynamic-reference review and regression tests establish that no supported consumer needs it; use Protocol v3's exact checksum-verified deletion procedure then.
+- EMS-0021 published the clean HANDOFF and target architecture; EMS CI #82 passed on the exact apply commit.
+- EMS-0022 added incident API regression coverage; candidate preflight and EMS CI #83 passed.
+- EMS-0023 moved the incident implementation to `backend/routes/incidents.routes.js`; EMS CI #84 passed on exact apply commit `025bb848fbe19710df1484b1f3730025172b8ea1`.
+- EMS-0024 moved Fleet to `backend/routes/fleet.routes.js`; its existing `manning.test.js` API suite and module-location checks passed in hosted CI #85 on exact apply commit `0bc31890718825d5465cdc2c5fb5f4996c0fd9ae`.
+- EMS-0025 adds a Schedule API integration suite and a migration review. It does not change `backend/backend_routes_schedule.js`, `backend/server.js`, database schema, route behavior or permissions.
+- The next proposed source migration is EMS-0026: move the Schedule implementation to `backend/routes/schedule.routes.js`, update its three relative imports and server import, keep the old path as a one-line compatibility re-export, preserve the existing server mount position, and add a module-identity/mount-order regression test. Do this only after EMS-0025's hosted Schedule API test and generated audit are reviewed.
 
 ## 5. Known technical debt and deferred decisions
 
-- The EMS-0023 incident migration preserves the route default export, authorization, tenant context, auditing, redaction and mount order. EMS-0024 preserves the Fleet route default export, router-wide `requireAuth`, `requireRole`, `withTenant` context, vehicle history behavior and server registration order; only its two sibling imports use `../` paths from the new directory.
-- The EMS-0024 candidate audit is static evidence, not a complete runtime trace and not deletion authorization. Review its exact reference matrix after preflight; preserve EMS-0019, EMS-0020 and EMS-0023 reports as immutable historical snapshots.
+- Compatibility aliases for incidents and Fleet remain until manual dynamic/runtime-reference review and tests prove they can be removed safely. Never remove one based only on static scanner output.
+- EMS-0025's schedule test exercises auth/role gates, bounded reads, `mine`, field/driver eligibility, multi-occurrence creation and rollback, tenant isolation, edits/deletes, dry-run and apply behavior. Candidate preflight and post-publication CI remain the authoritative execution evidence.
 - `backend/scripts/dev_token.js` remains local-only pending separate review.
 - Browser `localStorage` session storage, the unapproved final dispatch permission matrix, incomplete clinical encryption/key management and ePCR workflow gaps, audit anchoring/coverage, and lack of independent security/operational readiness review remain open. Do not represent EMS as ready for real patient/staff data.
+- Do not bundle the Schedule router move with unrelated database, permissions, authentication, clinical or frontend changes.
 
 ## 6. Verification and delivery evidence
 
-Verified baseline evidence:
+Record only commands actually executed and observed results. Keep these gates separate:
 
-- EMS-0020 candidate preflight and EMS CI #81 passed on its exact apply commit.
-- EMS-0021 Protocol v3 candidate preflight and EMS CI #82 passed on `e808661c70ef645a66002dfd21a6eef46639c724`, including PostgreSQL 16/PostGIS backend tests and web tests/build.
-- EMS-0022 receipt `48307896006` records successful candidate backend/PostGIS tests, web tests and production build; EMS CI #83 passed on exact apply commit `59ecceb6ed83de1b3769a7d00455d987a16695b5`.
-- EMS-0023 candidate preflight passed and EMS CI #84 passed on exact apply commit `025bb848fbe19710df1484b1f3730025172b8ea1`, including PostgreSQL 16 + PostGIS backend tests and web tests/build.
-- EMS-0024 package-preparation checks cover source syntax, import-path existence, route-mount order, test syntax, JSON/manifest structure, exact HANDOFF base bytes, archive membership and payload hashes. Its full backend/PostGIS suite, web tests/build, generated hosted audit and post-publication CI must be verified from GitHub Actions after upload; they are not claimed as passed here.
+1. Local package construction/manifest/hash checks.
+2. Protocol v3 candidate preflight: backend PostgreSQL 16 + PostGIS suite, web tests and production build.
+3. Source publication and deployment receipt.
+4. Post-publication EMS CI on the exact apply commit.
+5. Vercel deployment and live `/api/version` confirmation.
+6. Owner/browser acceptance on desktop and phone.
 
-For every release, record only commands actually executed and observed results. Keep local package checks, candidate preflight, post-publication CI, Vercel deployment, live version confirmation and owner/browser acceptance separate.
+The EMS-0024 baseline's candidate preflight and EMS CI #85 passed on exact apply commit `0bc31890718825d5465cdc2c5fb5f4996c0fd9ae`. EMS-0025 results must be read from its own receipt and exact Actions run after upload; package preparation checks are not hosted test results.
 
 ## 7. Reproducible project checks
 
@@ -91,7 +95,7 @@ node scripts/check-project-map.mjs
 node scripts/check-repository-references.mjs
 ```
 
-Backend tests require an empty disposable PostgreSQL 16 + PostGIS database. The backend suite can drop the `public` schema and reset the test runtime-role password. Never use production, staging-with-data or another valuable database:
+Backend integration tests require an empty disposable PostgreSQL 16 + PostGIS database. The suite may drop the `public` schema and reset the test runtime-role password. Never use production or any database containing valuable data:
 
 ```bash
 cd backend
@@ -110,35 +114,10 @@ npm run build
 
 ## 8. Mobile owner release procedure
 
-For an ordinary release, provide exactly one schema-v3 ZIP named `EMS-####-<lowercase-title-slug>.zip`. Upload that ZIP directly into `uploads/` using GitHub's web interface on a phone and commit to `main`. Do not extract it, upload inner files individually, use local Git, use a root `ems-update.zip` or manually click **Run workflow**. A normal `uploads/` commit triggers Protocol v3 automatically. Exactly one pending ZIP is allowed.
+For a normal release, upload exactly one schema-v3 ZIP named `EMS-####-<lowercase-title-slug>.zip` directly into `uploads/` using GitHub's web interface on a phone and commit to `main`. Do not extract it, upload inner files individually, use local Git, use a root `ems-update.zip` or manually click **Run workflow**. A normal `uploads/` commit triggers Protocol v3 automatically. Exactly one pending ZIP is allowed.
 
-Never include `.github/workflows/` in an ordinary package. Never weaken base-commit ancestry, changed-target hash, archive-membership, registry merge, HANDOFF or database-approval guards to force a release.
+Never include `.github/workflows/` in an ordinary package. Never weaken base-commit ancestry, changed-target hashes, archive-membership, registry merge, HANDOFF or database-approval guards to force a release.
 
 ## 9. Next action
 
-<details>
-<summary>Concurrent HANDOFF edits retained — EMS-0024 (overlap 1)</summary>
-
-<pre>
-CURRENT MAIN VERSION (preserved)
-After EMS-0023 candidate preflight and exact post-publication CI pass, review the generated EMS-0023 reference report and the new canonical route import/compatibility-alias results. Then select the next cohesive backend domain from the inventory; do not migrate more than one router/domain per release. Remove the old compatibility alias only after a separate manual runtime/dynamic-reference decision and exact Protocol v3 deletion checksum. Do not bundle frontend moves, stylesheet changes, SQL, permissions or authentication changes.
-
-&lt;!-- EMS-HANDOFF-RECONCILIATION:START --&gt;
-### HANDOFF merge reconciliation (automatically maintained)
-
-Release **EMS-0023** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
-&lt;!-- EMS-HANDOFF-RECONCILIATION:END --&gt;
-
-INCOMING RELEASE VERSION EMS-0024 (preserved)
-After EMS-0024 candidate preflight and exact post-publication CI pass, review the generated EMS-0024 reference report and Fleet canonical/compatibility-alias results. Then select the next cohesive backend domain from the inventory; do not migrate more than one router/domain per release. Remove either compatibility alias only after a separate manual runtime/dynamic-reference decision and exact Protocol v3 deletion checksum. Do not bundle frontend moves, stylesheet changes, SQL, permissions or authentication changes.
-
-COMMON BASE VERSION (for comparison)
-After EMS-0023 candidate preflight and exact post-publication CI pass, review the generated EMS-0023 reference report and the new canonical route import/compatibility-alias results. Then select the next cohesive backend domain from the inventory; do not migrate more than one router/domain per release. Remove the old compatibility alias only after a separate manual runtime/dynamic-reference decision and exact Protocol v3 deletion checksum. Do not bundle frontend moves, stylesheet changes, SQL, permissions or authentication changes.
-</pre>
-</details>
-
-<!-- EMS-HANDOFF-RECONCILIATION:START -->
-### HANDOFF merge reconciliation (automatically maintained)
-
-The updater preserved 1 overlapping edit block(s) for **EMS-0024**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
-<!-- EMS-HANDOFF-RECONCILIATION:END -->
+After EMS-0025 is uploaded, verify the updater receipt, generated `EMS-0025-reference-audit.md`, the schedule API regression result, all backend/PostGIS tests, web tests/build and post-publication CI on the exact apply commit. Review the Schedule route references and report. Only then prepare EMS-0026 as one atomic path-only migration to `backend/routes/schedule.routes.js`; preserve endpoint behavior, authorization, tenant context, `withTenant`, shift overlap/transaction semantics, `can_drive` rules, explicit dry-run/apply behavior and server registration order.
