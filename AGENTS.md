@@ -18,7 +18,7 @@ These are permanent working rules. The current project state is in [`HANDOFF.md`
 - Read complete current files at the immutable SHA. Never create full-file replacements from search snippets or old chat content.
 - Preserve unrelated work. Do not delete a file because its name looks odd; trace imports, tests, workflow references and runtime usage first.
 - Keep one active application tree. `releases/` is for metadata, receipts and narrowly justified audit backups, not copies of old runnable applications.
-- When a source path changes, update both project maps and all imports, tests, scripts, workflow references and documentation links in the same release.
+- When a source path changes, update both project maps and all imports, tests, scripts, workflow references and documentation links in the same release. Run `node scripts/check-repository-references.mjs` and inspect every reported reference before the rename.
 
 ## 3. Product and implementation quality
 
@@ -55,6 +55,8 @@ These are permanent working rules. The current project state is in [`HANDOFF.md`
 - EMS is not approved for real patient or staff information until all documented readiness gates are completed and explicitly approved.
 
 ## 6. Verification and delivery
+
+Run `node scripts/check-project-map.mjs` and `node scripts/check-repository-references.mjs` from the repository root after repository structure or source-path changes. The reference scanner reports unresolved static imports and review candidates; it is not proof that an apparently unreferenced file is safe to delete. See [`docs/architecture/REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md).
 
 Use [`docs/quality/TESTING_AND_ACCEPTANCE.md`](docs/quality/TESTING_AND_ACCEPTANCE.md) for exact commands and safety limits. Use [`docs/operations/OWNER_GUIDE.md`](docs/operations/OWNER_GUIDE.md) for the phone-friendly upload procedure and [`DEPLOYMENT.md`](DEPLOYMENT.md) for technical hosting/configuration.
 

@@ -1,143 +1,146 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0016","release_sequence":16,"revision":16} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0017","release_sequence":17,"revision":17} -->
 # EMS Handoff — Current Project State
 
-> Read this current-state snapshot first, then use the linked manuals for details. The pre-cleanup HANDOFF is preserved at `releases/EMS-0015/HANDOFF-BEFORE-CLEANUP.md`; it is historical evidence, not a second set of current instructions.
+> This is the short operational snapshot for the next developer or AI chat. Read this file first, then follow the linked manuals. Historical EMS-0015 HANDOFF content is preserved at `releases/EMS-0015/HANDOFF-BEFORE-CLEANUP.md`.
 
-## 1. Project identity and current source
+## 1. Project identity and verified source
 
-| Item | Verified record |
+| Item | Current record |
 |---|---|
 | Repository | <https://github.com/n0nam3-bot/EMS> — public, branch `main` |
 | Live development URL | <https://ems-delta-indol.vercel.app/> |
-| Source baseline for this package | `0c3422690694fa63fc9f569c2ef032187aa14f7e` — EMS-0015 apply commit; resolved from GitHub's `main.patch` fallback. |
-| Application at source baseline | EMS-0015 · sequence 15 · backend build marker 20. |
-| HANDOFF at source baseline | Revision 15; SHA-256 `7da46ccc1186c50f135f3b0c66f52c4dae1ec1e9062fc2ca3a9ed07757709123`. |
-| Release target | EMS-0016 · sequence 16 · backend build marker remains 20. |
-| HANDOFF target | Revision 16. |
-| Database migration | None; no DDL is declared. |
+| Verified source baseline | `d79eaece4e609c74b4165d33ae7f8fee0de09db1` — GitHub `commit/main.patch` resolved to the EMS-0016 apply commit. |
+| Application at baseline | EMS-0016 · sequence 16 · backend build marker 20. |
+| HANDOFF at baseline | Revision 16; SHA-256 `76861a65c13bd86f3b976b1aa621af08c3fca696ef6f11b3f45543c1deb1baf9`. |
+| Release target | EMS-0017 · sequence 17 · backend build marker remains 20. |
+| HANDOFF target | Revision 17. |
+| Database change | None; no DDL is declared. |
 
 ### Source retrieval evidence
 
-The exact 40-character source SHA was resolved from the cache-busted GitHub `main.patch` response (`From 0c3422690694fa63fc9f569c2ef032187aa14f7e`). Git transport/clone was not available in the audit environment, so the immutable commit patch and pinned raw files were used instead. Do not treat a failed Git transport attempt as successful, and do not ask the owner for a repository ZIP.
+`git ls-remote` was attempted from the assistant-side environment and failed because GitHub DNS was unavailable. A cache-busted GitHub `commit/main.patch` response then resolved the exact apply commit `d79eaece4e609c74b4165d33ae7f8fee0de09db1` with subject `Apply EMS-0016 (validated EMS update)`. The immutable commit patch and pinned raw files were used to inspect the relevant baseline. Do not rely on an unqualified cached branch page. Do not ask the owner for a repository ZIP or local Git work.
 
-The installed updater derives ordinary target-file hashes from this manifest `base_commit` and verifies ancestry. Rebuild if any target changes before upload; never weaken source-integrity checks.
+The installed Protocol v3 updater derives ordinary target hashes from this `base_commit` and verifies ancestry. Rebuild if a target changes before upload; never weaken source integrity.
 
 ## 2. Release and verification state
 
-- **[verified/source]** EMS-0015 is the root `version.json` version and sequence at the verified source baseline.
-- **[verified/receipt]** `releases/EMS-0015/deployment-receipt.json` records candidate backend/PostgreSQL 16/PostGIS tests, web tests and production build passed; no database migration was required.
-- **[verified/post-publication CI]** [EMS CI #74](https://github.com/n0nam3-bot/EMS/actions/runs/48217533528) completed successfully on the exact EMS-0015 apply commit `0c3422690694fa63fc9f569c2ef032187aa14f7e`. The workflow summary lists backend PostgreSQL 16 + PostGIS tests and web tests/production build.
-- **[unverified]** Vercel production deployment and live `GET /api/version` have not been independently confirmed in this audit. Source publication and CI are not proof of production deployment.
-- **[owner]** The owner reported EMS-0015 was added/published; the GitHub apply commit and CI #74 independently corroborate source publication and CI.
-- **[package-prepared]** EMS-0016 contains repository inventory/navigation updates and advances the shared application version to sequence 16 as required by the installed release registry. Candidate tests/publication are still pending.
+- **[verified/source]** Root `version.json` is EMS-0016 / sequence 16 / backend build 20 at this baseline.
+- **[verified/registry]** `.ems-project.json` records EMS-0016 as applied, HANDOFF revision 16, and `project_registry.mode: merge_current`.
+- **[verified/receipt]** `releases/EMS-0016/deployment-receipt.json` records the EMS-0016 archive, source baseline, and candidate backend/PostgreSQL 16/PostGIS tests, web tests and production build passed. No database migration was required.
+- **[owner]** The owner reported EMS-0016 was added. The `Apply EMS-0016` commit and permanent release receipt corroborate source publication.
+- **[unverified]** Post-publication EMS CI for the exact EMS-0016 apply commit was not independently established in this audit. Earlier CI runs on EMS-0015/EMS-0014 commits are not substitutes.
+- **[unverified]** Vercel production deployment and live `GET /api/version` for EMS-0016 were not independently confirmed. Source publication and candidate preflight do not prove production deployment.
+- **[package-prepared]** EMS-0017 adds a repository-side static reference audit tool, fixture tests and navigation/documentation updates. Candidate preflight, publication and follow-up CI are pending.
 
 ## 3. What EMS is
 
-EMS is a shared multi-tenant dispatch and operations platform for ground ambulance agencies. Current browser destinations are Dispatch, OPS, Schedule, Field Unit, ePCR, QA/QI, Reports, Audit Trail, Compliance, Team and Platform. Their presence does not mean every workflow is complete, owner-accepted or ready for real operations. See [`docs/product/PRODUCT_OVERVIEW.md`](docs/product/PRODUCT_OVERVIEW.md) and [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md).
+EMS is a shared multi-tenant dispatch and operations platform for ground ambulance agencies. Current browser destinations are Dispatch, OPS, Schedule, Field Unit, ePCR, QA/QI, Reports, Audit Trail, Compliance, Team and Platform. A destination being present does not mean every workflow is complete, owner-accepted or approved for real operations. See [`docs/product/PRODUCT_OVERVIEW.md`](docs/product/PRODUCT_OVERVIEW.md) and [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md).
 
-## 4. Documentation and source navigation
+## 4. Where to start
 
-- [`README.md`](README.md) — short introduction and entry links.
-- [`AGENTS.md`](AGENTS.md) — permanent AI engineering, safety and release rules.
-- [`PROJECT_MAP.md`](PROJECT_MAP.md) — human source navigation.
-- [`project-map.json`](project-map.json) — machine-checked paths/features.
-- [`docs/README.md`](docs/README.md) — documentation catalogue by reader/task.
-- [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md) — verified browser/backend entrypoint wiring and naming/refactor candidates.
-- [`DEPLOYMENT.md`](DEPLOYMENT.md) — technical deployment/CI/database reference.
-- [`docs/operations/OWNER_GUIDE.md`](docs/operations/OWNER_GUIDE.md) — phone-friendly upload instructions.
-
-The source inventory is an entrypoint/ownership audit. It does not claim a complete repository-wide reverse-reference scan and it authorizes no rename or deletion.
+- [`README.md`](README.md) — human introduction and navigation.
+- [`AGENTS.md`](AGENTS.md) — permanent engineering, safety and release rules.
+- [`PROJECT_MAP.md`](PROJECT_MAP.md) and [`project-map.json`](project-map.json) — human/machine source navigation.
+- [`docs/README.md`](docs/README.md) — documentation index by reader/task.
+- [`docs/architecture/SYSTEM_OVERVIEW.md`](docs/architecture/SYSTEM_OVERVIEW.md) — architecture layers and data flow.
+- [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md) — non-negotiable constraints.
+- [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md) — backend/browser entrypoints and module ownership.
+- [`docs/architecture/REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) — static reference scanner and its limits.
+- [`DEPLOYMENT.md`](DEPLOYMENT.md) — technical deployment/configuration.
+- [`docs/operations/OWNER_GUIDE.md`](docs/operations/OWNER_GUIDE.md) — phone-friendly upload steps.
+- [`docs/quality/TESTING_AND_ACCEPTANCE.md`](docs/quality/TESTING_AND_ACCEPTANCE.md) — test commands and safety.
 
 ## 5. Architecture and safety invariants
 
-- One active application source tree on `main`; no parallel runnable release copies.
-- Root `version.json` is the sole app-version authority. `backend/backend_version.js` imports/validates it; `/api/version` supplies the shared version to the UI and Release Manager.
-- `.ems-project.json` is the Protocol v3 project/release/HANDOFF registry. Use `merge_current`; preserve its history.
-- Backend route modules are mounted by `backend/server.js`; the route order and middleware are load-bearing. See the source inventory before changing route wiring.
-- Browser startup is `web/index.html` → `web/src/main.jsx` → `App.jsx` and the shell/reliability helpers. Role-filtered navigation is not an authorization boundary.
-- PostgreSQL is operational/clinical truth. Preserve restricted runtime roles, RLS and server-side tenant context.
-- Preserve authentication/MFA, current authorization boundaries, audit integrity, immutable incident history and mutual-aid privacy. Permission changes remain deferred.
-- New tenant-owned tables require RLS, least-privilege grants/revokes, idempotent upgrades and restricted-role integration tests.
-- Routine packages declare no DDL. Any DDL requires explicit manifest declaration and separate owner approval.
-- Real patient/staff data is not approved; use invented/demo data only.
-- Preserve the Release Manager, GitHub App integration and protected deployment workflow.
-
-Durable constraints are in [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md) and [`AGENTS.md`](AGENTS.md).
+- One active application source tree on `main`; `releases/` stores metadata, receipts and narrowly justified backups, not runnable copies.
+- Root `version.json` is the sole application-version authority. `backend/backend_version.js` validates it; `/api/version`, About EMS, Platform version display and Release Manager must agree.
+- `.ems-project.json` is the Protocol v3 release/HANDOFF registry. Use `merge_current`; preserve history.
+- Backend routes are composed in `backend/server.js`; route registration order and middleware are load-bearing.
+- Browser startup is `web/index.html` → `web/src/main.jsx` → `App.jsx` and active shell/reliability modules. Navigation visibility is not authorization.
+- PostgreSQL is operational/clinical truth. Preserve restricted runtime roles, row-level security and server-side tenant context.
+- Preserve authentication/MFA, authorization boundaries, audit integrity, immutable incident history and mutual-aid privacy. Permission changes remain deferred.
+- New tenant-owned tables require RLS, least-privilege grants/revokes, idempotent upgrades and restricted-role tests.
+- Routine releases declare no DDL. Any DDL requires explicit manifest declaration and separate owner approval.
+- Do not use real patient/staff information. Invented/demo data only; EMS is not approved for real operational data.
+- Preserve Release Manager, GitHub App integration and protected deployment workflow.
 
 ## 6. Repository revamp status
 
-**Phase 1 — Documentation foundation:** published in EMS-0015. The former long HANDOFF is preserved byte-for-byte in the EMS-0015 release backup. Post-publication EMS CI #74 passed.
+**Phase 1 — Documentation foundation:** EMS-0015 published; its former HANDOFF is preserved byte-for-byte in `releases/EMS-0015/HANDOFF-BEFORE-CLEANUP.md`.
 
-**Phase 2 — Source inventory and naming:** this EMS-0016 package documents the backend's 16 mounted route modules, browser bootstrap, 11 consoles, active shell/reliability helpers, shared services and naming candidates; it expands both project maps. It does not rename or delete source files.
+**Phase 2 — Source inventory and naming:** EMS-0016 documents the 16 backend route mounts, browser bootstrap, 11 consoles, shared services and naming candidates; it expands both project maps. It made no runtime source rename or deletion.
 
-### Key findings
+**Phase 2.1 — Reference audit tooling:** EMS-0017 adds `scripts/check-repository-references.mjs`, its configuration and backend test. It checks literal relative imports/exports/require, local Markdown links, configured filename references and static reachability from `backend/server.js` and `web/src/main.jsx`.
 
-- `backend/backend_routes_example.js` is a real incident/call/assignment/mutual-aid router. It is a rename candidate (`backend_routes_incidents.js`) only after complete reverse-reference proof.
-- `web/src/EMSChromeEnhancements.jsx`, `DispatchReliability.jsx`, `dispatch_reliability.js` and `appearance_light_fixes.css` are active via `main.jsx`; they are not orphan files.
-- `App.jsx` maps the 11 current console destinations. Role menu filtering does not replace API authorization.
-- The old project map omitted directly imported route modules, shared services, browser entrypoint files and several consoles; EMS-0016 expands the map.
-- `scripts/check-project-map.mjs` checks schema, normalized paths, duplicates per scope and file existence. It does not scan imports, Markdown links or orphans.
-- `backend/README.md` says the public health build marker is 14, while `backend/server.js` currently returns build 20 and root `version.json` declares backend build 20. Correct that stale sentence during the next complete backend README review; do not use it as a version source.
-- No source file is confirmed orphaned or safe to delete. Full reverse-reference search, dynamic import/package script/workflow string scan and complete browser inspection remain outstanding.
+The scanner is deliberately not a complete language parser. Computed dynamic imports, reflection, generated paths, runtime values and bundler conventions need manual review. A file with no static importer is not automatically unused. Review the full EMS-0017 hosted scanner output before approving any rename or deletion.
 
-**Phase 3 — Module boundaries:** after complete reference scan; candidate work includes the misleading incident router filename, broad admin route responsibilities, shell enhancement boundaries and Light stylesheet consolidation. No refactor is approved by this inventory alone.
+**First naming candidate:** `backend/backend_routes_example.js` → `backend/backend_routes_incidents.js`. The existing file is a real incident/call/assignment/mutual-aid router mounted by `backend/server.js`, not a sample. The rename is not included in EMS-0017.
 
-**Phase 4 — Repository guardrails:** add import/reference and Markdown-link checks only after their false-positive/negative behavior has fixtures.
+**Next step:** after EMS-0017 candidate preflight, inspect the scanner output and make an evidence-backed reference matrix; then prepare the first actual source rename with every active reference updated atomically.
 
-**Phase 5 — Acceptance:** browser/phone, tenant/security, reliability and deployment evidence.
+## 7. Reproducible checks
 
-## 7. Owner workflow — phone-first
-
-Normal development delivery is one validated ZIP directly in `uploads/`:
-
-1. Download the exact ZIP from the assistant.
-2. Open the repository and `uploads/`.
-3. Ensure no other pending ZIP remains; inspect failed Actions before removing a failed archive.
-4. Tap **Add file → Upload files**, choose the ZIP without renaming or extracting it, and commit to `main`.
-5. The upload commit automatically triggers **Update and set up**. Check candidate result, permanent receipt and follow-up EMS CI.
-6. Verify Vercel/Release Manager production deployment and live `/api/version` separately.
-
-Do not ask the owner to run local Git, extract files, move individual files, use root `ems-update.zip`, install a plugin or manually run the normal release workflow. Workflow files remain protected companions outside routine ZIPs.
-
-## 8. Reproducible verification commands
-
-Run only in an environment matching CI. Backend tests can drop/recreate the test schema; use a fresh disposable PostgreSQL 16 + PostGIS database only.
+From repository root:
 
 ```bash
-# Repository root
 node scripts/check-project-map.mjs
+node scripts/check-repository-references.mjs
+```
 
-# Backend
+Backend tests (CI uses Node.js 26 and PostgreSQL 16 + PostGIS; use only a fresh disposable test database):
+
+```bash
 cd backend
 npm ci --no-audit --no-fund
 TEST_DATABASE_URL="postgres://<test-owner>:<test-password>@127.0.0.1:5432/<empty-disposable-db>" npm test
+```
 
-# Web
+Web tests/build:
+
+```bash
 cd web
 npm ci --no-audit --no-fund
 npm test
 npm run build
 ```
 
-CI uses Node.js 26. Do not claim tests were run unless the output was observed. This package's local checks cover archive/manifest/hash/map/link consistency; full backend/web suites and production build remain for hosted candidate preflight.
+EMS-0017 local validation covers scanner fixture tests, archive/manifest/hash integrity, project-map structure and synthetic map/reference fixtures. The complete backend/PostGIS tests, real repository scanner, web tests and production build must be confirmed by hosted candidate preflight; do not claim they passed before observing Actions.
 
-## 9. EMS-0016 delivery scope
+## 8. EMS-0017 delivery scope
 
-**Updated:** `HANDOFF.md`, `README.md`, `AGENTS.md`, `PROJECT_MAP.md`, `project-map.json`, `docs/README.md`, `docs/roadmap/ROADMAP.md`, `version.json`, `web/src/__tests__/ems_version.test.jsx`, and the `.ems-project.json` merge-current signal.
+**Updated:** `HANDOFF.md`, `README.md`, `AGENTS.md`, `PROJECT_MAP.md`, `project-map.json`, `docs/README.md`, `docs/architecture/SOURCE_INVENTORY.md`, `docs/roadmap/ROADMAP.md`, `version.json`, and `web/src/__tests__/ems_version.test.jsx`.
 
-**Created:** `docs/architecture/SOURCE_INVENTORY.md`.
+**Created:** `scripts/check-repository-references.mjs`, `scripts/repository-audit.config.json`, `backend/tests/repository-reference-audit.test.js`, and `docs/architecture/REFERENCE_AUDIT.md`.
 
-No backend implementation, frontend runtime component, workflow file, SQL/DDL, migration or source rename/deletion is included. `backend/README.md` has a stale build marker identified for a subsequent complete-file correction.
+<details>
+<summary>Concurrent HANDOFF edits retained — EMS-0017 (overlap 1)</summary>
 
-## 10. Next actions
-
+<pre>
+CURRENT MAIN VERSION (preserved)
 1. Upload EMS-0016 normally and inspect candidate preflight, permanent receipt and post-publication CI.
 2. Verify Vercel deployment and live `/api/version`; production status remains unverified until then.
 3. Complete the repository-wide reverse-reference scan (static/dynamic imports, runtime strings, tests, scripts, package scripts, workflow references, SQL comments and Markdown links).
 4. Only then finalize keep/rename/merge/remove decisions and prepare the first source-path rename package.
 
-<!-- EMS-HANDOFF-RECONCILIATION:START -->
+&lt;!-- EMS-HANDOFF-RECONCILIATION:START --&gt;
 ### HANDOFF merge reconciliation (automatically maintained)
 
 Release **EMS-0016** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
+&lt;!-- EMS-HANDOFF-RECONCILIATION:END --&gt;
+
+INCOMING RELEASE VERSION EMS-0017 (preserved)
+No `.github/workflows/` files, backend/frontend runtime implementation, SQL/DDL, migrations, source renames or deletions are included.
+
+COMMON BASE VERSION (for comparison)
+1. Upload EMS-0016 normally and inspect candidate preflight, permanent receipt and post-publication CI.
+2. Verify Vercel deployment and live `/api/version`; production status remains unverified until then.
+3. Complete the repository-wide reverse-reference scan (static/dynamic imports, runtime strings, tests, scripts, package scripts, workflow references, SQL comments and Markdown links).
+4. Only then finalize keep/rename/merge/remove decisions and prepare the first source-path rename package.
+</pre>
+</details>
+
+<!-- EMS-HANDOFF-RECONCILIATION:START -->
+### HANDOFF merge reconciliation (automatically maintained)
+
+The updater preserved 1 overlapping edit block(s) for **EMS-0017**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
 <!-- EMS-HANDOFF-RECONCILIATION:END -->

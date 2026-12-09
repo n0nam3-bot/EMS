@@ -96,7 +96,11 @@
     "web/src/consoles/epcr_charting.jsx",
     "web/src/consoles/qa_console.jsx",
     "web/src/consoles/platform_console.jsx",
-    "web/src/consoles/audit_console.jsx"
+    "web/src/consoles/audit_console.jsx",
+    "scripts/check-repository-references.mjs",
+    "scripts/repository-audit.config.json",
+    "backend/tests/repository-reference-audit.test.js",
+    "docs/architecture/REFERENCE_AUDIT.md"
   ],
   "features": [
     {
@@ -205,7 +209,11 @@
         "docs/decisions/README.md",
         "docs/decisions/0001-single-live-source-versioning.md",
         "docs/features/README.md",
-        "docs/history/README.md"
+        "docs/history/README.md",
+        "docs/architecture/REFERENCE_AUDIT.md",
+        "scripts/check-repository-references.mjs",
+        "scripts/repository-audit.config.json",
+        "backend/tests/repository-reference-audit.test.js"
       ]
     },
     {

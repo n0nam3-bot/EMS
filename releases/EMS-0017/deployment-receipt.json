@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0017-repository-reference-audit-tool.zip",
+  "archive_sha256": "e4d8275f4f5e949651fa57cfddd32523ab99fbd493580fbc52c0f6b8dc937bd7",
+  "github_run_attempt": "1",
+  "github_run_id": "48221692005",
+  "handoff_revision": 17,
+  "main_head_before_apply": "7185ad0ae3fdb0bc590564fbfee75d59c9557bb9",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T03:34:13+00:00",
+  "release_id": "EMS-0017",
+  "release_sequence": 17,
+  "requires_database": false,
+  "source_base_commit": "d79eaece4e609c74b4165d33ae7f8fee0de09db1",
+  "title": "Repository reference audit tool"
+}

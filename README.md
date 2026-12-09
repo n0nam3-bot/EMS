@@ -12,6 +12,7 @@ EMS is a multi-tenant web platform for emergency medical services agencies. It c
 | Product and documentation index | [`docs/README.md`](docs/README.md) |
 | Human-readable source map | [`PROJECT_MAP.md`](PROJECT_MAP.md) |
 | Detailed source/dependency inventory | [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md) |
+| Static reference audit and rename safety | [`docs/architecture/REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) |
 | AI engineering rules | [`AGENTS.md`](AGENTS.md) |
 | Deployment reference | [`DEPLOYMENT.md`](DEPLOYMENT.md) |
 
@@ -54,6 +55,10 @@ Read [`docs/architecture/SYSTEM_OVERVIEW.md`](docs/architecture/SYSTEM_OVERVIEW.
 - **How the system is structured:** [`System overview`](docs/architecture/SYSTEM_OVERVIEW.md), [`safety invariants`](docs/architecture/INVARIANTS.md) and [`source inventory`](docs/architecture/SOURCE_INVENTORY.md)
 - **How to run tests:** [`Testing and acceptance`](docs/quality/TESTING_AND_ACCEPTANCE.md)
 - **What remains to be built:** [`Roadmap`](docs/roadmap/ROADMAP.md)
+
+## Repository integrity checks
+
+Run `node scripts/check-project-map.mjs` to validate the mapped critical paths and `node scripts/check-repository-references.mjs` to audit literal relative imports, candidate-name references and local Markdown links. The reference scanner is a review aid; it does not authorize file deletion. See [`reference audit guide`](docs/architecture/REFERENCE_AUDIT.md).
 
 ## Version and release records
 

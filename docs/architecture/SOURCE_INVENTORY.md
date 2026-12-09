@@ -1,10 +1,10 @@
 # EMS Source Inventory and Dependency Guide
 
-**Audited source commit:** [`0c3422690694fa63fc9f569c2ef032187aa14f7e`](https://github.com/n0nam3-bot/EMS/commit/0c3422690694fa63fc9f569c2ef032187aa14f7e)  
-**Application version at audit:** EMS-0015 · sequence 15 · backend build marker 20  
+**Audited source commit:** [`d79eaece4e609c74b4165d33ae7f8fee0de09db1`](https://github.com/n0nam3-bot/EMS/commit/d79eaece4e609c74b4165d33ae7f8fee0de09db1)  
+**Application version at audit:** EMS-0016 · sequence 16 · backend build marker 20  
 **Purpose:** explain which files are wired into the application, what they own, and where a future rename or refactor would have to be coordinated.
 
-This is a **verified entrypoint and ownership inventory**, not a claim that a complete repository-wide reverse-reference search has been performed. A full Git clone/source archive was unavailable in the audit environment. No file is declared orphaned, safe to delete, or approved for rename in this release.
+This inventory records backend route registration, browser entrypoints, console composition and shared module ownership at the EMS-0016 apply commit. EMS-0017 adds a repository-side static reference scanner; its full-repository output is produced during candidate testing. No file is declared orphaned or safe to delete from this static inventory alone.
 
 ## 1. How the application starts
 
@@ -127,12 +127,12 @@ No source file is classified as confirmed orphaned or safe to delete by this aud
 
 The previous `project-map.json` listed only a subset of the 16 server-mounted routers and omitted several directly imported browser modules and consoles. This release adds the observed backend route modules, shared backend services, `web/src/main.jsx`, the application shell's 11 consoles, active styles/shell helpers, and this inventory document to the human/machine maps.
 
-The existing `check-project-map.mjs` remains a path-existence checker. A future repository-hygiene phase should add a separate import/reference scanner and Markdown-link checker with fixtures that cover comments, archived releases, test strings and dynamic loading without false positives.
+The existing `check-project-map.mjs` remains a path-existence checker. EMS-0017 adds `scripts/check-repository-references.mjs` and fixture tests. See [`REFERENCE_AUDIT.md`](REFERENCE_AUDIT.md) for coverage and limitations. Its output is review evidence, not authority to delete files.
 
 ## 7. Audit boundary and next actions
 
-- **Verified:** source at commit `0c3422690694fa63fc9f569c2ef032187aa14f7e`; `server.js` import/mount list; `main.jsx` imports; `App.jsx` console registry; backend README route catalogue; selected route-module comments; existing map checker behavior.
-- **Not performed:** full `git grep`/repository-wide reverse-reference scan; runtime/browser inspection of every module; proof of unused files; complete function-level import graph for every route and console.
-- **Do not rename/delete in Phase 2.1** until a repository-side reference scanner or full Git source retrieval can establish all references. Use this inventory to choose the first rename candidate, not as authorization to rename it now.
-- **First safe naming candidate:** `backend/backend_routes_example.js` → `backend/backend_routes_incidents.js`, after the full reference scanner confirms all references.
-- **Next module-boundary candidate:** inspect the largest backend route modules and the app-shell helpers; refactor only with focused regression tests.
+- **Verified at source:** `server.js` imports/mounts 16 routers; `main.jsx` imports the browser shell/reliability helpers; `App.jsx` registers 11 consoles; selected route-module comments document deliberate limitations.
+- **Scanner added in EMS-0017:** literal relative import/export/require checks, active filename-reference search, local Markdown link reporting and static reachability from backend/web runtime entrypoints.
+- **Pending evidence:** the scanner must run against the complete candidate checkout during hosted preflight. Review its output for `backend/backend_routes_example.js` and the other configured candidates.
+- **Not proven:** dynamic/generated references, runtime reflection, complete browser behaviour or that any file is safe to delete.
+- **Next safe naming candidate:** `backend/backend_routes_example.js` → `backend/backend_routes_incidents.js`, only after reviewing the EMS-0017 hosted scanner output and updating every live reference atomically.

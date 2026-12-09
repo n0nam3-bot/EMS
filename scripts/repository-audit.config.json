@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "runtime_entrypoints": [
+    "backend/server.js",
+    "web/src/main.jsx"
+  ],
+  "reference_targets": [
+    "backend/backend_routes_example.js",
+    "web/src/EMSChromeEnhancements.jsx",
+    "web/src/DispatchReliability.jsx",
+    "web/src/dispatch_reliability.js",
+    "web/src/appearance_light_fixes.css"
+  ],
+  "ignored_directories": [
+    ".git",
+    "node_modules",
+    ".vercel",
+    "dist",
+    "coverage",
+    "uploads",
+    "releases"
+  ]
+}

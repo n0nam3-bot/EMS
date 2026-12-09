@@ -9,7 +9,7 @@ This is the human navigation guide. Start here to find the correct owner for a c
 | `backend/` | Express API, database access, auth, domain routes, migrations and backend tests. | Browser UI or release history. |
 | `web/` | React/Vite app, consoles, shared components, styles and browser tests. | Authorization decisions or tenant enforcement. |
 | `docs/` | Product, architecture, features, decisions, operations, quality, roadmap and history. | Source implementation. |
-| `scripts/` | Repository checks and maintenance helpers. | Application request handling. |
+| `scripts/` | Repository checks, project-map validation and static reference auditing. | Application request handling. |
 | `.github/workflows/` | Protected update, CI and production-deployment automation. | Normal application ZIP payloads. |
 | `uploads/` | One pending Protocol v3 ZIP inbox. | Permanent release archive storage. |
 | `releases/EMS-####/` | Manifest, changelog, deployment receipt and narrowly justified backups. | Duplicate runnable application versions. |
@@ -45,6 +45,11 @@ This is the human navigation guide. Start here to find the correct owner for a c
 | Compliance, reporting and audit | `backend/backend_routes_compliance.js`, `backend/backend_routes_reports.js`, `backend/backend_routes_audit.js` |
 | Shared data, audit and events | `backend/backend_db.js`, `backend/backend_audit.js`, `backend/backend_websocket.js` |
 | Version visibility | `backend/backend_version.js` reads root `version.json`. |
+
+Repository integrity commands:
+
+- `node scripts/check-project-map.mjs` — validates the declared map paths exist.
+- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md).
 
 Database setup and safety:
 
@@ -97,6 +102,7 @@ Start with [`docs/README.md`](docs/README.md).
 | `docs/architecture/SYSTEM_OVERVIEW.md` | System layers and data flow. |
 | `docs/architecture/INVARIANTS.md` | Non-negotiable architecture, tenant, privacy and release rules. |
 | `docs/architecture/SOURCE_INVENTORY.md` | Verified entrypoints, route/console wiring, ownership and naming candidates. |
+| `docs/architecture/REFERENCE_AUDIT.md` | Scope, commands and limitations of the automated static reference scanner. |
 | `docs/decisions/` | Accepted technical decisions and rationale. |
 | `docs/features/` | Feature workflows and acceptance requirements. |
 | `docs/operations/OWNER_GUIDE.md` | Phone-friendly one-ZIP procedure. |
@@ -123,4 +129,4 @@ Never include workflow files in an ordinary update ZIP. Protected workflow chang
 4. Run `node scripts/check-project-map.mjs` and backend/web tests relevant to the change.
 5. Do not classify an unreferenced file as unused until the whole repository has been scanned.
 
-The current inventory contains a verified naming candidate: `backend/backend_routes_example.js` is the incident/call/mutual-aid router. It is **not** renamed in this release because a complete reverse-reference scan has not yet been proven.
+The current inventory contains a verified naming candidate: `backend/backend_routes_example.js` is the incident/call/mutual-aid router. EMS-0017 adds a repository-side scanner and fixture tests. Review its hosted candidate output before renaming the router; the scanner is not an orphan/deletion oracle.
