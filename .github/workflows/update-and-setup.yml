@@ -428,11 +428,12 @@ jobs:
               if handoff_spec.get("path") != HANDOFF_PATH or handoff_merge_strategy not in ("git-three-way", "clean-replace-with-backup"):
                   reject("Manifest handoff must identify HANDOFF.md and use an approved merge strategy.")
               if handoff_merge_strategy == "clean-replace-with-backup":
-                  expected_backup = "releases/EMS-0008/HANDOFF-BEFORE-CLEANUP.md"
-                  if release_id != "EMS-0008" or sequence != 8 or previous_sequence != 7:
-                      reject("clean-replace-with-backup is permitted only for EMS-0008 sequence 8 after sequence 7.")
+                  expected_backup = f"releases/{release_id}/HANDOFF-BEFORE-CLEANUP.md"
                   if handoff_spec.get("backup_path") != expected_backup:
-                      reject("EMS-0008 HANDOFF cleanup must preserve the previous document at the exact approved backup path.")
+                      reject("A clean HANDOFF replacement must preserve the previous document at the exact release backup path.")
+                  cleanup_reason = handoff_spec.get("cleanup_reason")
+                  if not isinstance(cleanup_reason, str) or not cleanup_reason.strip() or len(cleanup_reason.strip()) > 300 or "\n" in cleanup_reason or "\r" in cleanup_reason:
+                      reject("A clean HANDOFF replacement must include a single-line cleanup_reason of 1-300 characters.")
               if handoff_spec.get("base_member") != HANDOFF_BASE_MEMBER:
                   reject(f"Manifest handoff.base_member must be {HANDOFF_BASE_MEMBER}.")
               base_revision = handoff_spec.get("base_revision")
@@ -441,8 +442,6 @@ jobs:
                   reject("handoff.base_revision must be a non-negative integer.")
               if isinstance(target_revision, bool) or not isinstance(target_revision, int) or target_revision != base_revision + 1:
                   reject("handoff.revision must be exactly base_revision + 1.")
-              if handoff_merge_strategy == "clean-replace-with-backup" and (base_revision != 7 or target_revision != 8):
-                  reject("EMS-0008 HANDOFF cleanup must advance revision 7 to revision 8 exactly.")
               if summary_path:
                   with open(summary_path, "a", encoding="utf-8") as summary:
                       summary.write(f"- HANDOFF revision: **{target_revision}** (base {base_revision})\n")
@@ -536,16 +535,13 @@ jobs:
               if handoff_merge_strategy == "clean-replace-with-backup":
                   base_marker = handoff_marker(base_handoff_bytes.decode("utf-8"))
                   if not (
-                      current_sequence == 7 and current_handoff_revision == 7
-                      and current_marker.get("release_id") == "EMS-0007"
-                      and current_marker.get("release_sequence") == 7
-                      and current_marker.get("revision") == 7
-                      and base_marker is not None
-                      and base_marker.get("release_id") == "EMS-0007"
-                      and base_marker.get("release_sequence") == 7
-                      and base_marker.get("revision") == 7
+                      base_marker is not None
+                      and str(base_marker.get("project_id", "")).lower() == EXPECTED_REPOSITORY
+                      and base_marker.get("release_id") == current_release_id
+                      and base_marker.get("release_sequence") == current_sequence
+                      and base_marker.get("revision") == current_handoff_revision
                   ):
-                      reject("The one-time HANDOFF cleanup requires the exact live and embedded EMS-0007 / revision-7 baseline.")
+                      reject("Clean HANDOFF replacement requires an embedded base marker matching the exact current project, release, sequence and revision.")
 
               files = manifest.get("files")
               deletions = manifest.get("deletions", [])
@@ -726,7 +722,7 @@ jobs:
                   if summary_path:
                       with open(summary_path, "a", encoding="utf-8") as summary:
                           summary.write("\n## HANDOFF cleanup\n")
-                          summary.write("- Strategy: one-time clean replacement from EMS-0007 / revision 7.\n")
+                          summary.write(f"- Strategy: clean replacement with a release-specific preserved backup. Reason: {cleanup_reason.strip()}\n")
                           summary.write(f"- Exact pre-cleanup live document will be preserved at `{handoff_backup_path}`.\n")
                           summary.write("- Subsequent releases return to git-three-way reconciliation.\n")
               else:
@@ -1274,7 +1270,7 @@ jobs:
           for path in changes["deletions"]:
               subprocess.run(["git", "rm", "--", path], check=True)
 
-          # The one-time EMS-0008 HANDOFF cleanup preserves the exact previous file.
+          # A validated clean HANDOFF replacement preserves the exact previous file at its release-specific backup path.
           backup_path = changes.get("handoff_backup_path")
           backup_source = changes.get("handoff_backup_source")
           if backup_path or backup_source:
