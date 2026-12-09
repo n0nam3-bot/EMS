@@ -1,14 +1,10 @@
 // backend_routes_compliance.js
 // -----------------------------------------------------------------------
-// Covers exactly the Certs & Fleet tab of compliance_console.jsx —
-// certifications with expiry urgency, vehicles with inspection
-// urgency. Deliberately does NOT cover PCR Review or Investigations:
-// PCR Review needs pcr_completeness_check() (built in epcr_clinical_
-// schema.sql) exposed as a route, which isn't done yet, and
-// Investigations has no backing table at all anywhere in this
-// project's schema — that tab has been mock data from the moment it
-// was built, not a wiring gap. Naming both rather than quietly wiring
-// one tab and letting the other two look equally real.
+// Covers the Certs & Fleet compliance views and the read-only PCR Review
+// list. PCR Review exposes open charts and their completeness results;
+// approving or flagging a chart is not implemented.
+// Investigations remains unavailable because no backing table exists in
+// the project's schema. Do not present mock investigation data as live.
 // -----------------------------------------------------------------------
 
 import express from "express";
@@ -50,18 +46,24 @@ router.get("/vehicles", async (req, res) => {
   res.json(result.rows);
 });
 
-// Charts still open (not yet finalized), each with how many completeness
-// checks it passes and which ones it fails. Reading charts is itself logged.
-// Approving or flagging a chart is not built yet; this is the read side.
+// Reading charts is itself logged. Approve/flag actions are intentionally absent.
 const REVIEWERS = requireRole("qa_qi", "compliance_officer", "read_only_auditor");
 router.get("/pcr-review", REVIEWERS, async (req, res) => {
   const rows = await withTenant(req.user.tenantId, async (client) => {
     const r = await client.query(`
       SELECT p.pcr_id, p.created_at, i.scene_address, i.priority,
-             (SELECT count(*) FROM pcr_completeness_check(p.pcr_id) WHERE passed) AS passed,
-             (SELECT count(*) FROM pcr_completeness_check(p.pcr_id)) AS total,
-             COALESCE((SELECT array_agg(check_name) FROM pcr_completeness_check(p.pcr_id) WHERE NOT passed), '{}') AS failed
+             completeness.passed, completeness.total, completeness.failed
       FROM patient_care_records p JOIN incidents i ON i.incident_id = p.incident_id
+      LEFT JOIN LATERAL (
+        SELECT
+          count(*) FILTER (WHERE check_result.passed) AS passed,
+          count(*) AS total,
+          COALESCE(
+            array_agg(check_result.check_name) FILTER (WHERE NOT check_result.passed),
+            '{}'
+          ) AS failed
+        FROM pcr_completeness_check(p.pcr_id) AS check_result
+      ) AS completeness ON TRUE
       WHERE p.finalized_at IS NULL AND p.status IN ('submitted', 'reopened')
       ORDER BY p.created_at DESC LIMIT 100`);
     await auditView(client, req.user, "patient_care_records", null, { list: true });
@@ -73,13 +75,9 @@ router.get("/pcr-review", REVIEWERS, async (req, res) => {
 export default router;
 
 // =====================================================================
-// Still not here, and worth being specific about why:
-//   - PCR Review needs pcr_completeness_check(pcr_id) wrapped in a
-//     route that also lists PCRs pending review in the first place —
-//     a real query, not just exposing the existing function.
-//   - Investigations needs an actual schema migration first (a table
-//     this project has never defined), not just a route. Building the
-//     route without the table would be the same mistake as the
-//     auto-executing migrate.js bug: something that looks finished
-//     and silently isn't.
+// Still not implemented:
+//   - PCR Review approval/flagging actions. The read-only endpoint above
+//     intentionally does not write chart state.
+//   - Investigations. This requires a reviewed schema/table and tenant
+//     isolation migration before any API route or live UI is possible.
 // =====================================================================

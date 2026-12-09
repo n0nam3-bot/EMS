@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0028-compliance-pcr-review-query-optimization.zip",
+  "archive_sha256": "88c5699da66945fbb5d8f671657c09e3c62fb6e98aca60c779ced805293a4de6",
+  "github_run_attempt": "1",
+  "github_run_id": "48419861832",
+  "handoff_revision": 28,
+  "main_head_before_apply": "e6f20471ff06639bc8d7183ab46a223b332d368f",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T22:26:24+00:00",
+  "release_id": "EMS-0028",
+  "release_sequence": 28,
+  "requires_database": false,
+  "source_base_commit": "54091840365a251ddd26c500f43da506460bbc6b",
+  "title": "Compliance PCR Review Query Optimization"
+}
