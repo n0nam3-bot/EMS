@@ -1,125 +1,88 @@
-# EMS Deployment and Operations
+# EMS Deployment and Technical Operations
 
-This document describes the current public-repository, GitHub Actions and Vercel delivery process. Read [`HANDOFF.md`](HANDOFF.md) before changing deployment, database, release or security behaviour.
+This is the technical reference for GitHub Actions, Vercel, database roles and deployment safety. The phone-friendly upload process is in [`docs/operations/OWNER_GUIDE.md`](docs/operations/OWNER_GUIDE.md). Current state and open verification are in [`HANDOFF.md`](HANDOFF.md).
 
-> **Important:** The live EMS site remains a development/pilot environment. Use invented/demo data only. It is not approved for real patient or staff information.
-## 1. Current hosted layout
+> EMS is a development/pilot environment. It is **not approved for real patient or staff information**. Use invented/demo data only.
 
-The public repository is deployed through the existing Vercel project using [`vercel.json`](vercel.json):
-- The `backend` service runs the Express API and uses `backend/` as its Root Directory.
-- The `web` service builds and serves the Vite/React app.
-- `/api/*` is routed to the backend; other paths are routed to the web app.
-- The web app defaults its API base to the same site's `/api` path unless `VITE_API_URL` is configured.
-- The current live development site is <https://ems-delta-indol.vercel.app/>; its public health check is <https://ems-delta-indol.vercel.app/api/health>.
-A health response confirms only that the endpoint responds. It does **not** prove that a database upgrade completed, that candidate CI passed, that production deployment is current, or that call creation and assignment work end to end.
-## 2. Routine source release through GitHub's web UI
+## 1. Hosted layout
 
-The owner works entirely through the GitHub website; local Git is not required. The installed **Protocol v3** workflow watches for a direct `uploads/*.zip` commit to `main` and automatically validates the uploaded package.
-1. Confirm the previous **Update and set up** run is complete and there is no other failed/pending ZIP in `uploads/`.
-2. Use exactly one schema-v3 package named `EMS-####-<lowercase-title-slug>.zip`. Its `release.archive_filename` must exactly match its filename.
-3. Confirm the manifest release ID/sequence, root `version.json`, expected backend `/api/version` and intended release receipt agree. Never reuse an applied sequence.
-4. Open the [EMS repository](https://github.com/n0nam3-bot/EMS), then open `uploads/`.
-5. Choose **Add file → Upload files**, select the supplied ZIP without renaming it, and commit the upload directly to `main`.
-6. Do not extract the archive in GitHub, upload inner files individually, place the ZIP at repository root, create `ems-update.zip`, or click **Run workflow** for a normal release.
-7. Open **Actions → Update and set up** and inspect the automatically triggered run for the upload commit. It validates the manifest, archive members, safe paths, file/base SHA-256 values, HANDOFF revision and project registry. It then runs candidate backend/PostGIS tests, web tests and production build before publishing source and metadata.
-8. When the updater reports source publication, confirm the new `releases/EMS-####/deployment-receipt.json` and the follow-up **EMS CI** run. A green updater run is not proof of post-publication CI or production deployment.
-9. Confirm the production deployment separately. The company About EMS view and platform version panel should match live `GET /api/version`.
-The updater accepts one exact pending package at a time. On validation or preflight failure, read the first failed step and preserve the diagnostics. Do not change a manifest/hash to bypass a guard. Remove a failed pending package and commit the deletion before uploading a replacement unless the workflow explicitly supports retrying that exact pending path.
-### Workflow files and exceptional dispatch
+The existing Vercel project uses [`vercel.json`](vercel.json):
 
-Files under `.github/workflows/` are protected companion files and do not belong in normal application ZIPs. Workflow installation/cutover is a separate, explicitly documented operation. Manual dispatch of **Update and set up** is limited to retrying the exact pending archive path named in recovery instructions or explicitly approving a manifest-declared database migration. Do not use manual dispatch for routine releases.
-## 3. Database migration and upgrade rules
-- `backend/migrate.js` applies ordered base SQL files for an empty database. Their order is load-bearing. Do not reorder or casually rewrite existing base migrations.
-- `backend/scripts/upgrade.js` is the idempotent upgrade path for an existing installation; dispatch upgrade SQL is imported from `backend/scripts/upgrade_dispatch.js`.
-- Any new tenant-owned table must enable RLS, use the established tenant isolation policy, receive explicit least-privilege grants for `ems_app_runtime`, and have update/delete revoked if append-only. Test the upgrade from the previous schema and run the upgrade at least twice.
-- Production DDL is applied only when the schema-v3 manifest explicitly declares `requires_database: true` and the owner separately approves that exact migration after candidate tests/build. EMS-0013 declared `requires_database: false`; the EMS-0014 documentation reconciliation also declares `requires_database: false`. Neither release contains SQL/DDL.
-- Never use tests or test migrations against a database that contains data you need to preserve.
-The database uses two different credentials by design:
+- Backend service: Node/Express API; Root Directory `backend/`.
+- Web service: React/Vite build and browser application.
+- `/api/*` routes to the backend; other paths route to the web service.
+- The web app defaults to same-origin `/api` unless `VITE_API_URL` is configured.
+- Development URL: <https://ems-delta-indol.vercel.app/>.
 
-- **Migration/owner:** `MIGRATION_DATABASE_URL`, used for schema changes and bootstrap operations.
-- **Application runtime:** `DATABASE_URL`, which must connect as the restricted `ems_app_runtime` role. Do not use the database owner, a superuser or a `BYPASSRLS` role for the API; those privileges can bypass tenant isolation.
-Do not reset company-owner or platform-admin accounts as part of a routine code release. Account setup/reset is a separate deliberate operational action and must not be smuggled into an application update.
-## 4. Required runtime/configuration variable names
+A successful `/api/health` response only proves that endpoint responds. It does not prove database readiness, a successful release, a successful production deployment or end-to-end call/assignment behavior.
 
-These names are documented in the current handoff and source. The repository owner must check the actual Vercel and GitHub configuration; this document does not assert which secrets are currently configured. **Never put secret values in this file, commit them, or paste them into chat.**
-| Location | Variable | Purpose / note |
+## 2. Version and deployment verification
+
+Root `version.json` is the sole app-version authority. `backend/backend_version.js` imports and validates it; `GET /api/version` supplies the shared release to company/platform version displays and the Release Manager.
+
+`.ems-project.json` is the Protocol v3 registry, not a second application-version file. The package filename, manifest release identity, `version.json`, backend API and release receipt must agree.
+
+Source publication, post-publication CI, Vercel deployment and live `/api/version` confirmation are separate. Use the existing Release Manager and protected `deploy-release.yml`; do not bypass them or create another Vercel project.
+
+The backend service uses `backend/` as its Root Directory while the version JSON is at repository root. Verify **Include source files outside of the Root Directory** is enabled in the existing backend service before deploying a build that imports root `version.json`.
+
+## 3. Protected CI and source update pipeline
+
+- `.github/workflows/update-and-setup.yml`: direct `uploads/*.zip` commit triggers Protocol v3 validation, candidate staging, backend/PostgreSQL/PostGIS tests, web tests and build, optional explicitly declared/approved DDL, then source publication.
+- `.github/workflows/ci.yml`: post-publication/backend and web CI.
+- `.github/workflows/deploy-release.yml`: production deployment path used by the existing Release Manager.
+
+Workflow files are protected companion files. Do not put them in a routine application ZIP. Normal releases do not use manual **Run workflow**; see the [`Owner Guide`](docs/operations/OWNER_GUIDE.md) for the allowed manual exceptions.
+
+## 4. Database and migration boundaries
+
+- `backend/migrate.js` applies ordered base SQL for a fresh database. Order is load-bearing; do not reorder or casually rewrite historical base migrations.
+- `backend/scripts/upgrade.js` and its imported helpers are the existing-schema upgrade path.
+- New tenant-owned tables require RLS, established tenant policy, least-privilege grants for `ems_app_runtime`, appropriate update/delete restrictions and integration tests.
+- Existing-schema upgrades must be idempotent and tested from the previous schema; run them at least twice in a disposable environment.
+- Production DDL is allowed only when the schema-v3 manifest explicitly declares `requires_database: true` and the owner separately approves the exact migration after candidate checks.
+- Never reset company-owner/platform-admin accounts during routine application releases.
+
+The API must use the restricted `ems_app_runtime` connection (`DATABASE_URL`). Migration/bootstrap actions use a separate owner connection (`MIGRATION_DATABASE_URL`). Never run ordinary API requests as the DB owner, superuser or a `BYPASSRLS` role.
+
+## 5. Configuration variable names (values remain secret)
+
+The names below are code/configuration references, not confirmation that a secret is currently configured. Never commit or paste secret values.
+
+| Location | Variable | Purpose |
 |---|---|---|
-| Vercel backend | `DATABASE_URL` | Restricted `ems_app_runtime` connection string. |
-| Vercel backend | `SESSION_SECRET` | 32+ random characters; signs sessions and currently also roots MFA-secret encryption. Do not rotate without a migration/re-enrolment plan. |
-| Vercel backend | `GEOCODE_ENABLED` | Must be `true` to enable server address search. |
-| Vercel backend | `ALLOWED_ORIGIN` | Web app origin used by CORS. |
-| Vercel backend | `PG_POOL_MAX` | Optional pool limit; default is 3 on Vercel. |
-| Vercel backend | `JWT_PUBLIC_KEY` | Legacy RS256 validation path; normally unset for the current password/MFA sign-in flow. |
-| Vercel backend | `WS_REVALIDATE_MS` | WebSocket revalidation interval; long-lived sockets are not active on Vercel. |
-| Vercel backend | `EMS_RELEASE_GITHUB_APP_ID` | GitHub App ID for the server-side Release Manager. |
-| Vercel backend | `EMS_RELEASE_GITHUB_APP_INSTALLATION_ID` | Repository installation ID for the Release Manager GitHub App. |
-| Vercel backend | `EMS_RELEASE_GITHUB_APP_PRIVATE_KEY` | GitHub App PEM private key; value remains secret. |
-| Vercel web build | `VITE_API_URL` | Optional API base URL; defaults to the site's own `/api`. |
-| Vercel web build | `VITE_TOMTOM_KEY` | Optional public traffic-map key; visible in the browser bundle. |
-| GitHub Actions | `MIGRATION_DATABASE_URL` | Direct owner/migration connection. |
-| GitHub Actions | `RUNTIME_DB_PASSWORD` | Restricted runtime-role password used only for initial database setup. |
-| GitHub Actions | `ADMIN_PASSWORD` | Company-owner password used only for a separately approved company setup/reset. |
-| GitHub Actions | `PLATFORM_ADMIN_PASSWORD` | Used only for a separately approved platform-admin creation/reset. |
-| GitHub Actions secrets | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Vercel CLI deployment credentials; values remain secret. |
-| CI only | `TEST_DATABASE_URL` | Disposable PostgreSQL 16 + PostGIS test database. |
-| Tests only | `NO_SHIM` | Optional storage-shim diagnostic. |
-## 5. Local development and tests
+| Vercel backend | `DATABASE_URL` | Restricted runtime database connection. |
+| Vercel backend | `SESSION_SECRET` | Session signing and current MFA-secret encryption root; rotation needs a planned migration. |
+| Vercel backend | `GEOCODE_ENABLED` | Enables server geocoding. |
+| Vercel backend | `JWT_PUBLIC_KEY` | Legacy RS256 validation path; normally unset for current password/MFA flow. |
+| Vercel backend | `WS_REVALIDATE_MS` | Socket revalidation setting; long-lived sockets are not active on Vercel. |
+| Vercel backend | `EMS_RELEASE_GITHUB_APP_ID` | Release Manager GitHub App ID. |
+| Vercel backend | `EMS_RELEASE_GITHUB_APP_INSTALLATION_ID` | Release Manager App installation ID. |
+| Vercel backend | `EMS_RELEASE_GITHUB_APP_PRIVATE_KEY` | Release Manager App private key. |
+| Vercel web build | `VITE_API_URL` | Optional API base; defaults to same-origin `/api`. |
+| Vercel web build | `VITE_TOMTOM_KEY` | Optional public traffic-map key; browser-visible. |
+| GitHub Actions | `MIGRATION_DATABASE_URL` | Migration/owner connection. |
+| GitHub Actions | `RUNTIME_DB_PASSWORD` | Initial restricted runtime-role setup. |
+| GitHub Actions | `ADMIN_PASSWORD` | Separately approved company-owner setup/reset only. |
+| GitHub Actions | `PLATFORM_ADMIN_PASSWORD` | Separately approved platform-admin setup/reset only. |
+| GitHub Actions | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Vercel CLI deployment credentials. |
+| CI only | `TEST_DATABASE_URL` | Disposable PostgreSQL + PostGIS integration database. |
+| Tests only | `NO_SHIM` | Optional storage shim diagnostic. |
 
-The CI workflow currently uses Node.js 26 and PostgreSQL 16 with PostGIS. Use the repository lockfiles and the same supported Node version for local reproduction.
+## 6. Development and CI-equivalent checks
 
-```bash
-# Backend
-cd backend
-npm ci
-# Configure DATABASE_URL for the restricted runtime role and
-# MIGRATION_DATABASE_URL for the owner/migration role before starting.
-npm run dev
-```
-For a **fresh local database only**, run `npm run migrate` as the migration/owner connection before bootstrapping a synthetic company and owner. Do not rerun the base migration command as an improvised production upgrade; use the existing-schema upgrade path for existing databases.
+CI uses Node.js 26 and PostgreSQL 16 with PostGIS. Follow the lockfiles and commands in [`docs/quality/TESTING_AND_ACCEPTANCE.md`](docs/quality/TESTING_AND_ACCEPTANCE.md).
 
-```bash
-# Web app (from repository root)
-cd web
-npm ci
-npm run dev
-```
+Fresh local development database setup uses the owner/migration connection and synthetic data. Never rerun fresh-install migrations as an improvised production upgrade.
 
-Backend test command (use only a dedicated disposable database):
-```bash
-cd backend
-TEST_DATABASE_URL="postgres://<test-owner>:<test-password>@localhost:5432/<empty-disposable-db>" npm test
-```
+Backend integration tests may execute `DROP SCHEMA public CASCADE` against `TEST_DATABASE_URL`. Use an empty disposable database only; never production or staging with useful data.
 
-`npm test` discovers `tests/*.test.js`, runs the backend suites serially and includes tests that rebuild the test schema with `DROP SCHEMA public CASCADE`; test setup may reset the disposable runtime-role password. Never use production, the live database, staging with useful data, or any database you need to preserve.
+## 7. Runtime notes and readiness limits
 
-Web checks:
-
-```bash
-cd web
-npm test
-npm run build
-```
-The Vitest configuration passes `--no-webstorage` to forked workers on Node 25+ only so jsdom can provide browser storage; Node 22/24 do not receive that flag. CI uses Node 26.
-## 6. Sign-in, geocoding and runtime notes
-- Company sign-in is email + password, followed by mandatory authenticator-app MFA. First-time sign-in includes MFA setup and recovery codes. Do not tell users to paste a development token into the app as the normal sign-in method.
-- `SESSION_SECRET` currently signs sessions and is also the root for encrypting stored MFA secrets. Rotation requires a planned migration and MFA re-enrolment path.
-- Set `GEOCODE_ENABLED=true` for server address search. The server uses the US Census geocoder and OpenStreetMap Nominatim. Nominatim has usage limits/policy requirements.
-- Leaflet is loaded from a CDN; route/ETA uses the public OSRM demo service. Optional traffic display uses `VITE_TOMTOM_KEY`. These public services have no production SLA.
-- Manual pickup/destination pinning is an intentional fallback when a geocoder cannot identify an address precisely. A manually placed coordinate is the dispatcher's selected point, not a postal-address verification.
-- Socket.IO support exists for non-Vercel hosting. Vercel runs serverless and does not keep long-lived WebSocket connections; the current deployed UI uses polling. Do not describe the Vercel site as realtime-push enabled.
-## 7. Root version JSON and production deployment prerequisite
-
-EMS-0013 published the root `version.json` as the single application-version authority, and `backend/backend_version.js` imports it from outside the backend service's Root Directory. Source publication, candidate preflight and post-publication EMS CI #72 are recorded as successful. The Vercel production deployment and live `/api/version` response remain unverified.
-
-Before deploying/redeploying through the existing Release Manager, verify **Include source files outside of the Root Directory** is enabled for the existing EMS backend service:
-1. Open the existing EMS project in Vercel.
-2. Open **Settings → Build & Deployment**.
-3. Locate the backend service's **Root Directory** settings (`backend/`).
-4. Enable **Include source files outside of the Root Directory**.
-5. Save the setting.
-
-Do not create another Vercel project. The dashboard value was not observable during this audit. This is a deployment prerequisite, not an upload prerequisite for EMS-0013/EMS-0014. `vercel.json` remains the existing routing configuration.
-## 8. Security and real-data readiness
-
-EMS is not ready or approved for real patient/staff information. Among the open readiness gaps are application-layer encryption/key management for patient identifiers, incomplete ePCR signatures/object storage, controlled-substance and protocol workflows, an appropriately contracted/BAA-capable hosting setup, a formal retention/operations plan, independent penetration testing and security/compliance assessment, and dispatch authorization/data-redaction work.
-The owner has deferred dispatch permission changes during development. Keep that decision in place for ordinary feature work, but do not treat the present permissions as acceptable for real operations. Before a real-data pilot, the owner must explicitly approve a readiness milestone after technical, legal, security and operational reviews. Until then, use invented data only.
+- Company users sign in with email/password and mandatory authenticator-app MFA. First sign-in includes MFA setup and recovery codes.
+- `SESSION_SECRET` currently has coupled session-signing and MFA encryption responsibilities; key rotation is not a casual configuration change.
+- Geocoding uses US Census and OpenStreetMap Nominatim integration paths. Nominatim has usage limits/policy requirements.
+- Leaflet assets are loaded from a CDN; route/ETA currently uses the public OSRM demo service. These public services have no production SLA.
+- Manual map pinning is an intentional fallback when a geocoder cannot identify an address precisely. The selected coordinate is not proof of postal-address verification.
+- Socket.IO support exists for non-Vercel hosting; Vercel uses REST polling. Do not claim push realtime is enabled on the current Vercel deployment.
+- Real-data readiness still requires privacy/security hardening, clinical workflow completion, suitable hosting/contracts, independent testing and formal operational review. See [`INVARIANTS.md`](docs/architecture/INVARIANTS.md).

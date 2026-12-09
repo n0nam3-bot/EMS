@@ -58,7 +58,20 @@
     "project-map.json",
     "scripts/check-project-map.mjs",
     "backend/tests/version-source.test.js",
-    "backend/tests/project-map.test.js"
+    "backend/tests/project-map.test.js",
+    "docs/README.md",
+    "docs/product/PRODUCT_OVERVIEW.md",
+    "docs/architecture/SYSTEM_OVERVIEW.md",
+    "docs/architecture/INVARIANTS.md",
+    "docs/operations/OWNER_GUIDE.md",
+    "docs/operations/UPDATE_PROCESS.md",
+    "docs/quality/TESTING_AND_ACCEPTANCE.md",
+    "docs/roadmap/ROADMAP.md",
+    "docs/decisions/README.md",
+    "docs/decisions/0001-single-live-source-versioning.md",
+    "docs/features/README.md",
+    "docs/history/README.md",
+    "backend/README.md"
   ],
   "features": [
     {
@@ -69,7 +82,9 @@
         "web/src/components/ems_version.jsx",
         "web/src/components/release_manager.jsx",
         "backend/platform_release_manager.js",
-        ".github/workflows/deploy-release.yml"
+        ".github/workflows/deploy-release.yml",
+        "docs/decisions/0001-single-live-source-versioning.md",
+        "docs/architecture/INVARIANTS.md"
       ]
     },
     {
@@ -143,6 +158,29 @@
         ".github/workflows/update-and-setup.yml",
         ".github/workflows/ci.yml",
         "vercel.json"
+      ]
+    },
+    {
+      "id": "documentation-and-repository-navigation",
+      "paths": [
+        "README.md",
+        "AGENTS.md",
+        "HANDOFF.md",
+        "PROJECT_MAP.md",
+        "project-map.json",
+        "DEPLOYMENT.md",
+        "docs/README.md",
+        "docs/product/PRODUCT_OVERVIEW.md",
+        "docs/architecture/SYSTEM_OVERVIEW.md",
+        "docs/architecture/INVARIANTS.md",
+        "docs/operations/OWNER_GUIDE.md",
+        "docs/operations/UPDATE_PROCESS.md",
+        "docs/quality/TESTING_AND_ACCEPTANCE.md",
+        "docs/roadmap/ROADMAP.md",
+        "docs/decisions/README.md",
+        "docs/decisions/0001-single-live-source-versioning.md",
+        "docs/features/README.md",
+        "docs/history/README.md"
       ]
     }
   ]

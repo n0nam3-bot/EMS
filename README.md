@@ -1,82 +1,64 @@
-# EMS Dispatch & Operations Platform
+# EMS — Dispatch & Operations Platform
 
-EMS is a multi-tenant dispatch, field-operations and electronic patient-care-record (ePCR) application for ground ambulance agencies. The current implementation uses a React/Vite web app, a Node/Express API and PostgreSQL with PostGIS. Company data isolation is enforced in PostgreSQL with row-level security (RLS), not by filtering data in the browser.
+EMS is a multi-tenant web platform for emergency medical services agencies. It combines dispatch and incident management, field operations, staffing, scheduling, fleet/compliance, clinical documentation, reporting and platform administration.
 
-> **Development status:** EMS is an evolving product foundation. It is **not approved for real patient or staff information**. Use invented/demo data only. The long-term goal is to support real patient and staff information only after the security, privacy, clinical, hosting and operational readiness work is completed and explicitly approved.
+> **Development and data boundary:** EMS is not approved for real patient or staff information. Use invented/demo data only until the documented security, privacy, clinical, hosting and operational readiness gates are completed and explicitly approved.
 
-**Repository:** <https://github.com/n0nam3-bot/EMS>  
-**Live development site:** <https://ems-delta-indol.vercel.app/>  
-**Project operating record:** [`HANDOFF.md`](HANDOFF.md)
-
-## What is in the application
-
-The signed-in app has eleven role-filtered screen destinations after EMS-0004 is applied. A person with multiple roles can see more than one screen. Navigation is a usability filter only; it is not an authorization boundary.
-
-| Screen | Purpose in the current application |
+| | |
 |---|---|
-| Dispatch | Incident/call queue, call intake, address search and manual map pinning, unit assignment and call lifecycle actions. |
+| Live development site | <https://ems-delta-indol.vercel.app/> |
+| Public repository | <https://github.com/n0nam3-bot/EMS> |
+| Current operating status | [`HANDOFF.md`](HANDOFF.md) |
+| Product and documentation index | [`docs/README.md`](docs/README.md) |
+| Human-readable source map | [`PROJECT_MAP.md`](PROJECT_MAP.md) |
+| AI engineering rules | [`AGENTS.md`](AGENTS.md) |
+| Deployment reference | [`DEPLOYMENT.md`](DEPLOYMENT.md) |
+
+## What EMS contains
+
+The signed-in application currently exposes these role-filtered destinations. A user with more than one role may see more than one destination. **Navigation visibility is not an authorization boundary**; access must still be enforced by the API and database.
+
+| Destination | Current purpose |
+|---|---|
+| Dispatch | Incident queue, call intake, address search/manual map pinning, unit assignment and call lifecycle actions. |
 | OPS | Unit crewing, staffing and operational vehicle assignment. |
-| Schedule | Agency shift scheduling and personal schedule views. |
+| Schedule | Agency shifts and personal schedule views. |
 | Field Unit | Crew-facing unit/call view, status and location reporting. |
 | ePCR | Patient-care charting for the clinical fields currently implemented. |
 | QA/QI | Clinical chart review and return/approval workflow. |
 | Reports | Operational and response reporting. |
-| Audit Trail | Read-only audit log search, filtering, cursor paging and per-tenant hash-chain verification for compliance officers and read-only auditors. |
-| Compliance | Certifications, inspections/fleet-related compliance and review tools. |
-| Team | Personnel, units and related administration. |
-| Platform | Separate platform-administrator company/account management. |
+| Audit Trail | Read-only audit search, filtering, paging and per-tenant hash-chain verification. |
+| Compliance | Certifications, inspections and fleet-related compliance tools. |
+| Team | Personnel, units and related agency administration. |
+| Platform | Separate platform-administrator company and account management. |
 
-The code also contains API areas for incidents, units, location/geocoding, fleet, inspections, facilities, scheduling, QA, ePCR, compliance, reports, audit and platform administration. The presence of a route or screen does not mean every planned workflow is complete; known gaps are tracked in [`HANDOFF.md`](HANDOFF.md).
+A screen or API route being present does not mean every planned workflow is complete or approved for live operations. See the current [`roadmap`](docs/roadmap/ROADMAP.md) and [`product overview`](docs/product/PRODUCT_OVERVIEW.md).
 
-## Authentication and tenant separation
+## Technology at a glance
 
-Company users sign in with an email address and password, then complete mandatory authenticator-app MFA. On first sign-in, the user completes authenticator setup and receives recovery codes before entering the application. Passwords are hashed with scrypt. Platform administrators use a separate session and Platform screen.
+- **Web:** React and Vite.
+- **API:** Node.js and Express.
+- **Data:** PostgreSQL with PostGIS.
+- **Tenant isolation:** PostgreSQL row-level security and server-side tenant context, not browser filtering.
+- **Hosting:** Existing Vercel project, with web and backend service roots described in [`DEPLOYMENT.md`](DEPLOYMENT.md).
+- **Release delivery:** Protected Protocol v3 upload workflow; one validated ZIP goes directly into `uploads/`.
 
-The database is authoritative for the current user, company and roles. Company-owned records are scoped to a tenant through transaction-local context and PostgreSQL RLS. The API must connect using the restricted `ems_app_runtime` role; migration/bootstrap tasks use the separate database-owner connection. Never run the API as the database owner, superuser or a `BYPASSRLS` role.
+Read [`docs/architecture/SYSTEM_OVERVIEW.md`](docs/architecture/SYSTEM_OVERVIEW.md) for the boundaries and data flow.
 
-## Repository layout and source-of-truth files
+## Start here
 
-| Path | Purpose |
-|---|---|
-| `HANDOFF.md` | Current operating record: rules, architecture invariants, known issues, decisions, roadmap, release evidence and continuation instructions. Read it before making changes. |
-| `AGENTS.md` | Permanent AI engineering and safety rules. |
-| `PROJECT_MAP.md` / `project-map.json` | Human-readable and machine-readable map of important source files and feature ownership. |
-| `version.json` | Sole application-version authority (`version`, `sequence`, and independent `backend_build`). |
-| `.ems-project.json` | Protocol-v3 project/release/HANDOFF registry. Preserve and merge it; it is not a second application-version authority. |
-| `backend/` | Express API, database access, migrations/upgrades, bootstrap scripts and PostgreSQL integration tests. |
-| `web/` | React/Vite application, consoles, appearance enhancements and browser tests. |
-| `releases/EMS-####/` | Release metadata and evidence only, not duplicate runnable application trees. |
-| `uploads/` | Temporary inbox for one schema-v3 `EMS-####-<lowercase-title-slug>.zip` package at a time. |
-| `.github/workflows/update-and-setup.yml` | Protected Protocol-v3 upload validator, candidate-preflight and publication workflow. |
-| `.github/workflows/ci.yml` | Backend/PostGIS tests plus web tests and production build. |
-| `.github/workflows/deploy-release.yml` | Protected production deployment workflow used by the existing Release Manager. |
-| `vercel.json` | Routes `/api/*` to the backend service and other paths to the web service. |
+- **Owner using a phone:** [`Mobile owner guide`](docs/operations/OWNER_GUIDE.md)
+- **New developer or AI chat:** [`HANDOFF.md`](HANDOFF.md), then [`AGENTS.md`](AGENTS.md) and [`PROJECT_MAP.md`](PROJECT_MAP.md)
+- **How the product is intended to work:** [`Product overview`](docs/product/PRODUCT_OVERVIEW.md)
+- **How the system is structured:** [`System overview`](docs/architecture/SYSTEM_OVERVIEW.md) and [`safety invariants`](docs/architecture/INVARIANTS.md)
+- **How to run tests:** [`Testing and acceptance`](docs/quality/TESTING_AND_ACCEPTANCE.md)
+- **What remains to be built:** [`Roadmap`](docs/roadmap/ROADMAP.md)
 
-`main` contains one active application source tree. Older releases are not kept as parallel runnable application snapshots. Root `version.json` feeds `backend/backend_version.js`, public `GET /api/version`, and the company/platform version panels. The archive filename, manifest release ID/sequence, `version.json`, backend response and deployment receipt must agree.
+## Version and release records
 
-## Development and verification
+- Root [`version.json`](version.json) is the single application-version authority.
+- [`backend/backend_version.js`](backend/backend_version.js) validates and exposes that version through `GET /api/version`.
+- [`.ems-project.json`](.ems-project.json) is the Protocol v3 release/HANDOFF registry. It is not a second application-version source.
+- `releases/EMS-####/` contains release metadata, receipts and narrowly justified audit backups, not duplicate runnable application versions.
 
-The GitHub Actions CI workflow is the authoritative repeatable verification path:
-
-- Backend tests run on Node.js 26 against a disposable PostgreSQL 16 + PostGIS service.
-- The backend test command discovers `backend/tests/*.test.js` automatically and runs files serially with a per-test timeout.
-- Web tests run with Vitest. The Vite test configuration disables Node's built-in Web Storage inside forked workers on Node 25+ so jsdom can provide browser `localStorage` and `sessionStorage.
-- The web job runs `npm test` and then `npm run build`.
-- The EMS-0013 source adds tests to keep root version authority and the repository path map consistent.
-
-Do not infer a current CI result from an older green run. Check the Actions run for the commit being evaluated. Backend integration tests rebuild the test database schema (`DROP SCHEMA public CASCADE`) and may reset the test runtime-role password. Set `TEST_DATABASE_URL` to a dedicated disposable PostgreSQL/PostGIS database only. Never point tests at production, staging with useful data, or any database you need to preserve.
-
-## Current limits and readiness boundary
-
-The following are material gaps, not optional polish:
-
-- Dispatch incident and some unit-status authorization is broader than the intended final role policy. The owner has explicitly deferred permission changes while the product is in development; no final dispatch permission matrix is approved. This must be resolved before an operational pilot or real data.
-- Incident reads can expose patient/contact fields more broadly than the future policy should allow.
-- Patient-identifying fields do not yet have the required application-layer encryption/key-management design. ePCR signatures and secure object storage, controlled-substance chain-of-custody workflows, protocol-document workflows and other clinical schema/workflow elements remain incomplete.
-- Hosting has not been confirmed as suitable for regulated patient data; a BAA-capable arrangement, independent penetration test and formal security/compliance readiness assessment remain outstanding.
-- `SESSION_SECRET` currently serves both session signing and the root for stored MFA-secret encryption. Safe independent MFA-key rotation needs a versioned key design.
-- The browser session is stored in `localStorage`; browser script access and security headers/CSP need further hardening.
-- Vercel uses polling; long-lived Socket.IO connections are not active there. Public map tiles, geocoding and OSRM routing are interim services without a production SLA.
-- Dark/Light appearance and New Call expand/restore controls are visible in the live UI, per owner confirmation. Full interaction, responsive-layout and cross-console appearance QA remains open. Appearance preferences are stored per user in that browser and are not synced across devices.
-
-Do not enter real patient or staff information in the live site, repository, issues, CI logs, screenshots or chat until the readiness work is complete and the owner explicitly approves that milestone. See the **Known Issues** and **Roadmap** sections in [`HANDOFF.md`](HANDOFF.md).
+The source release, post-publication CI, production deployment and live `/api/version` confirmation are separate evidence states. Do not infer one from another.

@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0015-documentation-foundation-and-handoff-cleanup.zip",
+  "archive_sha256": "b32ef0109dfe8b809f170ff42416161132c4418f6fe2ea29e4ae5f42352c099a",
+  "github_run_attempt": "1",
+  "github_run_id": "48217313582",
+  "handoff_revision": 15,
+  "main_head_before_apply": "28f6aa7e71b1127294ecce4fc423d4d6c771d1bf",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T03:00:22+00:00",
+  "release_id": "EMS-0015",
+  "release_sequence": 15,
+  "requires_database": false,
+  "source_base_commit": "20ec3d863582c4aece989d05956cc243f6929785",
+  "title": "Documentation foundation and concise HANDOFF cleanup"
+}

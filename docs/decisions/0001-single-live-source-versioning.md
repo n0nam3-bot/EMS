@@ -1,30 +1,23 @@
-# Decision 0001 — Single live source and authoritative application version
+# Decision 0001 — One Live Application Source and One Version Authority
 
-**Status:** Accepted and source-published in EMS-0013; candidate preflight and post-publication EMS CI #72 passed. The EMS-0013 production deployment and live `/api/version` remain unverified. EMS-0014 is a documentation/continuity release that advances the shared application version to preserve the Protocol-v3 sequence/version invariant; backend build marker 20 remains unchanged.
+**Status:** Accepted and implemented in source. EMS-0014 source publication, candidate preflight and post-publication EMS CI #73 are recorded as successful. The owner reported EMS-0014 as live; the live `/api/version` was not independently retrieved in the EMS-0015 preparation audit.
 
 ## Context
 
-EMS is one shared multi-tenant application. Keeping a complete runnable source tree for every historic release would duplicate backend/frontend/database code and create more opportunities for stale paths and mismatched files. The installed Protocol-v3 updater already stages a validated candidate and publishes one live source tree. The source registry, backend version endpoint, UI version labels and deployment receipt must nevertheless agree.
+Maintaining a complete runnable source tree for every previous release duplicates application code and creates stale imports, deployment ambiguity and multiple competing versions. EMS uses one shared multi-tenant application tree on `main`; old releases remain auditable through Git history and release metadata.
 
 ## Decision
 
-1. Keep one active application source tree on `main`; never create `versions/EMS-####/` application copies.
-2. Keep `releases/EMS-####/` for metadata and evidence only: changelog, release manifest and generated deployment receipt, plus narrowly justified updater-generated audit/backup files.
-3. Use root `version.json` as the sole application-version authority. `version` and `sequence` must agree; `backend_build` is an independent positive technical marker.
-4. Have `backend/backend_version.js` import and validate the root JSON. `GET /api/version` supplies the same shared version to company About EMS, platform version visibility and the Release Manager.
-5. Keep `.ems-project.json` as the Protocol-v3 package/HANDOFF registry. Update it with `project_registry.mode: merge_current`; never delete it or use it as a second app version source.
-6. Enforce agreement between ZIP filename, manifest release ID/sequence, `version.json`, backend response and permanent release receipt.
-7. Retain the existing Protocol-v3 validator, exact file/base hashes, path/member checks, candidate backend/PostGIS tests, web tests/build, explicit DDL approval gate and post-publication CI.
-8. Preserve the current platform Release Manager and protected `deploy-release.yml`. Production deployment is a separate verified step after source publication.
+1. Keep one active frontend/backend application source tree on `main`. Do not create `versions/EMS-####/` runnable copies.
+2. Keep `releases/EMS-####/` for metadata, manifest, changelog, deployment receipt and narrow audit/backup files only.
+3. Root `version.json` is the sole application-version authority: `version`, matching `sequence` and independent positive `backend_build`.
+4. `backend/backend_version.js` imports and validates that JSON. `GET /api/version` supplies the same release to company About EMS, platform version visibility and Release Manager verification.
+5. `.ems-project.json` is the Protocol v3 registry. Update it with `project_registry.mode: merge_current`; never delete it or replace its runtime history with a partial snapshot.
+6. The package filename, manifest release ID/sequence, root version, backend API and permanent release receipt must agree.
+7. Retain Protocol v3 exact source/payload validation, candidate backend/PostGIS tests, web tests/build, explicit DDL approval and post-publication CI.
+8. Keep source publication and production deployment separate. Use the existing Release Manager and protected `deploy-release.yml`.
+9. Documentation-only releases advance the shared application sequence where required by the installed registry contract, but do not increment `backend_build` unless backend implementation/build behavior changes.
 
-## EMS-0013 scope
+## Evidence boundary
 
-EMS-0013 advanced application/source sequence 12→13 and HANDOFF revision 12→13, set `version.json` to `EMS-0013` / sequence 13 / backend build marker 20, updated backend version sourcing and regression coverage, and introduced a source map and engineering/operations documentation. The permanent receipt records no database migration and successful candidate preflight. Post-publication EMS CI #72 passed. It changed no dispatch permissions, account lifecycle, clinical workflow, Vercel project identity or protected workflow file.
-
-## EMS-0013 deployment prerequisite and current status
-
-The Vercel backend service uses `backend/` as its Root Directory while the canonical version JSON is at repository root. Before deploying/redeploying the source containing the static `../version.json` import, verify that **Include source files outside of the Root Directory** is enabled for the existing backend service. The Vercel dashboard setting and live production `/api/version` were not independently verified in this audit. This is a production-deployment prerequisite; it is no longer an EMS-0013 upload prerequisite because that source release has already been published.
-
-## Consequences
-
-Old releases remain auditable through metadata, receipts and Git history without maintaining duplicate runnable source trees. A package can be source-published and CI-verified but not yet deployed. The Release Manager and live `/api/version` must confirm the final running version. Failed candidate preflight does not publish the source release or consume an applied version sequence.
+EMS-0014's permanent release receipt records candidate preflight success and EMS CI #73 passed on the apply commit. The owner reported EMS-0014 as live; this is owner-reported, not independently verified live API evidence. For every subsequent release, inspect the new permanent receipt, post-publication CI and separate Vercel/live version evidence. Never infer deployment from extraction or source publication.

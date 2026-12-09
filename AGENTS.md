@@ -1,40 +1,61 @@
 # EMS — AI Engineering Rules
 
-Read `HANDOFF.md` completely, then `PROJECT_MAP.md`, `AGENTS.md` and `docs/architecture/INVARIANTS.md`. The live public `main` branch and its current full SHA are the source of truth.
+These are permanent working rules. The current project state is in [`HANDOFF.md`](HANDOFF.md); product, architecture, operations and testing details live in the linked documentation. Do not duplicate those manuals here.
 
-## Source retrieval and change control
+## 1. Required start-of-task sequence
 
-1. Resolve and record the full 40-character `main` SHA before editing. Follow the retrieval fallback ladder in `HANDOFF.md` §0.1. A failed Git clone does not justify asking the owner for a repository ZIP, using a plug-in or asking the owner to run local Git.
-2. Read every complete file to be changed at that exact SHA. Compare current content and intervening commits; preserve unrelated work. Never build a full-file replacement from search snippets or stale chat content.
-3. Use repository-relative paths from `PROJECT_MAP.md`. Run `node scripts/check-project-map.mjs` after changing a path map. The checker and backend test must fail closed for missing or unsafe paths.
-4. Keep one active application source tree on `main`. Do not create copies such as `versions/EMS-####/` or runnable prior-release trees. `releases/EMS-####/` is metadata/evidence only.
-5. Every delivery updates root `HANDOFF.md` with exact source SHA, files, base/payload hashes, decisions, DDL, reproducible commands, observed results, unrun checks, evidence and next step.
+1. Resolve and record the full 40-character `main` HEAD SHA. Follow [`HANDOFF.md` §0.1](HANDOFF.md#01-verify-public-source-and-main-head). Do not rely on cached GitHub pages, a ZIP upload commit or remembered SHAs.
+2. Read `HANDOFF.md`, this file, [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), and [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md).
+3. Read every complete file to be changed at the verified source SHA, plus its imports, callers, tests and relevant workflow contract. Preserve unrelated changes.
+4. Compare the latest HANDOFF status with the actual Git history, `.ems-project.json`, release receipt, CI and (when relevant) live `/api/version`.
+5. Before editing, give the owner a concise state report and proposed file scope. The owner uses GitHub on a phone; keep required owner actions to one ZIP upload wherever the protected workflow permits it.
 
-## Version and release rules
+## 2. Source retrieval and editing
 
-1. Root `version.json` is the sole application-version authority: `version` (`EMS-####`), matching integer `sequence`, and the independent positive `backend_build` marker.
-2. `backend/backend_version.js` imports and validates that JSON. `GET /api/version`, the company About EMS view, the platform version panel and the Release Manager must report the same running application version.
-3. `.ems-project.json` is the Protocol-v3 project/release/HANDOFF registry, not a competing application-version source. Update it only through manifest `project_registry.mode: merge_current`; never delete it or replace its runtime receipt/history with a partial snapshot.
-4. A Protocol-v3 archive is named `EMS-####-<lowercase-title-slug>.zip` and goes directly in `uploads/`. Its manifest release ID/sequence, filename, root `version.json`, backend API and generated receipt must agree. Do not reuse an applied sequence or infer a new release number from a filename.
-5. Normal upload commits automatically invoke the installed updater. Do not instruct the owner to unzip files, use root `ems-update.zip`, or click **Run workflow** for a normal release. Manual dispatch is limited to an exact pending-path retry or the explicit approval of a manifest-declared DDL migration.
-6. Never include `.github/workflows/` changes in a routine update ZIP. Protected workflow changes require their own reviewed GitHub web-editor instructions.
-7. Preserve the existing platform Release Manager and protected production deployment workflow. Source publication, post-publication CI, Vercel deployment, live `/api/version` confirmation and owner acceptance are separate evidence states.
-8. Do not bump `backend_build` for documentation-only, test-only or CI-only changes. Do not claim candidate preflight/CI/deployment before observing its result.
+- The public `main` repository is the source of truth.
+- A failed Git clone is not a reason to request a repository ZIP, ask the owner to run local Git, or require a plugin. Use the fallback ladder in HANDOFF §0.1.
+- Use repository-relative paths from `PROJECT_MAP.md` and `project-map.json`.
+- Read complete current files at the immutable SHA. Never create full-file replacements from search snippets or old chat content.
+- Preserve unrelated work. Do not delete a file because its name looks odd; trace imports, tests, workflow references and runtime usage first.
+- Keep one active application tree. `releases/` is for metadata, receipts and narrowly justified audit backups, not copies of old runnable applications.
+- When a source path changes, update both project maps and all imports, tests, scripts, workflow references and documentation links in the same release.
 
-## EMS safety invariants
+## 3. Product and implementation quality
 
-1. PostgreSQL is authoritative for dispatch and clinical state. Tenant isolation depends on restricted database runtime roles and row-level security, not frontend filtering.
-2. Tenant and user identity come from authenticated server-side session/database state, never a request-supplied tenant ID.
-3. Never add patient/staff information, credentials, private keys, tokens, environment values, production database exports or confidential company data to source, ZIPs, logs, docs, screenshots or release metadata. Use invented data.
-4. A tenant-owned table requires RLS, correct tenant policies, least-privilege grants/revokes, idempotent migration behavior and restricted-role integration tests.
-5. Production DDL runs only when the schema-v3 manifest declares it and the owner explicitly approves the exact migration after candidate tests. A SQL-looking filename or uploaded ZIP is not approval.
-6. Real-time events, if/when used, are minimal invalidation hints. Authenticated REST and PostgreSQL remain authoritative; never broadcast patient identifiers, addresses, clinical fields or free text.
-7. Preserve authentication/MFA, audit-chain, immutable incident timeline, dispatch permission and mutual-aid privacy boundaries. Do not change dispatch permissions unless the owner explicitly requests and approves that separate work.
-8. EMS is not approved for real patient or staff data until the documented security, privacy, clinical, hosting and operational readiness gates are completed and the owner explicitly approves the milestone.
+- Build for real EMS workflows: dispatch, field operations, staffing, scheduling, fleet, clinical documentation, QA/QI, reports, audit, administration and integrations.
+- Improve usability and reliability, not feature count alone. Verify desktop, tablet and phone behaviour when the change affects UI.
+- Do not imitate competitor marketing claims. Research current public product evidence before making comparisons.
+- Prefer clear domain ownership and small cohesive modules over giant files, duplicate helpers or opaque dynamic DOM manipulation.
+- Add regression tests for bugs. A green build is not proof of good UX or complete workflow behaviour.
+- Do not refactor working application code merely for cosmetic naming. Use the staged roadmap and dependency audit.
 
-## Change quality and evidence
+## 4. Version and release rules
 
-- New UI needs accessible keyboard/focus behavior, touch-sized controls, loading/error/empty states and regression tests.
-- Tests must cover permitted and refused roles/tenants, not only happy paths.
-- Never weaken archive path/member/hash validation, candidate tests, migration approval, RLS or authorization to force a release through.
-- Label claims **Verified**, **Source-confirmed**, **Owner-reported** or **Unverified**. State exactly what was read, run, reported and not checked.
+- Root `version.json` is the sole application-version authority: `version`, matching integer `sequence`, and independent positive `backend_build`.
+- `backend/backend_version.js` imports and validates it. `/api/version`, company About EMS, platform version visibility and Release Manager must agree on the running version.
+- `.ems-project.json` is the Protocol v3 registry, not a second version source. Use manifest `project_registry.mode: merge_current`; never replace its runtime history with a partial snapshot.
+- Normal updates use one schema-v3 ZIP named `EMS-####-<lowercase-title-slug>.zip`, uploaded directly to `uploads/`.
+- Never ask the owner to extract files, upload inner files individually, use root `ems-update.zip`, or click **Run workflow** for an ordinary release.
+- Manual dispatch is only for the exact pending-path retry described by the workflow or explicit approval of a manifest-declared database migration.
+- Never put `.github/workflows/` in an ordinary release package. Protected workflow changes require a separate, minimal, reviewed companion edit.
+- Never copy stale per-file hashes. The installed updater derives ordinary source-file base hashes from the manifest's Git `base_commit`; retain exact HANDOFF base-member/hash metadata.
+- Each package must contain an updated HANDOFF and exact archive/manifest/payload evidence. Preserve the `merge_current` registry mode.
+- Source publication, candidate preflight, post-publication CI, Vercel deployment, live `/api/version` and owner/browser acceptance are distinct states.
+
+## 5. Safety invariants
+
+- PostgreSQL is authoritative for operational and clinical state. Tenant separation relies on restricted runtime roles, RLS and server-side tenant context.
+- Never trust a client-supplied tenant/user identifier as authorization context.
+- Preserve authentication, MFA, session controls, role checks, audit integrity, immutable incident history and mutual-aid privacy boundaries.
+- Do not change dispatch permissions or account lifecycle under unrelated work. The owner deferred permission changes during development.
+- Do not put real patient/staff data, credentials, private keys, tokens, production exports or confidential agency data into repository files, packages, screenshots, logs or tests. Use invented data only.
+- New tenant-owned tables require RLS, least-privilege grants/revokes, idempotent migration behaviour and restricted-role integration tests.
+- Production DDL requires explicit manifest declaration and separate owner approval after candidate tests. Routine releases are no-DDL.
+- Real-time messages, if enabled, are metadata-only invalidation hints. Authenticated REST/database reads remain authoritative; preserve polling/reconciliation fallback.
+- EMS is not approved for real patient or staff information until all documented readiness gates are completed and explicitly approved.
+
+## 6. Verification and delivery
+
+Use [`docs/quality/TESTING_AND_ACCEPTANCE.md`](docs/quality/TESTING_AND_ACCEPTANCE.md) for exact commands and safety limits. Use [`docs/operations/OWNER_GUIDE.md`](docs/operations/OWNER_GUIDE.md) for the phone-friendly upload procedure and [`DEPLOYMENT.md`](DEPLOYMENT.md) for technical hosting/configuration.
+
+Every delivery updates `HANDOFF.md` with the source SHA, files, manifest/hash details, decisions, DDL status, exact commands, observed results, unrun checks, evidence and next step. Never claim a test, publication or deployment that was not observed.
