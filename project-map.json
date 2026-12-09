@@ -110,7 +110,11 @@
     "docs/architecture/TARGET_ARCHITECTURE.md",
     "docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md",
     "docs/architecture/audits/EMS-0020-reference-audit.md",
-    "docs/architecture/audits/EMS-0023-reference-audit.md"
+    "docs/architecture/audits/EMS-0023-reference-audit.md",
+    "backend/routes/fleet.routes.js",
+    "backend/tests/fleet-router-module-location.test.js",
+    "docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md",
+    "docs/architecture/audits/EMS-0024-reference-audit.md"
   ],
   "features": [
     {
@@ -179,7 +183,9 @@
         "web/src/consoles/ops_console.jsx",
         "backend/routes/incidents.routes.js",
         "backend/backend_routes_example.js",
-        "backend/tests/api-client.test.js"
+        "backend/tests/api-client.test.js",
+        "backend/routes/fleet.routes.js",
+        "backend/backend_routes_fleet.js"
       ]
     },
     {
@@ -235,7 +241,10 @@
         "docs/architecture/audits/README.md",
         "docs/architecture/audits/EMS-0019-reference-audit.md",
         "docs/architecture/audits/EMS-0020-reference-audit.md",
-        "docs/architecture/audits/EMS-0023-reference-audit.md"
+        "docs/architecture/audits/EMS-0023-reference-audit.md",
+        "docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md",
+        "backend/tests/fleet-router-module-location.test.js",
+        "docs/architecture/audits/EMS-0024-reference-audit.md"
       ]
     },
     {
@@ -267,7 +276,8 @@
         "backend/backend_routes_pcr.js",
         "backend/backend_routes_pcr_detail.js",
         "backend/backend_routes_audit.js",
-        "backend/tests/incident-router-module-location.test.js"
+        "backend/tests/incident-router-module-location.test.js",
+        "backend/routes/fleet.routes.js"
       ]
     },
     {
@@ -324,7 +334,10 @@
         "docs/architecture/audits/README.md",
         "docs/architecture/audits/EMS-0019-reference-audit.md",
         "docs/architecture/audits/EMS-0020-reference-audit.md",
-        "docs/architecture/audits/EMS-0023-reference-audit.md"
+        "docs/architecture/audits/EMS-0023-reference-audit.md",
+        "docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md",
+        "backend/tests/fleet-router-module-location.test.js",
+        "docs/architecture/audits/EMS-0024-reference-audit.md"
       ]
     }
   ]

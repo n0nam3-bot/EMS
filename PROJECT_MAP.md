@@ -1,6 +1,6 @@
 # EMS Project Map
 
-This is the human navigation guide. Start here to find the correct owner for a change. The architecture and migration contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed historical source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md); the historical expanded audit is [`docs/architecture/audits/EMS-0020-reference-audit.md`](docs/architecture/audits/EMS-0020-reference-audit.md) and the current-release report is [`docs/architecture/audits/EMS-0023-reference-audit.md`](docs/architecture/audits/EMS-0023-reference-audit.md); the incident-router migration review is [`docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md). The machine-checked critical-path list is [`project-map.json`](project-map.json).
+This is the human navigation guide. Start here to find the correct owner for a change. The architecture and migration contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed historical source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md); the historical expanded audit is [`docs/architecture/audits/EMS-0020-reference-audit.md`](docs/architecture/audits/EMS-0020-reference-audit.md) and the historical incident-migration report is [`docs/architecture/audits/EMS-0023-reference-audit.md`](docs/architecture/audits/EMS-0023-reference-audit.md), and the current Fleet-migration report is [`docs/architecture/audits/EMS-0024-reference-audit.md`](docs/architecture/audits/EMS-0024-reference-audit.md); see the [`incident-router review`](docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md) and [`Fleet-router review`](docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md). The machine-checked critical-path list is [`project-map.json`](project-map.json).
 
 ## 1. Repository at a glance
 | Location | Owns | Do not use it for |
@@ -37,7 +37,7 @@ This is the human navigation guide. Start here to find the correct owner for a c
 | Platform administration | `backend/backend_routes_platform.js`, `backend/platform_release_manager.js` |
 | Incidents, calls and mutual aid | `backend/routes/incidents.routes.js`, `backend/backend_dispatch.js`; `backend/backend_routes_example.js` is a one-line compatibility re-export only. EMS-0023 moves the implementation and keeps the established API/mount contract. |
 | Agency people/admin and units | `backend/backend_routes_admin.js`, `backend/backend_routes_units.js` |
-| Scheduling and fleet | `backend/backend_routes_schedule.js`, `backend/backend_routes_fleet.js`, `backend/backend_routes_inspections.js` |
+| Scheduling and fleet | `backend/backend_routes_schedule.js`, `backend/routes/fleet.routes.js` (`backend/backend_routes_fleet.js` is a compatibility re-export), `backend/backend_routes_inspections.js` |
 | Facilities and location | `backend/backend_routes_facilities.js`, `backend/backend_routes_location.js`, `backend/backend_geocode.js` |
 | Clinical charting and QA | `backend/backend_routes_pcr.js`, `backend/backend_routes_pcr_detail.js`, `backend/backend_routes_qa.js`, `backend/backend_pcr_access.js` |
 | Compliance, reporting and audit | `backend/backend_routes_compliance.js`, `backend/backend_routes_reports.js`, `backend/backend_routes_audit.js` |
@@ -46,7 +46,7 @@ This is the human navigation guide. Start here to find the correct owner for a c
 
 Repository integrity commands:
 - `node scripts/check-project-map.mjs` — validates the declared map paths exist.
-- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. The EMS-0023 candidate test generates the post-migration report and separates production, operations and test roots; the EMS-0020 report remains historical. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) and [`ENTRYPOINT_AUDIT_MODEL.md`](docs/architecture/ENTRYPOINT_AUDIT_MODEL.md).
+- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. The EMS-0024 candidate test generates the post-migration report and separates production, operations and test roots; the EMS-0020 report remains historical. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) and [`ENTRYPOINT_AUDIT_MODEL.md`](docs/architecture/ENTRYPOINT_AUDIT_MODEL.md).
 
 Database setup and safety:
 - `backend/migrate.js` applies ordered base migrations for a fresh database; order is load-bearing.
@@ -95,6 +95,7 @@ Start with [`docs/README.md`](docs/README.md).
 | `docs/architecture/SYSTEM_OVERVIEW.md` | System layers and data flow. |
 | `docs/architecture/INVARIANTS.md` | Non-negotiable architecture, tenant, privacy and release rules. |
 | `docs/architecture/TARGET_ARCHITECTURE.md` | Proposed final directory structure, module ownership, migration gates and release boundaries. |
+| `docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md` | EMS-0024 Fleet router path migration and compatibility-alias review. |
 | `docs/architecture/SOURCE_INVENTORY.md` | Historical detailed entrypoints, route/console wiring, ownership and naming candidates. |
 | `docs/architecture/ENTRYPOINT_AUDIT_MODEL.md` | Production, operations and test root definitions and audit limitations. |
 | `docs/architecture/REFERENCE_AUDIT.md` | Commands and interpretation of the automated static reference scanner. |
@@ -124,4 +125,4 @@ Never include workflow files in an ordinary update ZIP. Protected workflow chang
 4. Run `node scripts/check-project-map.mjs` and relevant backend/web tests.
 5. Do not classify an unreferenced file as unused until the whole repository and runtime behavior have been reviewed.
 
-The EMS-0020 audit remains the historical expanded baseline; EMS-0023 regenerates the audit after the route migration. Static reachability is evidence for human review, not authority to delete files. EMS-0023 moves the incident-router implementation to `backend/routes/incidents.routes.js` and updates its server import, tests, scanner config and maps together. The old path remains a one-line re-export until a later dynamic/runtime-reference review and regression checks justify checksum-verified removal.
+The EMS-0020 audit remains the historical expanded baseline; EMS-0023 is the post-incident audit and EMS-0024 regenerates the audit after the Fleet route migration. Static reachability is evidence for human review, not authority to delete files. EMS-0023 moved the incident-router implementation to `backend/routes/incidents.routes.js`; EMS-0024 moves Fleet to `backend/routes/fleet.routes.js`. Both old paths remain one-line re-exports until separate dynamic/runtime-reference reviews and regression checks justify checksum-verified removal.

@@ -22,7 +22,7 @@ npm test
 During Protocol v3 candidate preflight, `backend/tests/repository-entrypoint-audit.test.js` writes the complete release-specific report to both:
 
 - the GitHub Actions job summary; and
-- the manifest-listed repository report [`audits/EMS-0023-reference-audit.md`](audits/EMS-0023-reference-audit.md).
+- the manifest-listed repository report [`audits/EMS-0024-reference-audit.md`](audits/EMS-0024-reference-audit.md).
 
 The backend test generates the report from the exact candidate source tree. The updater stages manifest-listed files only after the backend tests, web tests and production build pass. If a later candidate check fails, the generated report is not published as source.
 
@@ -40,7 +40,7 @@ The backend test generates the report from the exact candidate source tree. The 
 
 The current configuration identifies `backend/server.js` and `web/src/main.jsx` as production roots. It separately includes the Protocol v3 workflow's upgrade/bootstrap entrypoints, repository checking scripts, backend test patterns and web Vitest test/spec patterns. `backend/migrate.js` is discovered from the backend package's `migrate` script.
 
-The canonical incident-router implementation is `backend/routes/incidents.routes.js`. The former `backend/backend_routes_example.js` path is retained as a one-line compatibility re-export; the server composition root imports only the canonical path. The release-specific audit lists both paths so references to the alias remain visible.
+The canonical incident-router implementation is `backend/routes/incidents.routes.js`; its former `backend/backend_routes_example.js` path is a one-line compatibility re-export. EMS-0024 applies the same pattern to Fleet: `backend/routes/fleet.routes.js` is canonical and `backend/backend_routes_fleet.js` remains a one-line compatibility re-export. The server composition root imports only canonical paths; the release-specific audit lists both canonical and alias paths so remaining mentions stay visible.
 
 See [`ENTRYPOINT_AUDIT_MODEL.md`](ENTRYPOINT_AUDIT_MODEL.md) for the exact group definitions and interpretation. Pending `uploads/` packages and historical `releases/` material are excluded from active reference scanning.
 
@@ -50,6 +50,9 @@ This is a static scanner, not a complete JavaScript parser, shell interpreter, b
 
 A module reported as not statically reachable from configured groups is a **manual-review candidate only**, never a deletion recommendation. A module outside production runtime may still be required by operations or tests. Before removing, renaming or moving anything, inspect dynamic/runtime registration, package scripts, workflow references, Vite configuration, test discovery, SQL references, project maps, generated assets and actual browser behavior.
 
-## Incident-router migration status
+## Backend route migration status
 
 The production implementation now lives at `backend/routes/incidents.routes.js`; `backend/server.js` imports it and preserves its established `/api` mount position. The old path remains a one-line re-export as a precaution for opaque computed/runtime consumers that a static text/import scan cannot conclusively rule out. It has no separate business logic. Remove it only after manual dynamic-reference review and regression tests establish that no consumer remains, then use Protocol v3's exact checksum-verified deletion process.
+
+
+The Fleet router at `backend/routes/fleet.routes.js` is mounted after schedule and before reports. Its former `backend/backend_routes_fleet.js` path remains a one-line compatibility re-export. See [`FLEET_ROUTER_MIGRATION_REVIEW.md`](FLEET_ROUTER_MIGRATION_REVIEW.md) and the current generated [`audits/EMS-0024-reference-audit.md`](audits/EMS-0024-reference-audit.md).

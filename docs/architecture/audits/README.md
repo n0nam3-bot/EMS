@@ -4,6 +4,7 @@ This directory contains generated, release-specific static reference-audit repor
 
 - [`EMS-0019-reference-audit.md`](EMS-0019-reference-audit.md) is the historical production-root-only report from EMS-0019.
 - [`EMS-0020-reference-audit.md`](EMS-0020-reference-audit.md) is the historical expanded audit from EMS-0020. It separates production-runtime, operations and test entrypoints and includes CSS/SCSS import dependencies.
-- [`EMS-0023-reference-audit.md`](EMS-0023-reference-audit.md) is generated during EMS-0023 candidate preflight. It records the post-migration incident-router paths, current entrypoint groups, configured filename references and unresolved literal imports/Markdown links.
+- [`EMS-0023-reference-audit.md`](EMS-0023-reference-audit.md) is the immutable post-incident-router migration report.
+- [`EMS-0024-reference-audit.md`](EMS-0024-reference-audit.md) is generated during EMS-0024 candidate preflight. It records the post-Fleet-migration paths, current entrypoint groups, configured filename references and unresolved literal imports/Markdown links.
 
 These reports are evidence for human review. They are not proof that a module is unused and do not authorize deletion. Never rewrite an older release report to make it resemble the current tree.

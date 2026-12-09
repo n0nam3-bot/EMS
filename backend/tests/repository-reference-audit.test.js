@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { auditRepository } from "../../scripts/check-repository-references.mjs";
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const AUDIT_REPORT_RELATIVE_PATH = "docs/architecture/audits/EMS-0023-reference-audit.md";
+const AUDIT_REPORT_RELATIVE_PATH = "docs/architecture/audits/EMS-0024-reference-audit.md";
 
 async function write(root, relativePath, content) {
   const target = path.join(root, relativePath);

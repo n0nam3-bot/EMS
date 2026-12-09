@@ -5,7 +5,10 @@
     "web/src/main.jsx"
   ],
   "entrypoint_groups": {
-    "production-runtime": ["backend/server.js", "web/src/main.jsx"],
+    "production-runtime": [
+      "backend/server.js",
+      "web/src/main.jsx"
+    ],
     "operations": [
       "backend/scripts/run_upgrade.js",
       "backend/scripts/bootstrap.js",
@@ -27,7 +30,17 @@
     "web/src/EMSChromeEnhancements.jsx",
     "web/src/DispatchReliability.jsx",
     "web/src/dispatch_reliability.js",
-    "web/src/appearance_light_fixes.css"
+    "web/src/appearance_light_fixes.css",
+    "backend/routes/fleet.routes.js",
+    "backend/backend_routes_fleet.js"
   ],
-  "ignored_directories": [".git", "node_modules", ".vercel", "dist", "coverage", "uploads", "releases"]
+  "ignored_directories": [
+    ".git",
+    "node_modules",
+    ".vercel",
+    "dist",
+    "coverage",
+    "uploads",
+    "releases"
+  ]
 }

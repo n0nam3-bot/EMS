@@ -2,7 +2,7 @@
 
 **Base:** EMS-0022 apply commit `59ecceb6ed83de1b3769a7d00455d987a16695b5`.  
 **Release:** EMS-0023 · sequence 23 · backend build marker remains 20.  
-**Status in this source package:** candidate implementation and regression gates prepared; hosted EMS-0023 execution is pending upload. EMS-0022 CI #83 passed on its exact apply commit.
+**Published result:** EMS-0023 applied at `025bb848fbe19710df1484b1f3730025172b8ea1`. Its candidate preflight and post-publication EMS CI #84 passed on that exact commit, including PostgreSQL 16 + PostGIS backend tests and web tests/production build. The exact source/CI evidence is linked from the EMS-0023 deployment receipt and Actions run.
 
 ## 1. Migration decision
 
@@ -41,7 +41,7 @@ Preserve database-enforced RLS, `withTenant` context, server-derived identity, `
 
 EMS-0022 added `backend/tests/incident-router-api-regression.test.js`. Its hosted candidate backend/PostgreSQL 16 + PostGIS suite and post-publication EMS CI #83 passed on exact apply commit `59ecceb6ed83de1b3769a7d00455d987a16695b5`. The test uses invented fixture tenants/users/incidents and covers owner detail access, missing/ungranted cross-tenant 404s, dispatcher denial and denied-action audit, the 72-hour validation, supervisor grants, assisting-tenant list/detail redaction and view audits, cross-tenant revoke refusal, dispatcher revoke denial and immediate access removal after owner revocation.
 
-EMS-0023 adds `backend/tests/incident-router-module-location.test.js`, which verifies that the old path re-exports the same router instance and that the server retains the required canonical import and exact mount order. The richer `repository-entrypoint-audit.test.js` also asserts production reachability of the canonical module, absence of a server import from the alias, and the alias's re-export-only status. The release-specific static audit is written to [`audits/EMS-0023-reference-audit.md`](audits/EMS-0023-reference-audit.md) during candidate preflight. These EMS-0023 tests and audit are pending hosted execution until upload.
+EMS-0023 adds `backend/tests/incident-router-module-location.test.js`, which verifies that the old path re-exports the same router instance and that the server retains the required canonical import and exact mount order. The richer `repository-entrypoint-audit.test.js` also asserts production reachability of the canonical module, absence of a server import from the alias, and the alias's re-export-only status. The release-specific static audit is written to [`audits/EMS-0023-reference-audit.md`](audits/EMS-0023-reference-audit.md) during candidate preflight. The EMS-0023 candidate preflight generated the immutable `audits/EMS-0023-reference-audit.md` report. Post-publication EMS CI #84 also passed on the exact EMS-0023 apply commit.
 
 ## 5. Compatibility alias and removal gate
 
@@ -52,6 +52,6 @@ Remove `backend/backend_routes_example.js` only after a later manual dynamic/run
 ## 6. Audit interpretation
 
 - EMS-0019 and EMS-0020 reports are immutable historical snapshots. Their old paths and counts must not be presented as current references.
-- EMS-0023's generated report is the current post-migration static reference audit. It is evidence for human review, not a complete runtime trace or deletion authorization.
+- EMS-0023's generated report is the immutable post-incident-migration static reference audit; EMS-0024 generates the current post-Fleet-migration report. It is evidence for human review, not a complete runtime trace or deletion authorization.
 - The legacy alias appears in the configured reference-target report by design. A match in its own explanatory comment is expected; a production `server.js` import of the old path is not.
 - No database migration, DDL, role/permission change, deployment-workflow change or unrelated application refactor is included.

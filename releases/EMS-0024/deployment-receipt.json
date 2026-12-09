@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0024-fleet-router-route-organization.zip",
+  "archive_sha256": "020a22f62c7332976d388a41bbd4d20198c55a9bff1e5272e1e063729f8e3f41",
+  "github_run_attempt": "1",
+  "github_run_id": "48341882873",
+  "handoff_revision": 24,
+  "main_head_before_apply": "c7b1fca7eaa8f5e504f0c8850f9d00e0d957ce69",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T15:54:33+00:00",
+  "release_id": "EMS-0024",
+  "release_sequence": 24,
+  "requires_database": false,
+  "source_base_commit": "025bb848fbe19710df1484b1f3730025172b8ea1",
+  "title": "Fleet Router Route Organization"
+}

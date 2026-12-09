@@ -27,7 +27,7 @@ import qaRoutes from "./backend_routes_qa.js";
 import inspectionRoutes from "./backend_routes_inspections.js";
 import facilityRoutes from "./backend_routes_facilities.js";
 import scheduleRoutes from "./backend_routes_schedule.js";
-import fleetRoutes from "./backend_routes_fleet.js";
+import fleetRoutes from "./routes/fleet.routes.js";
 import reportRoutes from "./backend_routes_reports.js";
 import incidentRoutes from "./routes/incidents.routes.js";
 import locationRoutes from "./backend_routes_location.js";

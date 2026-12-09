@@ -1,14 +1,14 @@
 # EMS Source Inventory and Dependency Guide
 
 **Detailed wiring snapshot:** [`5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b`](https://github.com/n0nam3-bot/EMS/commit/5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b) — EMS-0018 apply commit.  
-**Historical expanded dependency audit:** [`EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md), generated at EMS-0020 source commit `f38cfc51f3cc01fa68ad0ef85eb9916d51126cdf`. **Current release audit:** [`EMS-0023-reference-audit.md`](audits/EMS-0023-reference-audit.md), generated from the post-migration candidate tree.  
-**Historical wiring snapshot:** EMS-0018 (`5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b`). **Current application baseline after EMS-0023:** release sequence 23 · backend build marker 20.
+**Historical expanded dependency audit:** [`EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md), generated at EMS-0020 source commit `f38cfc51f3cc01fa68ad0ef85eb9916d51126cdf`. **Current release audit:** [`EMS-0024-reference-audit.md`](audits/EMS-0024-reference-audit.md), generated from the post-Fleet-migration candidate tree.  
+**Historical wiring snapshot:** EMS-0018 (`5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b`). **Current application baseline after EMS-0024:** release sequence 24 · backend build marker 20.
 
-This document preserves the detailed route registration, browser entrypoint, console composition and shared-module ownership observed at EMS-0018. Its original route-path table is historical. EMS-0023 relocates the incident-router implementation to `backend/routes/incidents.routes.js`; the former `backend/backend_routes_example.js` path is now a one-line compatibility re-export. Current static measurements belong to the release-specific [`EMS-0023-reference-audit.md`](audits/EMS-0023-reference-audit.md), not to the EMS-0020 snapshot. No file is declared orphaned or safe to delete from static reachability alone.
+This document preserves the detailed route registration, browser entrypoint, console composition and shared-module ownership observed at EMS-0018. Its original route-path table is historical. EMS-0023 relocates the incident-router implementation to `backend/routes/incidents.routes.js`; EMS-0024 relocates the Fleet router to `backend/routes/fleet.routes.js`. Their former root-level paths remain one-line compatibility re-exports. Current static measurements belong to the release-specific [`EMS-0024-reference-audit.md`](audits/EMS-0024-reference-audit.md), not to the EMS-0020 snapshot. No file is declared orphaned or safe to delete from static reachability alone.
 
 ## 0. Audit history and current route placement
 
-The EMS-0020 historical report scanned 140 repository files and 84 source modules, resolved 169 static relative dependencies with zero unresolved imports, and checked 117 Markdown links with zero unresolved local links. It recorded 57 production-runtime reachable modules, 38 operations reachable modules and 73 test reachable modules. Those group counts overlap and are not unique file totals. The EMS-0023 report is the current post-migration audit; do not carry EMS-0020 counts forward as current.
+The EMS-0020 historical report scanned 140 repository files and 84 source modules, resolved 169 static relative dependencies with zero unresolved imports, and checked 117 Markdown links with zero unresolved local links. It recorded 57 production-runtime reachable modules, 38 operations reachable modules and 73 test reachable modules. Those group counts overlap and are not unique file totals. The EMS-0023 report is the historical post-incident migration audit; EMS-0024 generates the current post-Fleet migration audit. Do not carry EMS-0020 or EMS-0023 counts forward as current.
 
 Important manual-review results:
 - `backend/api-client.js` is used by backend tests; `backend/migrate.js` is an operational `npm run migrate` entrypoint and is also imported by backend tests. Retain both.
@@ -72,7 +72,7 @@ The following 16 route modules were imported and mounted by `server.js` at the E
 | `backend_routes_inspections.js` | Vehicle and other inspection operations. |
 | `backend_routes_facilities.js` | Saved agency facilities. |
 | `backend_routes_schedule.js` | Shift and schedule operations. |
-| `backend_routes_fleet.js` | Vehicle/fleet operations. |
+| `backend/routes/fleet.routes.js` (`backend/backend_routes_fleet.js` compatibility alias) | Vehicle/fleet operations; canonical path after EMS-0024. |
 | `backend_routes_reports.js` | Operational and response reporting; source comments explicitly exclude patient/contact/narrative fields from report output. |
 | `backend_routes_location.js` | Unit-location reporting and geocoding; checks that the reporter is assigned to the unit and broadcasts status changes when Socket.IO is available. |
 | `backend_routes_units.js` | Unit listing and status transitions; transition rules are delegated to `backend_dispatch.js`. |
@@ -103,7 +103,7 @@ These are shared services, not independent HTTP routers. Do not rename or reloca
 
 ## 4. Tests, build and repository guardrails
 
-EMS-0022 added `backend/tests/incident-router-api-regression.test.js` to the existing `backend/package.json` `tests/*.test.js` glob. EMS CI #83 passed on the EMS-0022 apply commit, including the PostgreSQL 16 + PostGIS backend suite that executes this test. EMS-0023 adds `backend/tests/incident-router-module-location.test.js`, which asserts that the legacy alias and canonical route resolve to the same router instance and that `server.js` preserves the required mount order. The EMS-0023 full hosted candidate tests remain pending until this release is uploaded.
+EMS-0022 added `backend/tests/incident-router-api-regression.test.js` to the existing `backend/package.json` `tests/*.test.js` glob. EMS CI #83 passed on the EMS-0022 apply commit, including the PostgreSQL 16 + PostGIS backend suite that executes this test. EMS-0023 adds `backend/tests/incident-router-module-location.test.js`; EMS CI #84 passed on exact EMS-0023 apply commit `025bb848fbe19710df1484b1f3730025172b8ea1`. EMS-0024 adds `backend/tests/fleet-router-module-location.test.js` and preserves the existing PostGIS-backed `backend/tests/manning.test.js` API behavior coverage. Its full hosted candidate tests must be verified from Actions after upload.
 
 | Path | Role |
 |---|---|
@@ -128,6 +128,7 @@ These are candidates for later work, not automatic rename/delete instructions.
 | `web/src/DispatchReliability.jsx` and `web/src/dispatch_reliability.js` | Both are active and imported by `main.jsx`; one is the React UI component and the other installs reliability/fetch instrumentation. Similar names do not mean duplicate implementations. | Keep both until contracts and tests are documented; consider clearer component/service naming only with reference proof. |
 | `web/src/appearance.css` and `web/src/appearance_light_fixes.css` | Both are active stylesheets; the supplemental file contains Light-mode overrides. | Consolidate only after selector ownership is mapped and Dark/Light browser regression coverage exists. |
 | `web/src/App.jsx` | Central session/navigation composition and all 11 view registrations. | Consider extracting session/navigation/view registry in a later module-boundary phase; keep role visibility separate from server authorization. |
+| `backend/backend_routes_fleet.js` and `backend/backend_routes_example.js` | Compatibility re-export paths only after EMS-0023/EMS-0024; no route logic should be added to aliases. | Retain until each receives a separate dynamic/runtime-reference review and exact checksum-verified removal gate. |
 | `backend/backend_routes_admin.js` | Broad agency/personnel/staffing responsibility; a candidate for finer domain boundaries, not a confirmed defect. | Measure route groups, shared helpers and tests before splitting. |
 | `backend/README.md` | The EMS-0020 source said health build marker 14 while `backend/server.js` returned build marker 20 and root `version.json` declared backend build 20. EMS-0021 corrects this documentation mismatch. | Root `version.json` remains the version authority; do not create a separate backend version source. |
 
@@ -137,14 +138,14 @@ No source file is classified as confirmed orphaned or safe to delete. The EMS-00
 
 ## 6. Project-map coverage history
 
-The original project map listed only a subset of the server-mounted routers and omitted several directly imported browser modules and consoles. EMS-0016 expanded the observed backend route modules, shared services, browser entrypoint, 11 consoles, active styles/shell helpers and source inventory in both human and machine maps. EMS-0019 added the durable versioned audit-report location. EMS-0020 expanded the report to production, operations and test roots and CSS/SCSS imports. EMS-0021 published the target architecture contract and synchronized human navigation without moving application paths. EMS-0022 added API regression coverage and the hosted EMS CI #83 passed. EMS-0023 moved the implementation to the canonical `backend/routes/incidents.routes.js` path, updated dependent references, added a one-line legacy alias and publishes a release-specific post-migration audit.
+The original project map listed only a subset of the server-mounted routers and omitted several directly imported browser modules and consoles. EMS-0016 expanded the observed backend route modules, shared services, browser entrypoint, 11 consoles, active styles/shell helpers and source inventory in both human and machine maps. EMS-0019 added the durable versioned audit-report location. EMS-0020 expanded the report to production, operations and test roots and CSS/SCSS imports. EMS-0021 published the target architecture contract and synchronized human navigation without moving application paths. EMS-0022 added API regression coverage and the hosted EMS CI #83 passed. EMS-0023 moved the incident implementation to `backend/routes/incidents.routes.js`; EMS-0024 moves Fleet to `backend/routes/fleet.routes.js`. Both retain their previous paths as re-export aliases, update dependent references and publish release-specific audits.
 
 `check-project-map.mjs` remains a path-existence/schema checker. The reference scanner adds literal import, configured filename-reference, local Markdown-link and static reachability checks. See [`REFERENCE_AUDIT.md`](REFERENCE_AUDIT.md). Its output is review evidence, not authority to delete files.
 
 ## 7. Audit boundary and next actions
 
 - **Verified detailed wiring snapshot:** `server.js` imports/mounts 16 routers; `main.jsx` imports the browser shell/reliability helpers; `App.jsx` registers 11 consoles. This inventory is anchored to EMS-0018 and must be refreshed when source paths or registrations change.
-- **Latest automated audit:** EMS-0023 distinguishes production runtime, operations and tests, includes CSS/SCSS `@import` edges and references both the canonical route and legacy alias in [`audits/EMS-0023-reference-audit.md`](audits/EMS-0023-reference-audit.md). EMS-0020 remains a historical snapshot.
+- **Latest automated audit:** EMS-0024 distinguishes production runtime, operations and tests, includes CSS/SCSS `@import` edges and references both canonical backend route modules and their legacy aliases in [`audits/EMS-0024-reference-audit.md`](audits/EMS-0024-reference-audit.md). EMS-0019, EMS-0020 and EMS-0023 reports remain historical snapshots.
 - **Manual review remains required:** computed/dynamic imports, runtime reflection, command wrappers, generated assets, SQL references and browser behavior.
-- **Next source migration candidate:** review other backend route domains and shared services one at a time; do not remove the incident-router alias until its separate dynamic/runtime review gate is satisfied.
+- **Next source migration candidate:** after reviewing the generated EMS-0024 report, assess the schedule/inspection route boundaries one domain at a time. Do not remove either route alias until its separate dynamic/runtime review gate is satisfied.
 - **Not proven:** dynamic/generated references, runtime reflection, complete browser behavior or that any file is safe to delete.

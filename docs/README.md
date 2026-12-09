@@ -9,8 +9,8 @@ Use this page to find the right document. Each document should have one clear re
 | A new AI chat or developer | [`../HANDOFF.md`](../HANDOFF.md), [`../AGENTS.md`](../AGENTS.md), then [`../PROJECT_MAP.md`](../PROJECT_MAP.md) |
 | Learning what EMS is intended to do | [`product/PRODUCT_OVERVIEW.md`](product/PRODUCT_OVERVIEW.md) |
 | Understanding system boundaries | [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) and [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md) |
-| Finding source files and their entrypoint relationships | [`architecture/SOURCE_INVENTORY.md`](architecture/SOURCE_INVENTORY.md), [`architecture/audits/EMS-0023-reference-audit.md`](architecture/audits/EMS-0023-reference-audit.md) and [`../PROJECT_MAP.md`](../PROJECT_MAP.md) |
-| Understanding the intended final structure and migration order | [`architecture/TARGET_ARCHITECTURE.md`](architecture/TARGET_ARCHITECTURE.md) and [`architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md) |
+| Finding source files and their entrypoint relationships | [`architecture/SOURCE_INVENTORY.md`](architecture/SOURCE_INVENTORY.md), [`architecture/audits/EMS-0024-reference-audit.md`](architecture/audits/EMS-0024-reference-audit.md) and [`../PROJECT_MAP.md`](../PROJECT_MAP.md) |
+| Understanding the intended final structure and migration order | [`architecture/TARGET_ARCHITECTURE.md`](architecture/TARGET_ARCHITECTURE.md) and [`architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md), [`architecture/FLEET_ROUTER_MIGRATION_REVIEW.md`](architecture/FLEET_ROUTER_MIGRATION_REVIEW.md) |
 | Auditing imports, references and possible rename candidates | [`architecture/REFERENCE_AUDIT.md`](architecture/REFERENCE_AUDIT.md) and [`architecture/ENTRYPOINT_AUDIT_MODEL.md`](architecture/ENTRYPOINT_AUDIT_MODEL.md) |
 | Running or reviewing tests | [`quality/TESTING_AND_ACCEPTANCE.md`](quality/TESTING_AND_ACCEPTANCE.md) |
 | Reviewing deployment/configuration | [`../DEPLOYMENT.md`](../DEPLOYMENT.md) |
@@ -24,12 +24,14 @@ Use this page to find the right document. Each document should have one clear re
 ### Architecture
 - [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) — browser/API/database flow, hosting and version/release boundaries.
 - [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md) — rules every change must preserve.
-- [`architecture/TARGET_ARCHITECTURE.md`](architecture/TARGET_ARCHITECTURE.md) — proposed destination tree, module ownership, migration gates and safety constraints; no source move is implied.
-- [`architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0023 route-path migration, compatibility-alias rationale, behavior invariants and future alias-removal gate.
+- [`architecture/TARGET_ARCHITECTURE.md`](architecture/TARGET_ARCHITECTURE.md) — destination tree, module ownership, completed and upcoming migration gates, and safety constraints.
+- [`architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0023 incident route-path migration and alias-removal gate.
+- [`architecture/FLEET_ROUTER_MIGRATION_REVIEW.md`](architecture/FLEET_ROUTER_MIGRATION_REVIEW.md) — EMS-0024 Fleet route-path migration, existing behavior coverage and compatibility-alias gate.
 - [`architecture/SOURCE_INVENTORY.md`](architecture/SOURCE_INVENTORY.md) — detailed route/console wiring snapshot and naming candidates, with its historical audit baseline identified.
 - [`architecture/ENTRYPOINT_AUDIT_MODEL.md`](architecture/ENTRYPOINT_AUDIT_MODEL.md) — how production, operations and test roots are classified.
 - [`architecture/REFERENCE_AUDIT.md`](architecture/REFERENCE_AUDIT.md) — run the static reference scanner and interpret findings safely.
-- [`architecture/audits/EMS-0023-reference-audit.md`](architecture/audits/EMS-0023-reference-audit.md) — current release's generated post-migration reference audit.
+- [`architecture/audits/EMS-0024-reference-audit.md`](architecture/audits/EMS-0024-reference-audit.md) — current candidate report generated after the Fleet route move.
+- [`architecture/audits/EMS-0023-reference-audit.md`](architecture/audits/EMS-0023-reference-audit.md) — immutable post-incident migration audit.
 - [`architecture/audits/EMS-0020-reference-audit.md`](architecture/audits/EMS-0020-reference-audit.md) — preserved historical expanded audit baseline; do not treat its counts as current.
 
 ### Operations
