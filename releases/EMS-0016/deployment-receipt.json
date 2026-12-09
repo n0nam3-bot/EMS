@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0016-source-inventory-and-dependency-map.zip",
+  "archive_sha256": "c97258f0d4ea703771273f10c9481bf36a95905e94e1be9542bf6ed74e019c36",
+  "github_run_attempt": "1",
+  "github_run_id": "48220095409",
+  "handoff_revision": 16,
+  "main_head_before_apply": "7a1ed559736b9bfb109cd3eafb0ba0158a3f6e08",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T03:21:48+00:00",
+  "release_id": "EMS-0016",
+  "release_sequence": 16,
+  "requires_database": false,
+  "source_base_commit": "0c3422690694fa63fc9f569c2ef032187aa14f7e",
+  "title": "Source inventory and dependency map"
+}

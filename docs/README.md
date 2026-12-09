@@ -10,6 +10,7 @@ Use this page to find the right document. Each document should have one clear re
 | A new AI chat or developer | [`../HANDOFF.md`](../HANDOFF.md), [`../AGENTS.md`](../AGENTS.md), then [`../PROJECT_MAP.md`](../PROJECT_MAP.md) |
 | Learning what EMS is intended to do | [`product/PRODUCT_OVERVIEW.md`](product/PRODUCT_OVERVIEW.md) |
 | Understanding system boundaries | [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) and [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md) |
+| Finding source files and their entrypoint relationships | [`architecture/SOURCE_INVENTORY.md`](architecture/SOURCE_INVENTORY.md) and [`../PROJECT_MAP.md`](../PROJECT_MAP.md) |
 | Running or reviewing tests | [`quality/TESTING_AND_ACCEPTANCE.md`](quality/TESTING_AND_ACCEPTANCE.md) |
 | Reviewing deployment/configuration | [`../DEPLOYMENT.md`](../DEPLOYMENT.md) |
 | Planning the next work | [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) |
@@ -22,6 +23,7 @@ Use this page to find the right document. Each document should have one clear re
 ### Architecture
 - [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) — browser/API/database flow, hosting and version/release boundaries.
 - [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md) — rules every change must preserve.
+- [`architecture/SOURCE_INVENTORY.md`](architecture/SOURCE_INVENTORY.md) — observed backend route registration, browser entrypoint, console wiring, shared services and naming candidates.
 
 ### Operations
 - [`operations/OWNER_GUIDE.md`](operations/OWNER_GUIDE.md) — the normal mobile upload flow and what to inspect after it.

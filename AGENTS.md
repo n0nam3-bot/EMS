@@ -5,7 +5,7 @@ These are permanent working rules. The current project state is in [`HANDOFF.md`
 ## 1. Required start-of-task sequence
 
 1. Resolve and record the full 40-character `main` HEAD SHA. Follow [`HANDOFF.md` §0.1](HANDOFF.md#01-verify-public-source-and-main-head). Do not rely on cached GitHub pages, a ZIP upload commit or remembered SHAs.
-2. Read `HANDOFF.md`, this file, [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), and [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md).
+2. Read `HANDOFF.md`, this file, [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md), and [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md). The inventory is an entrypoint guide, not proof that every reverse reference has been searched.
 3. Read every complete file to be changed at the verified source SHA, plus its imports, callers, tests and relevant workflow contract. Preserve unrelated changes.
 4. Compare the latest HANDOFF status with the actual Git history, `.ems-project.json`, release receipt, CI and (when relevant) live `/api/version`.
 5. Before editing, give the owner a concise state report and proposed file scope. The owner uses GitHub on a phone; keep required owner actions to one ZIP upload wherever the protected workflow permits it.

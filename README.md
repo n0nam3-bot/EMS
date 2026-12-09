@@ -11,6 +11,7 @@ EMS is a multi-tenant web platform for emergency medical services agencies. It c
 | Current operating status | [`HANDOFF.md`](HANDOFF.md) |
 | Product and documentation index | [`docs/README.md`](docs/README.md) |
 | Human-readable source map | [`PROJECT_MAP.md`](PROJECT_MAP.md) |
+| Detailed source/dependency inventory | [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md) |
 | AI engineering rules | [`AGENTS.md`](AGENTS.md) |
 | Deployment reference | [`DEPLOYMENT.md`](DEPLOYMENT.md) |
 
@@ -50,7 +51,7 @@ Read [`docs/architecture/SYSTEM_OVERVIEW.md`](docs/architecture/SYSTEM_OVERVIEW.
 - **Owner using a phone:** [`Mobile owner guide`](docs/operations/OWNER_GUIDE.md)
 - **New developer or AI chat:** [`HANDOFF.md`](HANDOFF.md), then [`AGENTS.md`](AGENTS.md) and [`PROJECT_MAP.md`](PROJECT_MAP.md)
 - **How the product is intended to work:** [`Product overview`](docs/product/PRODUCT_OVERVIEW.md)
-- **How the system is structured:** [`System overview`](docs/architecture/SYSTEM_OVERVIEW.md) and [`safety invariants`](docs/architecture/INVARIANTS.md)
+- **How the system is structured:** [`System overview`](docs/architecture/SYSTEM_OVERVIEW.md), [`safety invariants`](docs/architecture/INVARIANTS.md) and [`source inventory`](docs/architecture/SOURCE_INVENTORY.md)
 - **How to run tests:** [`Testing and acceptance`](docs/quality/TESTING_AND_ACCEPTANCE.md)
 - **What remains to be built:** [`Roadmap`](docs/roadmap/ROADMAP.md)
 

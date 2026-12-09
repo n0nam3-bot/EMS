@@ -1,109 +1,126 @@
 # EMS Project Map
 
-This is the human navigation map for the repository. It explains **where to look and which file owns what**. The companion [`project-map.json`](project-map.json) is the machine-checked list of critical paths and feature-to-file relationships. Keep both maps aligned whenever paths or ownership change.
+This is the human navigation guide. Start here to find the correct owner for a change. The detailed static wiring and naming findings are in [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md); the machine-checked path list is [`project-map.json`](project-map.json).
 
 ## 1. Repository at a glance
 
-| Location | Responsibility | What belongs here |
+| Location | Owns | Do not use it for |
 |---|---|---|
-| `backend/` | API and data services | Express server, authentication, database access, domain routes, migrations, upgrade/bootstrap scripts and integration tests. |
-| `web/` | Browser application | React app shell, shared API client, role-specific consoles, maps, appearance and browser tests. |
-| `docs/` | Human product/engineering manuals | Product intent, architecture, feature context, decisions, operations, quality and roadmap. |
-| `scripts/` | Repository maintenance | Path-map and documentation validation helpers. |
-| `.github/workflows/` | Protected automation | Upload validation/publication, continuous integration and production deployment. Do not include these files in routine update ZIPs. |
-| `uploads/` | Temporary update inbox | Exactly one pending schema-v3 release ZIP at a time, uploaded directly by the owner. |
-| `releases/EMS-####/` | Release evidence | Manifest, changelog, receipt and explicitly justified audit backup. Not a second application tree. |
+| `backend/` | Express API, database access, auth, domain routes, migrations and backend tests. | Browser UI or release history. |
+| `web/` | React/Vite app, consoles, shared components, styles and browser tests. | Authorization decisions or tenant enforcement. |
+| `docs/` | Product, architecture, features, decisions, operations, quality, roadmap and history. | Source implementation. |
+| `scripts/` | Repository checks and maintenance helpers. | Application request handling. |
+| `.github/workflows/` | Protected update, CI and production-deployment automation. | Normal application ZIP payloads. |
+| `uploads/` | One pending Protocol v3 ZIP inbox. | Permanent release archive storage. |
+| `releases/EMS-####/` | Manifest, changelog, deployment receipt and narrowly justified backups. | Duplicate runnable application versions. |
 
 ## 2. Root files and authority
 
-| File | Responsibility | Do not use it for |
-|---|---|---|
-| `README.md` | Project introduction and navigation for humans. | Detailed release procedures or current chat state. |
-| `AGENTS.md` | Permanent AI engineering, safety and release rules. | A chronological status log. |
-| `HANDOFF.md` | Concise current project state, verified evidence, decisions and next actions. | A full copy of every manual or every historical conflict. |
-| `version.json` | Sole application version (`version`, `sequence`, `backend_build`). | Protocol registry state. |
-| `.ems-project.json` | Protocol v3 project/release/HANDOFF registry and generated release history. | A second app version authority or hand-written replacement snapshot. |
-| `PROJECT_MAP.md` | Human-readable ownership and navigation. | Machine validation input. |
-| `project-map.json` | Machine-readable critical paths and feature path associations. | Human onboarding. |
-| `DEPLOYMENT.md` | Technical Vercel, CI, database and runtime operations reference. | The owner's mobile upload walkthrough. |
-| `vercel.json` | Vercel routing/build configuration. | Application feature logic. |
-
-## 3. Backend ownership
-
-| File/path | Responsibility |
+| File | Owns |
 |---|---|
-| `backend/server.js` | Express application entry point and route/service wiring. |
-| `backend/backend_db.js` | PostgreSQL connection, transaction and tenant context patterns. |
-| `backend/backend_auth.js` | Company/platform authentication and session-related API logic. |
-| `backend/backend_mfa.js` | Authenticator MFA and recovery-related logic. |
-| `backend/backend_dispatch.js` | Dispatch domain/service behaviour. |
-| `backend/backend_geocode.js` | Address/geocoding integration. |
-| `backend/backend_routes_example.js` | **Despite its misleading name, this is real application route code**, including incident/call lifecycle, assignment and mutual-aid areas. Do not treat it as a sample or safe-to-delete file. A rename is a Phase 2 task after all imports and references are traced. |
-| `backend/backend_routes_reports.js` | Reports and audit-related route ownership. |
-| `backend/backend_routes_admin.js` | Company administration and personnel-related endpoints. |
-| `backend/backend_routes_units.js` | Unit, crew and operational endpoints. |
-| `backend/backend_routes_platform.js` | Platform-administration endpoints. |
-| `backend/backend_version.js` | Reads and validates root `version.json`; powers `/api/version`. |
-| `backend/platform_release_manager.js` | Server-side Release Manager integration and release/deployment coordination. |
-| `backend/migrate.js` | Ordered base migrations for a fresh database. Order is load-bearing. |
-| `backend/migrations/` | Versioned SQL schema changes. Do not rewrite historical migrations casually. |
-| `backend/scripts/` | Existing-schema upgrade and bootstrap utilities. Read each script before using it; some operations are deliberately privileged/destructive. |
-| `backend/tests/` | Backend unit/integration tests. PostgreSQL/PostGIS tests require a disposable database. |
-| `backend/README.md` | Backend-specific setup, role and test guidance. |
+| `README.md` | Human introduction and navigation. |
+| `AGENTS.md` | Permanent AI engineering, safety and release instructions. |
+| `HANDOFF.md` | Current verified project state, evidence, risks and next action. |
+| `version.json` | Sole application version: release ID, sequence and backend build marker. |
+| `.ems-project.json` | Protocol v3 release/HANDOFF registry; not a second app-version authority. |
+| `PROJECT_MAP.md` | Human-readable source navigation. |
+| `project-map.json` | Machine-readable critical paths and feature relationships. |
+| `DEPLOYMENT.md` | Technical Vercel, CI, database and deployment configuration. |
+| `vercel.json` | Vercel routing/build configuration. |
 
-## 4. Web ownership
+## 3. Backend: start at `backend/server.js`
 
-| File/path | Responsibility |
+`server.js` imports and mounts 16 routers under `/api`. See the detailed table in [`SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md#2-backend-startup-and-route-registration).
+
+| Area | Primary files |
 |---|---|
-| `web/src/App.jsx` | Application shell, session-aware navigation and console composition. |
-| `web/src/api.js` | Shared browser API client. |
-| `web/src/components/ems_version.jsx` | Company About EMS and shared platform version presentation. |
-| `web/src/components/release_manager.jsx` | Platform Release Manager interface. |
-| `web/src/consoles/dispatch_console.jsx` | Dispatch screen and call queue. |
-| `web/src/consoles/call_form.jsx` | New/edit call intake form. |
-| `web/src/consoles/map_kit.jsx` | Map, address selection and map interaction helpers. |
-| `web/src/consoles/team_console.jsx` | Personnel, unit and team administration UI. |
-| `web/src/consoles/ops_console.jsx` | Unit crewing and operations UI. |
-| `web/src/consoles/schedule_console.jsx` | Schedule UI. |
-| `web/src/consoles/reports_console.jsx` | Reports UI. |
-| `web/src/appearance_preferences.js` / `appearance.css` | Theme preference and shared appearance rules. |
-| `web/src/appearance_light_fixes.css` | Supplemental Light-mode override stylesheet. Its selectors/imports should be audited during Phase 2 before consolidation or removal. |
-| `web/src/EMSChromeEnhancements.jsx` | Application-shell enhancement module; inspect imports/callers before refactoring. |
-| `web/src/DispatchReliability.jsx` and `dispatch_reliability.js` | Dispatch freshness/reliability UI and supporting logic. |
-| `web/src/__tests__/` | Browser/component regression tests, including version visibility. |
-| `web/vite.config.js` | Vite build and Vitest configuration. |
+| Application bootstrap and routing | `backend/server.js` |
+| Authentication and MFA | `backend/backend_auth.js`, `backend/backend_mfa.js`, `backend/backend_routes_auth.js` |
+| Platform administration | `backend/backend_routes_platform.js`, `backend/platform_release_manager.js` |
+| Incidents, calls and mutual aid | `backend/backend_routes_example.js`, `backend/backend_dispatch.js` — the `example` filename is misleading; this is real incident routing. |
+| Agency people/admin and units | `backend/backend_routes_admin.js`, `backend/backend_routes_units.js` |
+| Scheduling and fleet | `backend/backend_routes_schedule.js`, `backend/backend_routes_fleet.js`, `backend/backend_routes_inspections.js` |
+| Facilities and location | `backend/backend_routes_facilities.js`, `backend/backend_routes_location.js`, `backend/backend_geocode.js` |
+| Clinical charting and QA | `backend/backend_routes_pcr.js`, `backend/backend_routes_pcr_detail.js`, `backend/backend_routes_qa.js`, `backend/backend_pcr_access.js` |
+| Compliance, reporting and audit | `backend/backend_routes_compliance.js`, `backend/backend_routes_reports.js`, `backend/backend_routes_audit.js` |
+| Shared data, audit and events | `backend/backend_db.js`, `backend/backend_audit.js`, `backend/backend_websocket.js` |
+| Version visibility | `backend/backend_version.js` reads root `version.json`. |
 
-## 5. Documentation ownership
+Database setup and safety:
 
-Start at [`docs/README.md`](docs/README.md). Its pages have one job each:
+- `backend/migrate.js` applies ordered base migrations for a fresh database; order is load-bearing.
+- `backend/scripts/upgrade.js` and its helpers are for an existing database.
+- `backend/migrations/` contains SQL schema history; do not casually rewrite or reorder it.
+- `backend/tests/` contains unit/integration tests. Database integration tests require a disposable PostgreSQL/PostGIS database.
+- `backend/README.md` is the backend setup and API guide. Its health-build paragraph currently needs a follow-up correction: source reports build 20 while that paragraph says 14.
 
-| Document | What it owns |
+## 4. Web: start at `web/src/main.jsx`
+
+`web/index.html` loads `web/src/main.jsx`. The bootstrap imports the storage shim, base/theme styles, `App.jsx`, `EMSChromeEnhancements.jsx`, `DispatchReliability.jsx` and `dispatch_reliability.js`.
+
+`App.jsx` owns the session-aware shell and registers 11 screens:
+
+| Screen | File |
 |---|---|
-| `docs/product/PRODUCT_OVERVIEW.md` | Product purpose, user groups, screen scope and readiness boundary. |
-| `docs/architecture/SYSTEM_OVERVIEW.md` | System components, request/data flow, deployment and trust boundaries. |
-| `docs/architecture/INVARIANTS.md` | Non-negotiable architecture, tenant, privacy and release safety rules. |
-| `docs/decisions/` | Accepted decisions and their rationale/consequences. |
-| `docs/features/` | Detailed workflows and acceptance requirements for individual features. |
-| `docs/operations/OWNER_GUIDE.md` | Phone-friendly one-ZIP owner procedure. |
-| `docs/operations/UPDATE_PROCESS.md` | Short pointer to the canonical owner and technical runbooks; not a duplicate manual. |
-| `docs/quality/TESTING_AND_ACCEPTANCE.md` | Reproducible checks, test safety and acceptance evidence. |
-| `docs/roadmap/ROADMAP.md` | Priorities and the evidence needed to close each item. |
-| `docs/history/` | Historical documentation that is no longer current but remains useful for context. |
+| Dispatch | `web/src/consoles/dispatch_console.jsx` |
+| OPS | `web/src/consoles/ops_console.jsx` |
+| Schedule | `web/src/consoles/schedule_console.jsx` |
+| Field Unit | `web/src/consoles/field_unit_console.jsx` |
+| ePCR | `web/src/consoles/epcr_charting.jsx` |
+| QA/QI | `web/src/consoles/qa_console.jsx` |
+| Reports | `web/src/consoles/reports_console.jsx` |
+| Audit Trail | `web/src/consoles/audit_console.jsx` |
+| Compliance | `web/src/consoles/compliance_console.jsx` |
+| Team | `web/src/consoles/team_console.jsx` |
+| Platform | `web/src/consoles/platform_console.jsx` |
 
-## 6. Workflow ownership
+Shared UI and runtime helpers:
 
-| File | Trigger/purpose |
+- `web/src/api.js` — shared API client.
+- `web/src/consoles/call_form.jsx` — call form and shared CallDraftTray.
+- `web/src/consoles/map_kit.jsx` — map/address interaction helpers.
+- `web/src/components/ems_version.jsx` — company/platform version presentation.
+- `web/src/components/release_manager.jsx` — Release Manager UI.
+- `web/src/appearance_preferences.js`, `index.css`, `appearance.css`, `appearance_light_fixes.css` — theme settings and styles. All three stylesheets are active; do not delete the supplemental Light stylesheet without visual regression evidence.
+- `web/src/EMSChromeEnhancements.jsx` — active application-shell enhancements.
+- `web/src/DispatchReliability.jsx` plus `web/src/dispatch_reliability.js` — active reliability UI and installer/service. They are separate roles despite similar names.
+- `web/src/__tests__/` — Vitest/React Testing Library regression tests.
+- `web/vite.config.js` — Vite and Vitest configuration.
+
+## 5. Documentation: one purpose per file
+
+Start with [`docs/README.md`](docs/README.md).
+
+| Document | Owns |
 |---|---|
-| `.github/workflows/update-and-setup.yml` | Protected Protocol v3 validator, candidate preflight and source publication. |
-| `.github/workflows/ci.yml` | Backend/PostgreSQL/PostGIS tests plus web tests and production build. |
-| `.github/workflows/deploy-release.yml` | Protected production deployment invoked through the existing Release Manager process. |
+| `docs/product/PRODUCT_OVERVIEW.md` | Product purpose, user groups, scope and readiness boundary. |
+| `docs/architecture/SYSTEM_OVERVIEW.md` | System layers and data flow. |
+| `docs/architecture/INVARIANTS.md` | Non-negotiable architecture, tenant, privacy and release rules. |
+| `docs/architecture/SOURCE_INVENTORY.md` | Verified entrypoints, route/console wiring, ownership and naming candidates. |
+| `docs/decisions/` | Accepted technical decisions and rationale. |
+| `docs/features/` | Feature workflows and acceptance requirements. |
+| `docs/operations/OWNER_GUIDE.md` | Phone-friendly one-ZIP procedure. |
+| `docs/operations/UPDATE_PROCESS.md` | Short pointer to canonical operational instructions. |
+| `docs/quality/TESTING_AND_ACCEPTANCE.md` | Reproducible checks and test safety. |
+| `docs/roadmap/ROADMAP.md` | Priorities and closure evidence. |
+| `docs/history/` | Retired historical material; not current operating instructions. |
 
-Workflow files are separate protected companions. Never put them in a normal application ZIP.
+## 6. Protected workflows
 
-## 7. Change-control rules for paths
+| Workflow | Responsibility |
+|---|---|
+| `.github/workflows/update-and-setup.yml` | Protocol v3 ZIP validation, candidate tests/build and source publication. |
+| `.github/workflows/ci.yml` | Backend/PostgreSQL/PostGIS tests and web tests/build. |
+| `.github/workflows/deploy-release.yml` | Production deployment through the existing Release Manager. |
 
-1. Verify current `main` and read the complete file at the immutable base SHA.
-2. Search imports, dynamic imports, tests, scripts, workflow strings and Markdown links before renaming/moving a file.
-3. Update the source, both project maps, tests and documentation references in one package.
-4. Run `node scripts/check-project-map.mjs` and the backend project-map regression test.
-5. Do not delete a file solely because it has an old, generic or misleading name. Phase 2 will produce a dependency-backed rename/remove plan before any such change.
+Never include workflow files in an ordinary update ZIP. Protected workflow changes are separate, minimal companion changes.
+
+## 7. Before renaming or removing anything
+
+1. Verify current `main` SHA and read the complete target at that SHA.
+2. Trace static imports, dynamic imports, runtime string references, tests, package scripts, workflows, SQL comments and Markdown links.
+3. Update imports, tests, scripts, docs and both maps atomically.
+4. Run `node scripts/check-project-map.mjs` and backend/web tests relevant to the change.
+5. Do not classify an unreferenced file as unused until the whole repository has been scanned.
+
+The current inventory contains a verified naming candidate: `backend/backend_routes_example.js` is the incident/call/mutual-aid router. It is **not** renamed in this release because a complete reverse-reference scan has not yet been proven.
