@@ -49,7 +49,7 @@ This is the human navigation guide. Start here to find the correct owner for a c
 Repository integrity commands:
 
 - `node scripts/check-project-map.mjs` — validates the declared map paths exist.
-- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md).
+- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. The backend test also publishes the complete report in the GitHub Actions job summary during candidate preflight. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md).
 
 Database setup and safety:
 
@@ -129,4 +129,4 @@ Never include workflow files in an ordinary update ZIP. Protected workflow chang
 4. Run `node scripts/check-project-map.mjs` and backend/web tests relevant to the change.
 5. Do not classify an unreferenced file as unused until the whole repository has been scanned.
 
-The current inventory contains a verified naming candidate: `backend/backend_routes_example.js` is the incident/call/mutual-aid router. EMS-0017 adds a repository-side scanner and fixture tests. Review its hosted candidate output before renaming the router; the scanner is not an orphan/deletion oracle.
+The current inventory contains a verified naming candidate: `backend/backend_routes_example.js` is the incident/call/mutual-aid router. EMS-0017 adds the read-only repository scanner; EMS-0018 publishes its full candidate-reference and line-number report in the hosted job summary. Review that report and dynamic/runtime references before renaming the router; static reachability is not an orphan/deletion oracle.

@@ -102,7 +102,7 @@ function extractLiteralSpecifiers(source, filePath) {
         from: filePath,
         specifier: match[1],
         kind,
-        line: lineAt(clean, match.index ?? 0),
+        line: lineAt(clean, (match.index ?? 0) + Math.max(match[0].search(/\S/), 0)),
       });
     }
   }
@@ -218,6 +218,29 @@ export async function auditRepository(root = DEFAULT_ROOT, options = {}) {
     }
   }
 
+  // Import-derived references are required because imports usually contain a
+  // relative specifier such as "./backend_routes_example.js", not the
+  // repository-root path configured in reference_targets.
+  for (const item of imports) {
+    if (targets.includes(item.to)) {
+      targetReferences.push({
+        target: item.to,
+        file: item.from,
+        line: item.line,
+        category: classifyFile(item.from),
+        excerpt: item.specifier,
+        reference_kind: item.kind,
+      });
+    }
+  }
+  const referenceKeys = new Set();
+  for (let index = targetReferences.length - 1; index >= 0; index -= 1) {
+    const item = targetReferences[index];
+    const key = `${item.target}\0${item.file}\0${item.line}`;
+    if (referenceKeys.has(key)) targetReferences.splice(index, 1);
+    else referenceKeys.add(key);
+  }
+
   const markdownLinks = [];
   for (const { filePath, content } of textFiles.filter((item) => item.filePath.endsWith(".md"))) {
     const regex = /!?\[[^\]]*\]\(([^)]+)\)/g;
@@ -254,6 +277,7 @@ export async function auditRepository(root = DEFAULT_ROOT, options = {}) {
     runtimeEntryPoints: (config.runtime_entrypoints ?? []).filter((entry) => repoFiles.includes(entry)),
     reachableRuntimeModules: reachable.size,
     modulesNotStaticallyReachable: reviewCandidates,
+    referenceTargets: targets,
     targetReferences,
     markdownLinksChecked: markdownLinks.length + countMarkdownLinks(textFiles),
     unresolvedMarkdownLinks: markdownLinks,

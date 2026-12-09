@@ -4,7 +4,7 @@
 **Application version at audit:** EMS-0016 · sequence 16 · backend build marker 20  
 **Purpose:** explain which files are wired into the application, what they own, and where a future rename or refactor would have to be coordinated.
 
-This inventory records backend route registration, browser entrypoints, console composition and shared module ownership at the EMS-0016 apply commit. EMS-0017 adds a repository-side static reference scanner; its full-repository output is produced during candidate testing. No file is declared orphaned or safe to delete from this static inventory alone.
+This inventory records backend route registration, browser entrypoints, console composition and shared module ownership at the EMS-0016 apply commit. EMS-0017 added the repository-side static reference scanner; EMS-0018 makes its full reference matrix visible in the hosted candidate job summary. No file is declared orphaned or safe to delete from static reachability alone.
 
 ## 1. How the application starts
 
@@ -117,7 +117,7 @@ These are **candidates for later work**, not automatic rename/delete instruction
 | `web/src/appearance.css` and `web/src/appearance_light_fixes.css` | Both are active stylesheets; the supplemental file contains Light-mode overrides. | Consolidate only after selector ownership is mapped and Dark/Light browser regression coverage exists. |
 | `web/src/App.jsx` | Central session/navigation composition and all 11 view registrations. | Consider extracting session/navigation/view registry in a later module-boundary phase; keep role visibility separate from server authorization. |
 | `backend/backend_routes_admin.js` | Broad agency/personnel/staffing responsibility; it is a candidate for finer domain boundaries, not a confirmed defect. | Measure route groups, shared helpers and tests before splitting. |
-| `backend/README.md` | Its health endpoint paragraph says build marker 14, while `backend/server.js` currently returns build marker 20 and root `version.json` declares backend build 20. | Update the stale sentence during a complete backend README review; do not use the stale README value as a version authority. |
+| `backend/README.md` | Its health endpoint paragraph says build marker 14, while `backend/server.js` returns build marker 20 and root `version.json` declares backend build 20. | Still needs a complete-file documentation correction; root `version.json` remains the version authority. |
 
 ### Unused and redundant files
 
@@ -132,7 +132,7 @@ The existing `check-project-map.mjs` remains a path-existence checker. EMS-0017 
 ## 7. Audit boundary and next actions
 
 - **Verified at source:** `server.js` imports/mounts 16 routers; `main.jsx` imports the browser shell/reliability helpers; `App.jsx` registers 11 consoles; selected route-module comments document deliberate limitations.
-- **Scanner added in EMS-0017:** literal relative import/export/require checks, active filename-reference search, local Markdown link reporting and static reachability from backend/web runtime entrypoints.
-- **Pending evidence:** the scanner must run against the complete candidate checkout during hosted preflight. Review its output for `backend/backend_routes_example.js` and the other configured candidates.
+- **Scanner added in EMS-0017; report surfacing added in EMS-0018:** literal relative import/export/require checks, configured filename-reference search, local Markdown-link reporting and static reachability from backend/web runtime entrypoints. The hosted candidate summary includes exact paths and line numbers.
+- **Next evidence step:** inspect the EMS-0018 hosted job summary for `backend/backend_routes_example.js` and every configured candidate.
 - **Not proven:** dynamic/generated references, runtime reflection, complete browser behaviour or that any file is safe to delete.
-- **Next safe naming candidate:** `backend/backend_routes_example.js` → `backend/backend_routes_incidents.js`, only after reviewing the EMS-0017 hosted scanner output and updating every live reference atomically.
+- **Next safe naming candidate:** `backend/backend_routes_example.js` → `backend/backend_routes_incidents.js`, only after the full hosted reference matrix and manual dynamic-reference checks are reviewed and every live reference is updated atomically.
