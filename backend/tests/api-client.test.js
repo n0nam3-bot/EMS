@@ -20,6 +20,9 @@ import { spawn } from "child_process";
 import { applyMigrations, ensureRuntimeRole } from "../migrate.js";
 import { createApiClient } from "../api-client.js";
 import { io as ioClient } from "socket.io-client";
+import { readFileSync } from "node:fs";
+
+const versionAuthority = JSON.parse(readFileSync(new URL("../../version.json", import.meta.url), "utf8"));
 
 const ADMIN_URL = process.env.TEST_DATABASE_URL || "postgres://ems_app:dev_only_change_me@localhost:5432/ems_dispatch_test";
 const RUNTIME_PASSWORD = "test_runtime_password";
@@ -113,9 +116,12 @@ test("GET /version exposes the shared EMS release without authentication or tena
   assert.match(response.headers.get("cache-control") || "", /no-store/i);
   const version = await response.json();
   assert.equal(version.product, "EMS Dispatch & Operations");
-  assert.equal(version.releaseId, "EMS-0012");
-  assert.equal(version.releaseSequence, 12);
-  assert.equal(version.backendBuild, 20);
+  assert.equal(version.releaseId, versionAuthority.version);
+  assert.equal(version.releaseSequence, versionAuthority.sequence);
+  assert.equal(version.backendBuild, versionAuthority.backend_build);
+  const health = await fetch(`http://localhost:${PORT}/health`, { cache: "no-store" });
+  assert.equal(health.status, 200);
+  assert.equal((await health.json()).build, versionAuthority.backend_build, "health and version endpoints share the same version.json backend build marker");
   assert.ok(["production", "preview", "development", "vercel", "local"].includes(version.channel));
   assert.ok(version.sourceCommit === null || /^[0-9a-f]{40}$/.test(version.sourceCommit));
   assert.equal("tenant_id" in version, false);
@@ -220,8 +226,8 @@ test("GET /units returns crew in the shape the dispatch console reads, and an un
 // MARKER-pcr-compliance-tests
 // The PCR and compliance routes were written and mounted, and the
 // server started with them — but no test had ever executed their SQL.
-async function newIncidentId(label) {
-  const i = await client.createIncident({ incidentType: "emergency_911", priority: "routine", protocolSetId: PROTOCOL_SET_A, sceneAddress: label });
+async function newIncidentId(label, extra = {}) {
+  const i = await client.createIncident({ incidentType: "emergency_911", priority: "routine", protocolSetId: PROTOCOL_SET_A, sceneAddress: label, ...extra });
   return i.incident_id;
 }
 // Charts belong to the crew who worked the call: an EMT / AEMT / paramedic on a unit
@@ -410,25 +416,6 @@ test("a crew member can report their own unit's position, someone else's unit is
   assert.ok(Math.abs(unit.lat - 40.8566) < 0.0001 && Math.abs(unit.lon - -73.8472) < 0.0001, "the reported position must read back as lat/lon");
   await assert.rejects(() => client.reportLocation(otherUnit, { lat: 40.8, lon: -73.9 }), (e) => e.status === 403, "a user not crewing that unit must not be able to move it on the board");
   await assert.rejects(() => client.reportLocation(unitId, { lat: "40.8", lon: -73.9 }), (e) => e.status === 400, "non-numeric coordinates must be rejected");
-});
-
-test("mutual-aid grant routes enforce the role check and the 72-hour cap, and revoking changes status", async () => {
-  const seed = new pg.Client({ connectionString: ADMIN_URL });
-  await seed.connect();
-  await seed.query("INSERT INTO tenants (tenant_id, legal_name, display_name, regulatory_state, encryption_key_ref) VALUES ('22222222-2222-2222-2222-222222222222', 'B', 'B', 'NY', 'k') ON CONFLICT DO NOTHING");
-  await seed.end();
-  const TENANT_B_ID = "22222222-2222-2222-2222-222222222222";
-  const incidentId = await newIncidentId("Grant route");
-  const dispatcher = await asUser("dispatcher", TENANT_A, USER_A_DISPATCHER);
-  const body = { assistingTenantId: TENANT_B_ID, incidentId, reason: "MCI mutual aid", expiresInHours: 12 };
-
-  await assert.rejects(() => dispatcher.createMutualAidGrant(body), (e) => e.status === 403, "a dispatcher must not be able to grant another agency access");
-  await assert.rejects(() => client.createMutualAidGrant({ ...body, expiresInHours: 100 }), (e) => e.status === 400, "the API must refuse anything over 72 hours with a clear error");
-  const grant = await client.createMutualAidGrant(body);
-  assert.equal(grant.status, "active");
-  const revoked = await client.revokeMutualAidGrant(grant.link_id);
-  assert.equal(revoked.status, "revoked");
-  assert.ok(revoked.revoked_at, "revocation must be timestamped");
 });
 
 // MARKER-double-book

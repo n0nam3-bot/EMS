@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "critical_paths": [
+    ".github/workflows/update-and-setup.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/deploy-release.yml",
+    "vercel.json",
+    "version.json",
+    ".ems-project.json",
+    "HANDOFF.md",
+    "AGENTS.md",
+    "PROJECT_MAP.md",
+    "README.md",
+    "DEPLOYMENT.md",
+    "uploads/README.md",
+    "backend/server.js",
+    "backend/backend_db.js",
+    "backend/backend_auth.js",
+    "backend/backend_mfa.js",
+    "backend/backend_dispatch.js",
+    "backend/backend_geocode.js",
+    "backend/backend_routes_example.js",
+    "backend/backend_routes_reports.js",
+    "backend/backend_routes_admin.js",
+    "backend/backend_routes_units.js",
+    "backend/backend_routes_platform.js",
+    "backend/migrate.js",
+    "backend/migrations/ems_dispatch_core_schema.sql",
+    "backend/migrations/crew_seat_role_schema.sql",
+    "backend/scripts/upgrade.js",
+    "backend/scripts/upgrade_dispatch.js",
+    "backend/scripts/run_upgrade.js",
+    "backend/scripts/bootstrap.js",
+    "backend/scripts/bootstrap_platform.js",
+    "backend/backend_version.js",
+    "backend/platform_release_manager.js",
+    "backend/tests/api-client.test.js",
+    "backend/tests/auth-admin.test.js",
+    "web/src/App.jsx",
+    "web/src/api.js",
+    "web/src/components/ems_version.jsx",
+    "web/src/components/release_manager.jsx",
+    "web/src/consoles/dispatch_console.jsx",
+    "web/src/consoles/team_console.jsx",
+    "web/src/consoles/ops_console.jsx",
+    "web/src/consoles/schedule_console.jsx",
+    "web/src/consoles/call_form.jsx",
+    "web/src/consoles/map_kit.jsx",
+    "web/src/consoles/reports_console.jsx",
+    "web/src/appearance_preferences.js",
+    "web/src/appearance.css",
+    "web/src/appearance_light_fixes.css",
+    "web/src/EMSChromeEnhancements.jsx",
+    "web/src/DispatchReliability.jsx",
+    "web/src/dispatch_reliability.js",
+    "web/src/__tests__/ems_version.test.jsx",
+    "web/vite.config.js",
+    "project-map.json",
+    "scripts/check-project-map.mjs",
+    "backend/tests/version-source.test.js",
+    "backend/tests/project-map.test.js"
+  ],
+  "features": [
+    {
+      "id": "version-and-release-visibility",
+      "paths": [
+        "version.json",
+        "backend/backend_version.js",
+        "web/src/components/ems_version.jsx",
+        "web/src/components/release_manager.jsx",
+        "backend/platform_release_manager.js",
+        ".github/workflows/deploy-release.yml"
+      ]
+    },
+    {
+      "id": "authentication-and-session",
+      "paths": [
+        "web/src/App.jsx",
+        "web/src/api.js",
+        "backend/backend_auth.js",
+        "backend/backend_mfa.js",
+        "backend/backend_db.js",
+        "backend/tests/auth-admin.test.js"
+      ]
+    },
+    {
+      "id": "dispatch-and-incidents",
+      "paths": [
+        "web/src/consoles/dispatch_console.jsx",
+        "web/src/consoles/call_form.jsx",
+        "web/src/consoles/map_kit.jsx",
+        "backend/backend_routes_example.js",
+        "backend/backend_dispatch.js",
+        "backend/migrations/ems_dispatch_core_schema.sql",
+        "backend/tests/api-client.test.js"
+      ]
+    },
+    {
+      "id": "staffing-and-operations",
+      "paths": [
+        "web/src/consoles/team_console.jsx",
+        "web/src/consoles/ops_console.jsx",
+        "backend/backend_routes_admin.js",
+        "backend/backend_routes_units.js",
+        "backend/migrations/crew_seat_role_schema.sql",
+        "backend/tests/auth-admin.test.js"
+      ]
+    },
+    {
+      "id": "reports-and-audit",
+      "paths": [
+        "web/src/consoles/reports_console.jsx",
+        "web/src/consoles/audit_console.jsx",
+        "backend/backend_routes_reports.js",
+        "backend/tests/auth-admin.test.js"
+      ]
+    },
+    {
+      "id": "scheduling-and-field-use",
+      "paths": [
+        "web/src/consoles/schedule_console.jsx",
+        "web/src/consoles/ops_console.jsx",
+        "backend/backend_routes_example.js",
+        "backend/tests/api-client.test.js"
+      ]
+    },
+    {
+      "id": "reliability-and-realtime",
+      "paths": [
+        "web/src/DispatchReliability.jsx",
+        "web/src/dispatch_reliability.js",
+        "backend/backend_dispatch.js",
+        "backend/server.js"
+      ]
+    },
+    {
+      "id": "database-and-release-operations",
+      "paths": [
+        "backend/migrate.js",
+        "backend/scripts/upgrade.js",
+        "backend/scripts/upgrade_dispatch.js",
+        "backend/scripts/run_upgrade.js",
+        ".github/workflows/update-and-setup.yml",
+        ".github/workflows/ci.yml",
+        "vercel.json"
+      ]
+    }
+  ]
+}

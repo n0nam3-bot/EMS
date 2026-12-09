@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0013-single-live-source-structure-r2.zip",
+  "archive_sha256": "b2fbdae4e51439aed9ad916e34c3fc455ff1d36e4f678c300ff0bebd8e237dc6",
+  "github_run_attempt": "1",
+  "github_run_id": "48204549231",
+  "handoff_revision": 13,
+  "main_head_before_apply": "1f923d5ad6faa59021112beb54a8734c27b0c513",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T01:25:56+00:00",
+  "release_id": "EMS-0013",
+  "release_sequence": 13,
+  "requires_database": false,
+  "source_base_commit": "320b26495e89f708f96d79557205f2b7fdb29d2e",
+  "title": "Single live source structure and authoritative version registry"
+}
