@@ -1,11 +1,10 @@
 # EMS Roadmap and Acceptance Gates
 
 Status labels distinguish source presence from actual acceptance. No item closes from a proposed design or source commit alone.
-
 | Area | Current state | Next evidence/action |
 |---|---|---|
-| Single live source/version authority | EMS-0013 package prepared; not uploaded or published | Verify Vercel outside-root setting, upload schema-v3 package, pass candidate preflight, post-publication CI, Vercel deployment and live `/api/version`. |
-| Release Manager | Existing UI/API/GitHub App/protected workflow retained | Verify deployment receipt and live-version match on EMS-0013; do not remove or bypass this path. |
+| Single live source/version authority | EMS-0013 source published; candidate backend/PostGIS tests, web tests/build and post-publication EMS CI #72 passed. EMS-0014 is the documentation/continuity reconciliation package in this delivery. | After the EMS-0014 upload, verify its permanent receipt, candidate preflight and post-publication CI; separately verify the Vercel outside-root setting, production deployment through the existing Release Manager and live `/api/version`. |
+| Release Manager | Existing UI/API/GitHub App/protected workflow retained; EMS-0013 permanent receipt exists | Use the receipt-backed `latest-published` target until the static workflow choices are refreshed; verify deployment receipt and live-version match. Do not remove or bypass this path. |
 | Reports (R7) | Awaiting owner acceptance | Confirm metric definitions, event-based timeline, role/tenant boundaries and privacy on desktop and phone. |
 | Audit Trail (R8) | Awaiting owner acceptance | Confirm role gates, hash-chain verification, immutable storage and privacy/browser behavior. |
 | Realtime (R9) | Architecture decision recorded; runtime gated | Only after R7/R8 acceptance: authenticated Vercel WebSocket/shared event distribution proof of concept; preserve REST authority and polling fallback. |

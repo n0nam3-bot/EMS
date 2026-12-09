@@ -1,6 +1,6 @@
 # Decision 0001 — Single live source and authoritative application version
 
-**Status:** Accepted for EMS-0013; publication and Vercel configuration verification remain pending.
+**Status:** Accepted and source-published in EMS-0013; candidate preflight and post-publication EMS CI #72 passed. The EMS-0013 production deployment and live `/api/version` remain unverified. EMS-0014 is a documentation/continuity release that advances the shared application version to preserve the Protocol-v3 sequence/version invariant; backend build marker 20 remains unchanged.
 
 ## Context
 
@@ -19,12 +19,12 @@ EMS is one shared multi-tenant application. Keeping a complete runnable source t
 
 ## EMS-0013 scope
 
-EMS-0013 advances application/source sequence 12→13 and HANDOFF revision 12→13, sets `version.json` to `EMS-0013` / sequence 13 / backend build marker 20, updates backend version sourcing and regression coverage, and introduces a source map and engineering/operations documentation. It declares no database migration and changes no dispatch permissions, account lifecycle, clinical workflow, Vercel project identity or protected workflow file.
+EMS-0013 advanced application/source sequence 12→13 and HANDOFF revision 12→13, set `version.json` to `EMS-0013` / sequence 13 / backend build marker 20, updated backend version sourcing and regression coverage, and introduced a source map and engineering/operations documentation. The permanent receipt records no database migration and successful candidate preflight. Post-publication EMS CI #72 passed. It changed no dispatch permissions, account lifecycle, clinical workflow, Vercel project identity or protected workflow file.
 
-## Deployment prerequisite
+## EMS-0013 deployment prerequisite and current status
 
-The Vercel backend service has `backend/` as its Root Directory while the canonical version JSON is at repository root. Before this package is uploaded, verify that **Include source files outside of the Root Directory** is enabled for the existing backend service. The dashboard setting was not observable during preparation.
+The Vercel backend service uses `backend/` as its Root Directory while the canonical version JSON is at repository root. Before deploying/redeploying the source containing the static `../version.json` import, verify that **Include source files outside of the Root Directory** is enabled for the existing backend service. The Vercel dashboard setting and live production `/api/version` were not independently verified in this audit. This is a production-deployment prerequisite; it is no longer an EMS-0013 upload prerequisite because that source release has already been published.
 
 ## Consequences
 
-Old releases remain auditable through metadata, receipts and Git history without maintaining duplicate runnable source trees. A package can be source-published but not yet deployed; the Release Manager and live `/api/version` must confirm the final running version. Failed candidate preflight does not publish the source release or consume an applied version sequence.
+Old releases remain auditable through metadata, receipts and Git history without maintaining duplicate runnable source trees. A package can be source-published and CI-verified but not yet deployed. The Release Manager and live `/api/version` must confirm the final running version. Failed candidate preflight does not publish the source release or consume an applied version sequence.
