@@ -1,52 +1,44 @@
-# Schedule Router Migration Review — EMS-0025
+# Schedule Router Migration Review — EMS-0026
 
-## Decision
+## Outcome
 
-Schedule is the next backend route-domain candidate, but it is **not moved in EMS-0025**. EMS-0025 adds real API regression coverage against the existing route and publishes a fresh entrypoint/reference audit. The path-only move is gated for EMS-0026 after the hosted PostgreSQL 16 + PostGIS tests, full candidate preflight, generated report and post-publication CI are reviewed.
+EMS-0025 established a disposable PostgreSQL 16 + PostGIS HTTP regression gate for the existing Schedule API. The first candidate attempt exposed a test-fixture identity error: the API accepts `crew_members.crew_member_id`, not the linked login's `users.user_id`. The corrected fixture captures generated crew-member IDs with `RETURNING`, continues to use `users.user_id` for JWT subjects, and passed candidate preflight plus post-publication EMS CI #88 on the exact EMS-0025 apply commit `1db3832a162fae8f80326669e475488bfe0d5c6d`.
 
-## Current source and composition
+The EMS-0026 candidate package is scoped to perform this path-only migration:
 
-- Current implementation: `backend/backend_routes_schedule.js`.
-- Composition root: `backend/server.js` imports `./backend_routes_schedule.js` and mounts `scheduleRoutes` after `facilityRoutes` and before `fleetRoutes`.
-- Existing imports: `withTenant` from `./backend_db.js`; `requireAuth` and `requireRole` from `./backend_auth.js`; `placeCrewMember` from `./backend_routes_admin.js`.
-- Planned EMS-0026 canonical destination: `backend/routes/schedule.routes.js`.
-- Planned compatibility path: `backend/backend_routes_schedule.js`, reduced to a one-line default re-export after EMS-0026. It must contain no second implementation.
+- Canonical implementation: `backend/routes/schedule.routes.js`.
+- Composition root: `backend/server.js` imports `./routes/schedule.routes.js`.
+- Compatibility path: `backend/backend_routes_schedule.js` is a one-line default re-export of the canonical router.
+- Shared dependencies remain the same modules; only relative specifiers change to `../backend_db.js`, `../backend_auth.js` and `../backend_routes_admin.js`.
+- Registration order remains facilities → Schedule → Fleet → reports.
 
-When moved, the three sibling imports must become `../backend_db.js`, `../backend_auth.js` and `../backend_routes_admin.js`. `backend/server.js` must import `./routes/schedule.routes.js`. Its mount position must remain facilities → schedule → Fleet → reports; no route order changes are part of the migration.
+The candidate copies the original implementation without changing route handlers, SQL/query text, middleware, error mapping, tenant transaction usage or default export shape. The compatibility alias is intentionally retained because static analysis cannot prove that no computed/runtime consumer exists.
 
-## Existing endpoint and behavior contract
+## Runtime contract preserved
 
-| Endpoint | Access and contract to preserve |
+| Endpoint | Contract that remains unchanged |
 |---|---|
-| `GET /schedule` | Supervisor, IT administrator or dispatcher; requires valid `from`/`to`, end after start and no more than 35 days. Tenant-scoped rows only. |
+| `GET /schedule` | Staffing roles only; validates `from` and `to`; end must follow start; maximum range 35 days; tenant-scoped overlap query. |
 | `GET /schedule/mine` | Any authenticated user; only that user's upcoming shifts in the next 14 days. |
-| `POST /schedule` | Staffing roles only; validates crew and optional unit IDs, active field staff, optional driver eligibility, dates, maximum 24-hour shift and up to 31 occurrences. Overlap in any occurrence rejects the complete transaction. |
-| `PATCH /schedule/:id` | Staffing roles only; tenant-scoped, validates the new range, overlap, unit and driver seat. |
-| `DELETE /schedule/:id` | Staffing roles only; tenant-scoped deletion, 404 for a shift outside the caller's tenant or already removed. |
-| `POST /schedule/apply` | Staffing roles only; `dryRun` returns the plan without changes. Explicit driver seats are honored; otherwise only an employee with `can_drive=true` may be selected as the automatic driver. Applying delegates placement to the existing `placeCrewMember` operation. This is user-triggered, not a background job. |
+| `POST /schedule` | Staffing roles only; uses `crew_member_id`; validates unit, date range, maximum 24-hour shift and up to 31 occurrences; active field staff only; explicit Driver requires `can_drive`; any overlap rejects the complete batch. |
+| `PATCH /schedule/:id` | Staffing roles only; tenant-scoped row lock; validates range, overlap, unit and driver eligibility. |
+| `DELETE /schedule/:id` | Staffing roles only; tenant-scoped delete; unknown/other-tenant shifts return 404. |
+| `POST /schedule/apply` | Staffing roles only; `dryRun` returns a plan without writes; explicit driver seats are honored; otherwise only `can_drive=true` may be selected automatically; applies through the existing `placeCrewMember` operation. User-triggered, never a background job. |
 
-`withTenant` is the transaction and tenant-context boundary. PostgreSQL row-level security remains authoritative. The route does not accept a client-supplied tenant as authorization context.
+## Regression coverage
 
-## EMS-0025 regression coverage
+`backend/tests/schedule-api.test.js` tests the real HTTP API against a disposable PostgreSQL/PostGIS database using invented tenants, users, crew and units. It covers authentication/role gates, bounded reads, `mine`, field and driver eligibility, occurrence creation and overlap rollback, tenant isolation, update/delete, crew-from-schedule dry-run and apply behavior. The fixture keeps `users.user_id` and `crew_members.crew_member_id` distinct.
 
-`backend/tests/schedule-api.test.js` exercises the real HTTP API against a disposable PostgreSQL/PostGIS database with invented agency/user/crew/unit fixtures. It covers:
+`backend/tests/schedule-router-module-location.test.js` proves the legacy import resolves to the identical Express router object and that `backend/server.js` imports the canonical path while preserving Facilities → Schedule → Fleet → Reports registration order.
 
-- missing authentication, crew and office-role denials, and supervisor/dispatcher staffing access;
-- invalid, reversed and overlong schedule read ranges;
-- invalid crew IDs, non-field personnel, ineligible driver selection, invalid and over-24-hour shifts;
-- repeated occurrences, listing, personal schedule reads and all-or-nothing rollback when a later occurrence overlaps;
-- cross-tenant list isolation and rejection of attempts to assign a tenant's schedule to another tenant's unit;
-- update/delete validation, overlap protection and tenant boundaries;
-- the dry-run and apply workflow, including the rule that clinical field level alone does not confer driving eligibility.
+The full hosted EMS-0025 preflight and EMS CI #88 passed on the exact EMS-0025 apply commit. EMS-0026 candidate preflight, generated report and post-publication CI must be verified after upload; do not mark them passed in advance.
 
-The test calls `DROP SCHEMA public CASCADE` as part of its disposable database setup. CI must provide an empty disposable Postgres 16 + PostGIS database. Never run it against production, staging-with-data or any valuable database. All fixture content is synthetic.
+## Scope and safety
 
-The fixture keeps identity domains separate: JWT/session subjects use `users.user_id`, while Schedule API requests and shift rows use the separately generated `crew_members.crew_member_id`. Each inserted crew fixture captures `crew_member_id` via `RETURNING`; tests never assume the two identifiers are equal.
+EMS-0026 changes only the Schedule module path, its three relative imports, the server import, a compatibility re-export, module-location regression coverage, the entrypoint-audit target/report, and synchronized maps/documentation/HANDOFF. It makes no DDL, migration, RLS, permission, authentication, clinical access or business-logic change. Backend build marker remains 20. `requires_database` is false.
 
-## EMS-0025 scope boundary
+Keep this application on invented/demo data only. The Schedule API test drops and recreates the `public` schema in its database; execute it only against the disposable PostGIS test database supplied by CI, never production or another valuable environment.
 
-EMS-0025 changes test coverage, audit/report routing, maps and documentation only. It does not change the Schedule implementation, `backend/server.js`, endpoint definitions, SQL, RLS policies, permissions, clinical access, authentication or scheduling behavior. The backend build marker remains 20 and the release declares no database upgrade.
+## Compatibility alias retirement
 
-## EMS-0026 migration gate
-
-Proceed only when EMS-0025's updater receipt and post-publication CI show the new Schedule API test and full suites passed, and the exact EMS-0025 audit has been reviewed. Then move only this router, adjust the three relative imports and the single server import, keep the route mounted in the existing position, add a canonical/legacy module-identity test, update maps and report targets, and preserve the old path as a compatibility alias. Do not bundle unrelated domain moves or logic changes.
+Do not remove `backend/backend_routes_schedule.js` in EMS-0026. Keep it as a one-line re-export until a separate manual dynamic/runtime-reference review and regression test prove no supported consumer remains. Any later deletion requires the updater's exact current-file SHA-256 deletion declaration. The alias contains no business logic and must not become a second implementation.

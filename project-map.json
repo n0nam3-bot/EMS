@@ -77,6 +77,7 @@
     "backend/backend_routes_qa.js",
     "backend/backend_routes_inspections.js",
     "backend/backend_routes_facilities.js",
+    "backend/routes/schedule.routes.js",
     "backend/backend_routes_schedule.js",
     "backend/backend_routes_fleet.js",
     "backend/backend_routes_location.js",
@@ -117,7 +118,9 @@
     "docs/architecture/audits/EMS-0024-reference-audit.md",
     "backend/tests/schedule-api.test.js",
     "docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md",
-    "docs/architecture/audits/EMS-0025-reference-audit.md"
+    "docs/architecture/audits/EMS-0025-reference-audit.md",
+    "backend/tests/schedule-router-module-location.test.js",
+    "docs/architecture/audits/EMS-0026-reference-audit.md"
   ],
   "features": [
     {
@@ -189,9 +192,12 @@
         "backend/tests/api-client.test.js",
         "backend/routes/fleet.routes.js",
         "backend/backend_routes_fleet.js",
+        "backend/routes/schedule.routes.js",
         "backend/backend_routes_schedule.js",
         "backend/tests/schedule-api.test.js",
-        "docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md"
+        "docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md",
+        "backend/tests/schedule-router-module-location.test.js",
+        "docs/architecture/audits/EMS-0026-reference-audit.md"
       ]
     },
     {
@@ -252,7 +258,8 @@
         "backend/tests/fleet-router-module-location.test.js",
         "docs/architecture/audits/EMS-0024-reference-audit.md",
         "docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md",
-        "docs/architecture/audits/EMS-0025-reference-audit.md"
+        "docs/architecture/audits/EMS-0025-reference-audit.md",
+        "docs/architecture/audits/EMS-0026-reference-audit.md"
       ]
     },
     {
@@ -275,6 +282,7 @@
         "backend/backend_routes_qa.js",
         "backend/backend_routes_inspections.js",
         "backend/backend_routes_facilities.js",
+        "backend/routes/schedule.routes.js",
         "backend/backend_routes_schedule.js",
         "backend/backend_routes_fleet.js",
         "backend/backend_routes_reports.js",
@@ -286,7 +294,8 @@
         "backend/backend_routes_audit.js",
         "backend/tests/incident-router-module-location.test.js",
         "backend/routes/fleet.routes.js",
-        "backend/tests/schedule-api.test.js"
+        "backend/tests/schedule-api.test.js",
+        "backend/tests/schedule-router-module-location.test.js"
       ]
     },
     {
@@ -349,7 +358,9 @@
         "docs/architecture/audits/EMS-0024-reference-audit.md",
         "docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md",
         "backend/tests/schedule-api.test.js",
-        "docs/architecture/audits/EMS-0025-reference-audit.md"
+        "docs/architecture/audits/EMS-0025-reference-audit.md",
+        "docs/architecture/audits/EMS-0026-reference-audit.md",
+        "backend/tests/schedule-router-module-location.test.js"
       ]
     }
   ]

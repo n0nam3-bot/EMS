@@ -33,6 +33,7 @@
     "web/src/appearance_light_fixes.css",
     "backend/routes/fleet.routes.js",
     "backend/backend_routes_fleet.js",
+    "backend/routes/schedule.routes.js",
     "backend/backend_routes_schedule.js"
   ],
   "ignored_directories": [

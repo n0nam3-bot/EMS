@@ -6,6 +6,7 @@ This directory contains generated, release-specific static reference-audit repor
 - [`EMS-0020-reference-audit.md`](EMS-0020-reference-audit.md) is the historical expanded audit from EMS-0020. It separates production-runtime, operations and test entrypoints and includes CSS/SCSS import dependencies.
 - [`EMS-0023-reference-audit.md`](EMS-0023-reference-audit.md) is the immutable post-incident-router migration report.
 - [`EMS-0024-reference-audit.md`](EMS-0024-reference-audit.md) is the immutable post-Fleet-migration report.
-- [`EMS-0025-reference-audit.md`](EMS-0025-reference-audit.md) is generated during EMS-0025 candidate preflight and records the candidate production/operations/test entrypoint groups, including `backend/backend_routes_schedule.js` and `backend/tests/schedule-api.test.js`. Its published contents must be checked against the EMS-0025 receipt and Actions run.
+- [`EMS-0025-reference-audit.md`](EMS-0025-reference-audit.md) is the immutable pre-Schedule-migration snapshot; it records the Schedule implementation at `backend/backend_routes_schedule.js` and the new `backend/tests/schedule-api.test.js`.
+- [`EMS-0026-reference-audit.md`](EMS-0026-reference-audit.md) is generated during EMS-0026 candidate preflight and verifies `backend/routes/schedule.routes.js` as the production implementation plus the old path as a test-reachable compatibility alias. The exact hosted report is published only if all candidate gates pass.
 
 These reports are evidence for human review. They are not proof that a module is unused and do not authorize deletion. Never rewrite an older release report to make it resemble the current tree.

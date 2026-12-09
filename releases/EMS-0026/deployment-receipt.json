@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0026-schedule-router-route-organization.zip",
+  "archive_sha256": "3b336da706103c34edad24e41b4340e12c27eeeacfb894a43d77b881e1da1a84",
+  "github_run_attempt": "1",
+  "github_run_id": "48372255646",
+  "handoff_revision": 26,
+  "main_head_before_apply": "8339a1b39c1969e42025a1b7ecb8e1b8048c1c8f",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T18:20:46+00:00",
+  "release_id": "EMS-0026",
+  "release_sequence": 26,
+  "requires_database": false,
+  "source_base_commit": "1db3832a162fae8f80326669e475488bfe0d5c6d",
+  "title": "Schedule Router Route Organization"
+}
