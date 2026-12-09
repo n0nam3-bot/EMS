@@ -6,9 +6,9 @@ This roadmap tracks intended work separately from verified outcomes. A source ch
 
 | Phase | Scope | Exit criteria | Status |
 |---|---|---|---|
-| 1 — Documentation foundation | Clear README/docs navigation, one purpose per document, concise HANDOFF, readable project map and phone-friendly update process. | Current links resolve; previous HANDOFF is preserved; release and CI evidence are correctly recorded. | **Published in EMS-0015.** |
-| 2 — Source inventory and naming | Trace backend route registration, browser bootstrap, console composition, shared services, tests, package scripts, workflows, styles and documentation references. | Current production, operational and test entrypoints are distinguished; dynamic/runtime references are manually reviewed; every proposed keep/rename/merge/remove action has evidence. | Inventory delivered in EMS-0016; scanner in EMS-0017; persisted candidate report in EMS-0019; expanded entrypoint audit model is the EMS-0020 scope. No source rename or deletion has been authorized. |
-| 3 — Target architecture and module boundaries | Publish the agreed destination tree, define module ownership, then migrate one cohesive domain at a time. | Destination paths and responsibilities are documented before moves; each migration updates imports, tests, project maps and docs atomically; backend/web checks pass without unrelated behavior changes. | **Next after EMS-0020.** Architecture blueprint precedes source moves. |
+| 1 — Documentation foundation | Clear README/docs navigation, one purpose per document, concise HANDOFF, readable project map and phone-friendly update process. | Current links resolve; previous HANDOFF is preserved; release and CI evidence are correctly recorded. | **Published in EMS-0015; EMS-0021 refreshes and reconciles the current documents.** |
+| 2 — Source inventory and naming | Trace backend route registration, browser bootstrap, console composition, shared services, tests, package scripts, workflows, styles and documentation references. | Production, operational and test entrypoints are distinguished; dynamic/runtime references are manually reviewed; every keep/rename/merge/remove action has evidence. | **Expanded audit published in EMS-0020.** Static report is complete for configured roots; manual runtime review remains a migration gate. No source rename/deletion is authorized by static reachability alone. |
+| 3 — Target architecture and module boundaries | Publish the destination tree, define module ownership, then migrate one cohesive domain at a time. | Destination paths and responsibilities documented before moves; each migration updates imports, tests, project maps and docs atomically; relevant checks pass without unrelated behavior changes. | **Architecture contract published in EMS-0021.** No application modules have moved. First source migration requires a complete domain review. |
 | 4 — Repository guardrails | Automated Markdown-link, import/reference, project-map, entrypoint-coverage and stale-documentation checks where reliable. | CI catches broken references and missing map entries without false positives from historical releases or unmodeled operational/test roots. | Partially delivered in EMS-0016 through EMS-0020. Static reachability remains review-only. |
 | 5 — Full acceptance | Browser/phone QA, tenant/security regression, performance and deployment evidence. | Explicit owner acceptance and readiness review; no real-data claim without required approvals. | Planned. |
 
@@ -16,7 +16,7 @@ This roadmap tracks intended work separately from verified outcomes. A source ch
 
 | Area | Current evidence | Next action |
 |---|---|---|
-| Shared application version | EMS-0019 is the latest verified source release before the EMS-0020 candidate. Root `version.json` and `.ems-project.json` agree; EMS CI #80 passed on the exact EMS-0019 apply commit. | Verify the EMS-0020 receipt and post-publication CI after upload. Verify Vercel and live `/api/version` separately; do not infer production deployment from source publication or CI. |
+| Shared application version | EMS-0021 is the current application version after this documentation release; backend build marker remains 20. EMS CI #81 is the verified prior-baseline run on EMS-0020. Verify the EMS-0021 receipt and its own post-publication CI run before source migrations. | Preserve root `version.json` as the sole app version. Verify Vercel and live `/api/version` independently; do not infer production deployment from CI. |
 | Release Manager | Existing UI, API, GitHub App integration and protected deployment workflow remain in place. | Keep the existing deployment gate. Confirm it targets the newest applied receipt and verify the live backend version. |
 | Reports (R7) | Owner acceptance remains open. | Confirm metric definitions, event-based timelines, role/tenant boundaries and privacy on desktop and phone. |
 | Audit Trail (R8) | Owner acceptance remains open. | Confirm role gates, hash-chain verification, immutable storage and privacy/browser behavior. |
@@ -28,11 +28,20 @@ This roadmap tracks intended work separately from verified outcomes. A source ch
 
 ## Findings that must remain visible
 
-- `backend/backend_routes_example.js` is a real incident/call/assignment/mutual-aid router; it is a naming candidate, not an example file or disposable code. Its final path must be chosen from the target architecture, not by renaming it prematurely.
+- `backend/backend_routes_example.js` is a real incident/call/assignment/mutual-aid router, not an example or disposable file. Its final path must be chosen from the target architecture, not by renaming it prematurely. EMS-0020 reports 23 configured references.
 - `web/src/EMSChromeEnhancements.jsx`, `DispatchReliability.jsx`, `dispatch_reliability.js` and `appearance_light_fixes.css` are wired from the browser entrypoint. Do not treat them as orphaned.
 - `backend/api-client.js` is reached by backend tests. `backend/migrate.js` is a package-script operations entrypoint and is also imported by backend integration tests. Neither is a deletion candidate based on the old production-only graph.
-- `backend/README.md` still has a stale health build marker (14); source and root `version.json` use backend build marker 20. Correct it in a separate documentation-only release.
+- `backend/scripts/dev_token.js` is a development-only JWT utility outside configured audit groups. Retain it pending manual review; never run it in production or commit private keys.
 - The EMS-0019 report is a historical production-root-only snapshot. EMS-0020 expands the graph to production runtime, operations, tests and CSS/SCSS imports; computed/runtime use still requires manual review.
+- `backend/README.md` health build marker 14 is corrected to 20 by the EMS-0021 documentation package; `backend/server.js` and root `version.json` remain the source of truth.
+- Unmatched web test patterns must be revisited if the test directory or file naming conventions change.
+
+## Migration order after EMS-0021
+
+1. Reconfirm current `main` SHA, version, registry, receipt and CI after EMS-0021 publication.
+2. Complete the incident-router reverse-reference matrix at that new SHA, including all 23 configured references, dynamic/runtime paths, tests, scripts, workflow invocations, documentation and map entries.
+3. Define regression coverage for list/detail/events, create/update/close, assignment/release, history, mutual-aid grant/revoke, tenant redaction, audit logging and role-denied actions.
+4. Only then prepare one isolated router move to the agreed target path. Preserve registration order, exports, middleware and API behavior. Do not bundle frontend moves, broad service splits, stylesheet consolidation, database changes or permission modifications.
 
 ## Priority rule
 

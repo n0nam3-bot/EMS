@@ -1,9 +1,8 @@
 # EMS Project Map
 
-This is the human navigation guide. Start here to find the correct owner for a change. The detailed static wiring and naming findings are in [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md); the machine-checked path list is [`project-map.json`](project-map.json).
+This is the human navigation guide. Start here to find the correct owner for a change. The current architecture proposal is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed historical source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md); the latest static report is [`docs/architecture/audits/EMS-0020-reference-audit.md`](docs/architecture/audits/EMS-0020-reference-audit.md). The machine-checked critical-path list is [`project-map.json`](project-map.json).
 
 ## 1. Repository at a glance
-
 | Location | Owns | Do not use it for |
 |---|---|---|
 | `backend/` | Express API, database access, auth, domain routes, migrations and backend tests. | Browser UI or release history. |
@@ -15,7 +14,6 @@ This is the human navigation guide. Start here to find the correct owner for a c
 | `releases/EMS-####/` | Manifest, changelog, deployment receipt and narrowly justified backups. | Duplicate runnable application versions. |
 
 ## 2. Root files and authority
-
 | File | Owns |
 |---|---|
 | `README.md` | Human introduction and navigation. |
@@ -47,24 +45,21 @@ This is the human navigation guide. Start here to find the correct owner for a c
 | Version visibility | `backend/backend_version.js` reads root `version.json`. |
 
 Repository integrity commands:
-
 - `node scripts/check-project-map.mjs` — validates the declared map paths exist.
-- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. During hosted candidate preflight, the backend test publishes the report to the GitHub Actions job summary and, for EMS-0019, commits the durable report at [`audits/EMS-0019-reference-audit.md`](docs/architecture/audits/EMS-0019-reference-audit.md). See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md).
+- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. The EMS-0020 report separates production, operations and test roots and includes CSS/SCSS imports. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) and [`ENTRYPOINT_AUDIT_MODEL.md`](docs/architecture/ENTRYPOINT_AUDIT_MODEL.md).
 
 Database setup and safety:
-
 - `backend/migrate.js` applies ordered base migrations for a fresh database; order is load-bearing.
 - `backend/scripts/upgrade.js` and its helpers are for an existing database.
 - `backend/migrations/` contains SQL schema history; do not casually rewrite or reorder it.
 - `backend/tests/` contains unit/integration tests. Database integration tests require a disposable PostgreSQL/PostGIS database.
-- `backend/README.md` is the backend setup and API guide. Its health-build paragraph currently needs a follow-up correction: source reports build 20 while that paragraph says 14.
+- `backend/README.md` is the backend setup/API guide. Its health marker is aligned to build 20 in EMS-0021; root `version.json` remains authoritative.
 
 ## 4. Web: start at `web/src/main.jsx`
 
 `web/index.html` loads `web/src/main.jsx`. The bootstrap imports the storage shim, base/theme styles, `App.jsx`, `EMSChromeEnhancements.jsx`, `DispatchReliability.jsx` and `dispatch_reliability.js`.
 
 `App.jsx` owns the session-aware shell and registers 11 screens:
-
 | Screen | File |
 |---|---|
 | Dispatch | `web/src/consoles/dispatch_console.jsx` |
@@ -80,7 +75,6 @@ Database setup and safety:
 | Platform | `web/src/consoles/platform_console.jsx` |
 
 Shared UI and runtime helpers:
-
 - `web/src/api.js` — shared API client.
 - `web/src/consoles/call_form.jsx` — call form and shared CallDraftTray.
 - `web/src/consoles/map_kit.jsx` — map/address interaction helpers.
@@ -95,14 +89,15 @@ Shared UI and runtime helpers:
 ## 5. Documentation: one purpose per file
 
 Start with [`docs/README.md`](docs/README.md).
-
 | Document | Owns |
 |---|---|
 | `docs/product/PRODUCT_OVERVIEW.md` | Product purpose, user groups, scope and readiness boundary. |
 | `docs/architecture/SYSTEM_OVERVIEW.md` | System layers and data flow. |
 | `docs/architecture/INVARIANTS.md` | Non-negotiable architecture, tenant, privacy and release rules. |
-| `docs/architecture/SOURCE_INVENTORY.md` | Verified entrypoints, route/console wiring, ownership and naming candidates. |
-| `docs/architecture/REFERENCE_AUDIT.md` | Scope, commands and limitations of the automated static reference scanner. |
+| `docs/architecture/TARGET_ARCHITECTURE.md` | Proposed final directory structure, module ownership, migration gates and release boundaries. |
+| `docs/architecture/SOURCE_INVENTORY.md` | Historical detailed entrypoints, route/console wiring, ownership and naming candidates. |
+| `docs/architecture/ENTRYPOINT_AUDIT_MODEL.md` | Production, operations and test root definitions and audit limitations. |
+| `docs/architecture/REFERENCE_AUDIT.md` | Commands and interpretation of the automated static reference scanner. |
 | `docs/architecture/audits/` | Generated, version-specific audit evidence; each report is tied to its release candidate. |
 | `docs/decisions/` | Accepted technical decisions and rationale. |
 | `docs/features/` | Feature workflows and acceptance requirements. |
@@ -113,7 +108,6 @@ Start with [`docs/README.md`](docs/README.md).
 | `docs/history/` | Retired historical material; not current operating instructions. |
 
 ## 6. Protected workflows
-
 | Workflow | Responsibility |
 |---|---|
 | `.github/workflows/update-and-setup.yml` | Protocol v3 ZIP validation, candidate tests/build and source publication. |
@@ -124,10 +118,10 @@ Never include workflow files in an ordinary update ZIP. Protected workflow chang
 
 ## 7. Before renaming or removing anything
 
-1. Verify current `main` SHA and read the complete target at that SHA.
+1. Verify current `main` SHA and read complete target files at that SHA.
 2. Trace static imports, dynamic imports, runtime string references, tests, package scripts, workflows, SQL comments and Markdown links.
-3. Update imports, tests, scripts, docs and both maps atomically.
-4. Run `node scripts/check-project-map.mjs` and backend/web tests relevant to the change.
-5. Do not classify an unreferenced file as unused until the whole repository has been scanned.
+3. Update imports, tests, scripts, docs and both maps atomically when a source path changes.
+4. Run `node scripts/check-project-map.mjs` and relevant backend/web tests.
+5. Do not classify an unreferenced file as unused until the whole repository and runtime behavior have been reviewed.
 
-The current inventory contains a verified naming candidate: `backend/backend_routes_example.js` is the incident/call/mutual-aid router. EMS-0017 adds the read-only repository scanner; EMS-0018 adds full candidate-reference reporting; EMS-0019 persists the report at [`docs/architecture/audits/EMS-0019-reference-audit.md`](docs/architecture/audits/EMS-0019-reference-audit.md) as well as the hosted job summary. Review the report and dynamic/runtime references before renaming the router; static reachability is not an orphan/deletion oracle.
+The EMS-0020 audit expands static reachability to production, operations and tests. It is evidence for human review, not authority to delete files. The incident router remains a candidate for a later isolated migration after its 23 known references and behavior matrix are reviewed.

@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0021-clean-architecture-documentation.zip",
+  "archive_sha256": "98f71b4765db53ecfb893a60b8aef42507a0e653fbd4cf15a68122896d236c3b",
+  "github_run_attempt": "1",
+  "github_run_id": "48293945962",
+  "handoff_revision": 21,
+  "main_head_before_apply": "08ee83f3b789ba0b287c290ab8342d0501c77c64",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T11:43:01+00:00",
+  "release_id": "EMS-0021",
+  "release_sequence": 21,
+  "requires_database": false,
+  "source_base_commit": "f38cfc51f3cc01fa68ad0ef85eb9916d51126cdf",
+  "title": "Clean architecture documentation baseline"
+}

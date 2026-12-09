@@ -1,10 +1,20 @@
 # EMS Source Inventory and Dependency Guide
 
-**Audited source commit:** [`5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b`](https://github.com/n0nam3-bot/EMS/commit/5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b)  
-**Application version at audit:** EMS-0018 · sequence 18 · backend build marker 20  
-**Purpose:** explain which files are wired into the application, what they own, and where a future rename or refactor would have to be coordinated.
+**Detailed wiring snapshot:** [`5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b`](https://github.com/n0nam3-bot/EMS/commit/5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b) — EMS-0018 apply commit.  
+**Latest expanded dependency audit:** [`EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md), generated at EMS-0020 source commit `f38cfc51f3cc01fa68ad0ef85eb9916d51126cdf`.  
+**Application baseline for this documentation update:** EMS-0020 · sequence 20 · backend build marker 20.
 
-This inventory records backend route registration, browser entrypoints, console composition and shared module ownership at the EMS-0018 apply commit. EMS-0017 added the repository-side static reference scanner; EMS-0018 added exact candidate-reference reporting; EMS-0019 persists the complete report in the repository during candidate preflight. No file is declared orphaned or safe to delete from static reachability alone.
+This file preserves the detailed backend route registration, browser entrypoint, console composition and shared-module ownership observed at EMS-0018. It is a historical wiring inventory, not the current dependency-count report. The EMS-0020 report is the current expanded static audit: production-runtime, operations and test roots are tracked separately, and CSS/SCSS imports are included. No file is declared orphaned or safe to delete from static reachability alone.
+
+## 0. Latest audit context (EMS-0020)
+
+The persisted EMS-0020 report scanned 140 repository files and 84 source modules, resolved 169 static relative dependencies with zero unresolved imports, and checked 117 Markdown links with zero unresolved local links. It recorded 57 production-runtime reachable modules, 38 operations reachable modules and 73 test reachable modules. The group counts overlap and are not unique file totals.
+
+Important manual-review results:
+- `backend/api-client.js` is used by backend tests; `backend/migrate.js` is an operational `npm run migrate` entrypoint and is also imported by backend tests. Retain both.
+- `backend/scripts/dev_token.js` is not in a configured graph; it is a development/testing-only JWT utility. Retain for now; never run in production or commit its private key.
+- Unmatched `web/*.test.*`, `web/*.spec.*` and `web/**/*.spec.*` patterns currently match no files. The configured `web/**/*.test.*` pattern discovers the existing web tests. Recheck test discovery if the layout changes.
+- Static analysis cannot prove absence of computed imports, runtime registration, shell-wrapper entrypoints, generated paths, remote integrations or browser-only behavior. See [`ENTRYPOINT_AUDIT_MODEL.md`](ENTRYPOINT_AUDIT_MODEL.md) and [`REFERENCE_AUDIT.md`](REFERENCE_AUDIT.md).
 
 ## 1. How the application starts
 
@@ -26,9 +36,9 @@ web/index.html
       └── dispatch_reliability.js (installed before React mounts)
 ```
 
-`web/src/main.jsx` is the actual React bootstrap. The three shell/reliability helpers are imported there, not by `App.jsx`; checking only `App.jsx` would incorrectly suggest they are unused.
+`web/src/main.jsx` is the React bootstrap. The shell/reliability helpers are imported there, not by `App.jsx`; checking only `App.jsx` would incorrectly suggest they are unused.
 
-`App.jsx` is the session-aware application shell. It maps the following destinations to consoles. Its role map controls navigation visibility; the API and database remain the authorization boundary.
+`App.jsx` is the session-aware application shell. It maps destinations to consoles. Its role map controls navigation visibility; the API and database remain the authorization boundary.
 
 | Destination | Console module |
 |---|---|
@@ -44,13 +54,13 @@ web/index.html
 | Team | `web/src/consoles/team_console.jsx` |
 | Platform | `web/src/consoles/platform_console.jsx` |
 
-Shared UI modules directly imported by `App.jsx` include `call_form.jsx` (CallDraftTray), `api.js`, and `components/ems_version.jsx`. Dispatch's map/address helper is `consoles/map_kit.jsx`. The Platform console and Release Manager component also have a separate version/deployment responsibility.
+Shared UI modules directly imported by `App.jsx` include `call_form.jsx` (CallDraftTray), `api.js` and `components/ems_version.jsx`. Dispatch's map/address helper is `consoles/map_kit.jsx`. The Platform console and Release Manager component have a separate version/deployment responsibility.
 
 ## 2. Backend startup and route registration
 
 `backend/server.js` is the backend composition root. It creates the Express app, configures request timestamps and JSON handling, enforces database-isolation checks, attaches Socket.IO in non-Vercel environments, publishes `/version` and `/health`, then mounts the API routers under `/api`.
 
-The following 16 route modules are imported and mounted by `server.js` at the audited commit. The order is visible in `server.js`; keep authentication and platform routes ahead of protected agency routes when changing route registration.
+The following 16 route modules were imported and mounted by `server.js` at the EMS-0018 inventory snapshot. The order is visible in `server.js`; keep authentication and platform routes ahead of protected agency routes when changing route registration.
 
 | Route module | Responsibility recorded by source/docs |
 |---|---|
@@ -71,7 +81,7 @@ The following 16 route modules are imported and mounted by `server.js` at the au
 | `backend_routes_pcr_detail.js` | PCR procedures, medications and disposition. Signature upload is explicitly blocked until object storage is integrated. |
 | `backend_routes_audit.js` | Audit-log search and verification; reading the audit log is itself audited. |
 
-The backend README contains the route catalogue. `server.js` is the definitive registration list; when a route is added or removed, update the route map and inventory in the same release.
+`server.js` is the definitive route registration list. When a route is added or removed, update the route map and inventory in the same release.
 
 ## 3. Shared backend services and boundaries
 
@@ -89,7 +99,7 @@ The backend README contains the route catalogue. `server.js` is the definitive r
 | `backend/backend_version.js` | Imports and validates root `version.json`; supplies public `/api/version` metadata. |
 | `backend/platform_release_manager.js` | Server-side Release Manager and GitHub App/deployment coordination. |
 
-These are shared services, not independent HTTP routers. Do not rename or relocate them based only on their filename or because their imports are indirect.
+These are shared services, not independent HTTP routers. Do not rename or relocate them based only on filename or because their imports are indirect.
 
 ## 4. Tests, build and repository guardrails
 
@@ -100,39 +110,39 @@ These are shared services, not independent HTTP routers. Do not rename or reloca
 | `backend/tests/project-map.test.js` | Exercises the project-map checker. |
 | `web/src/__tests__/` | Vitest/React Testing Library browser-component regression tests, including version display. |
 | `web/vite.config.js` | Vite build and Vitest configuration. |
-| `scripts/check-project-map.mjs` | Validates map schema, normalized relative paths, duplicate entries within scopes, and that mapped paths exist as repository files. It does **not** discover imports, verify Markdown links or prove that files are unused. |
+| `scripts/check-project-map.mjs` | Validates map schema, normalized relative paths, duplicate entries within scopes, and that mapped paths exist as repository files. It does **not** discover imports, verify Markdown links or prove files are unused. |
 | `.github/workflows/ci.yml` | Backend/PostgreSQL/PostGIS tests plus web tests and production build. |
 | `.github/workflows/update-and-setup.yml` | Protected Protocol v3 validation, candidate tests/build and source publication. |
 | `.github/workflows/deploy-release.yml` | Protected production deployment through the Release Manager. |
 
 ## 5. Naming and module-boundary findings
 
-These are **candidates for later work**, not automatic rename/delete instructions.
+These are candidates for later work, not automatic rename/delete instructions.
 
 | Current path(s) | Finding | Safe next step |
 |---|---|---|
-| `backend/backend_routes_example.js` | Misleading name; the live router handles incidents/calls, assignments and mutual aid. `server.js` imports it as `incidentRoutes`. | Candidate name: `backend/backend_routes_incidents.js`. Before rename, run a complete reverse-reference scan covering JS/JSX imports, tests, docs, workflows, scripts, SQL comments and release tooling. Update all references atomically. |
-| `web/src/EMSChromeEnhancements.jsx` | Active shell enhancer, but the name does not communicate its precise scope. | Inspect component responsibilities and all references before considering a name such as `AppShellEnhancements.jsx` or splitting it. |
-| `web/src/DispatchReliability.jsx` and `web/src/dispatch_reliability.js` | Both are active and imported by `main.jsx`; one is the React UI component and the other installs reliability/fetch instrumentation. Similar names do not mean duplicate implementations. | Keep both until their contracts and tests are documented; consider clearer component/service naming only with reference proof. |
+| `backend/backend_routes_example.js` | Misleading name; the live router handles incidents/calls, assignments and mutual aid. `server.js` imports it as `incidentRoutes`. EMS-0020's report records 23 configured references. | Proposed concept: `backend/routes/incidents.routes.js`. Before rename, run a full reverse-reference matrix covering JS/JSX imports, runtime strings, tests, docs, workflows, scripts, SQL comments and release tooling. Update all references atomically. |
+| `web/src/EMSChromeEnhancements.jsx` | Active shell enhancer, but the name does not communicate its precise scope. | Inspect component responsibilities and all references before considering a name or split. |
+| `web/src/DispatchReliability.jsx` and `web/src/dispatch_reliability.js` | Both are active and imported by `main.jsx`; one is the React UI component and the other installs reliability/fetch instrumentation. Similar names do not mean duplicate implementations. | Keep both until contracts and tests are documented; consider clearer component/service naming only with reference proof. |
 | `web/src/appearance.css` and `web/src/appearance_light_fixes.css` | Both are active stylesheets; the supplemental file contains Light-mode overrides. | Consolidate only after selector ownership is mapped and Dark/Light browser regression coverage exists. |
 | `web/src/App.jsx` | Central session/navigation composition and all 11 view registrations. | Consider extracting session/navigation/view registry in a later module-boundary phase; keep role visibility separate from server authorization. |
-| `backend/backend_routes_admin.js` | Broad agency/personnel/staffing responsibility; it is a candidate for finer domain boundaries, not a confirmed defect. | Measure route groups, shared helpers and tests before splitting. |
-| `backend/README.md` | Its health endpoint paragraph says build marker 14, while `backend/server.js` returns build marker 20 and root `version.json` declares backend build 20. | Still needs a complete-file documentation correction; root `version.json` remains the version authority. |
+| `backend/backend_routes_admin.js` | Broad agency/personnel/staffing responsibility; a candidate for finer domain boundaries, not a confirmed defect. | Measure route groups, shared helpers and tests before splitting. |
+| `backend/README.md` | The EMS-0020 source said health build marker 14 while `backend/server.js` returned build marker 20 and root `version.json` declared backend build 20. EMS-0021 corrects this documentation mismatch. | Root `version.json` remains the version authority; do not create a separate backend version source. |
 
 ### Unused and redundant files
 
-No source file is classified as confirmed orphaned or safe to delete. The complete EMS-0019 static reference report is generated during candidate preflight and persisted at [`audits/EMS-0019-reference-audit.md`](audits/EMS-0019-reference-audit.md). Static analysis still cannot prove the absence of computed imports, string-built paths, runtime registration, package-script conventions or generated/runtime-loaded assets; manually review those before removal.
+No source file is classified as confirmed orphaned or safe to delete. The EMS-0020 static report is persisted at [`audits/EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md). Static analysis cannot prove the absence of computed imports, string-built paths, runtime registration, package-script conventions or generated/runtime-loaded assets; manually review those before removal.
 
 ## 6. Project-map coverage history
 
-The original project map listed only a subset of the 16 server-mounted routers and omitted several directly imported browser modules and consoles. EMS-0016 expanded the observed backend route modules, shared services, browser entrypoint, 11 consoles, active styles/shell helpers and source inventory in both human and machine maps. EMS-0019 adds the durable versioned audit-report location.
+The original project map listed only a subset of the server-mounted routers and omitted several directly imported browser modules and consoles. EMS-0016 expanded the observed backend route modules, shared services, browser entrypoint, 11 consoles, active styles/shell helpers and source inventory in both human and machine maps. EMS-0019 added the durable versioned audit-report location. EMS-0020 expanded the report to production, operations and test roots and CSS/SCSS imports. This EMS-0021 document refresh publishes the target architecture contract and synchronizes human navigation; it does not move application paths.
 
-`check-project-map.mjs` remains a path-existence checker. The reference scanner adds literal import, configured filename-reference, local Markdown-link and static-reachability checks. See [`REFERENCE_AUDIT.md`](REFERENCE_AUDIT.md). Its output is review evidence, not authority to delete files.
+`check-project-map.mjs` remains a path-existence/schema checker. The reference scanner adds literal import, configured filename-reference, local Markdown-link and static reachability checks. See [`REFERENCE_AUDIT.md`](REFERENCE_AUDIT.md). Its output is review evidence, not authority to delete files.
 
 ## 7. Audit boundary and next actions
 
-- **Verified at source:** `server.js` imports/mounts 16 routers; `main.jsx` imports the browser shell/reliability helpers; `App.jsx` registers 11 consoles; selected route-module comments document deliberate limitations.
-- **Scanner added in EMS-0017; report surfacing added in EMS-0018; durable report added in EMS-0019:** literal relative import/export/require checks, configured filename-reference search, local Markdown-link reporting and static reachability from backend/web runtime entrypoints. EMS-0019 writes the exact report to [`audits/EMS-0019-reference-audit.md`](audits/EMS-0019-reference-audit.md) and the hosted job summary.
-- **Next evidence step:** review the committed EMS-0019 report and manually resolve every dynamic/runtime reference before preparing any rename.
-- **Not proven:** dynamic/generated references, runtime reflection, complete browser behaviour or that any file is safe to delete.
-- **Next safe naming candidate:** `backend/backend_routes_example.js` → `backend/backend_routes_incidents.js`, only after the full hosted reference matrix and manual dynamic-reference checks are reviewed and every live reference is updated atomically.
+- **Verified detailed wiring snapshot:** `server.js` imports/mounts 16 routers; `main.jsx` imports the browser shell/reliability helpers; `App.jsx` registers 11 consoles. This inventory is anchored to EMS-0018 and must be refreshed when source paths or registrations change.
+- **Latest automated audit:** EMS-0020 distinguishes production runtime, operations and tests, includes CSS/SCSS `@import` edges, and persists its report at [`audits/EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md).
+- **Manual review remains required:** computed/dynamic imports, runtime reflection, command wrappers, generated assets, SQL references and browser behavior.
+- **Next source migration candidate:** the incident router, only after the target architecture's complete reference matrix and behavior/regression plan are complete at the then-current immutable `main` SHA.
+- **Not proven:** dynamic/generated references, runtime reflection, complete browser behavior or that any file is safe to delete.
