@@ -32,7 +32,7 @@ import reportRoutes from "./backend_routes_reports.js";
 import incidentRoutes from "./routes/incidents.routes.js";
 import locationRoutes from "./backend_routes_location.js";
 import unitRoutes from "./routes/units.routes.js";
-import complianceRoutes from "./backend_routes_compliance.js";
+import complianceRoutes from "./routes/compliance.routes.js";
 import pcrRoutes from "./backend_routes_pcr.js";
 import pcrDetailRoutes from "./backend_routes_pcr_detail.js";
 import auditRoutes from "./backend_routes_audit.js";

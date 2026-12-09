@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0029-compliance-router-route-organization.zip",
+  "archive_sha256": "a855862a4ba3bc09b4834cfc2a93dec5d01af25a33700bc33439e17c730fa846",
+  "github_run_attempt": "1",
+  "github_run_id": "48424979090",
+  "handoff_revision": 29,
+  "main_head_before_apply": "86e7673801175208df12f0e281c98f041e9c4e53",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T22:55:43+00:00",
+  "release_id": "EMS-0029",
+  "release_sequence": 29,
+  "requires_database": false,
+  "source_base_commit": "cd03753d992c2f83447d6e1e76c64e905a53c9dd",
+  "title": "Compliance Router Route Organization"
+}

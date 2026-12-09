@@ -1,10 +1,10 @@
 # EMS Target Architecture and Migration Contract
 
-**Verified source base for EMS-0027:** `46fc4f4c4b11c178f472efd5d9687b341619f25b` — EMS-0026 apply commit
-**Verified application version at EMS-0027 base:** EMS-0026 · sequence 26 · backend build marker 20
-**Latest published audit:** [`docs/architecture/audits/EMS-0026-reference-audit.md`](audits/EMS-0026-reference-audit.md). EMS-0019, EMS-0020, EMS-0023, EMS-0024 and EMS-0025 remain immutable historical evidence. EMS-0026 audit is published; EMS-0027 reserves [`docs/architecture/audits/EMS-0027-reference-audit.md`](audits/EMS-0027-reference-audit.md) for its post-Units candidate audit.
+**Verified source base for EMS-0029:** `cd03753d992c2f83447d6e1e76c64e905a53c9dd` — EMS-0028 apply commit
+**Verified application version at base:** EMS-0028 · sequence 28 · backend build marker 20
+**Latest published static audit:** [`docs/architecture/audits/EMS-0027-reference-audit.md`](audits/EMS-0027-reference-audit.md). EMS-0028 changed the Compliance PCR Review query and added source-contract coverage without changing route paths. EMS-0029 moves Compliance into `backend/routes/`; its candidate preflight should generate the next release-specific audit.
 
-> This document defines the target structure and migration contract. EMS-0023 populated `backend/routes/` with `incidents.routes.js`; EMS-0024 added `fleet.routes.js`; EMS-0026 added `schedule.routes.js`; EMS-0027 moves Units into `units.routes.js`. The former flat paths remain one-line compatibility re-exports.
+> This document defines the target structure and migration contract. EMS-0023 populated `backend/routes/` with `incidents.routes.js`; EMS-0024 added `fleet.routes.js`; EMS-0026 added `schedule.routes.js`; EMS-0027 added `units.routes.js`; EMS-0029 adds `compliance.routes.js`. Former flat paths remain compatibility re-exports.
 
 ## 1. Verified audit findings
 
@@ -26,12 +26,12 @@ The EMS-0020 persisted static audit reports:
 
 These are overlapping reachability graphs, not disjoint file counts. A module can legitimately be reachable from more than one group.
 
-The EMS-0020 audit snapshot recorded 23 configured textual references to `backend/backend_routes_example.js`; this count is historical and must not be treated as the current post-migration count. EMS-0023 moves the route implementation to `backend/routes/incidents.routes.js`, updates `backend/server.js`, and keeps the former path as a one-line compatibility re-export. The EMS-0024 report is the post-Fleet historical static snapshot. EMS-0025 generated the pre-migration report with Schedule at its former path. EMS-0026 published the post-Schedule audit. EMS-0027 adds explicit canonical/legacy Units reference targets and generates the post-Units audit only if candidate preflight passes; no alias is removed based only on static reachability.
+The EMS-0020 audit snapshot recorded 23 configured textual references to `backend/backend_routes_example.js`; this count is historical and must not be treated as the current post-migration count. EMS-0023 moves the route implementation to `backend/routes/incidents.routes.js`, updates `backend/server.js`, and keeps the former path as a one-line compatibility re-export. The EMS-0024 report is the post-Fleet historical static snapshot. EMS-0025 generated the pre-migration report with Schedule at its former path. EMS-0026 published the post-Schedule audit. EMS-0027 published the post-Units audit and retained its old path as a compatibility re-export. EMS-0029 adds explicit canonical/legacy Compliance reference targets; no alias is removed based only on static reachability.
 
 ### Residual findings and their interpretation
 
 - The EMS-0020 historical report listed `backend/scripts/dev_token.js` as not statically reachable from a configured group. Manual inspection at that time showed a development/testing-only JWT minting utility that reads a locally generated private key. Retain it unless a fresh release report and a new manual review justify a separate decision; never run it in production, commit private keys or treat static reachability as deletion approval.
-- The EMS-0020 report listed unmatched patterns `web/*.test.*`, `web/*.spec.*` and `web/**/*.spec.*`. The configured `web/**/*.test.*` pattern discovered the existing web tests under `web/src/__tests__/` at that snapshot. Consult the latest published EMS-0026 report for unmatched patterns; review them if test naming/layout changes.
+- The EMS-0020 report listed unmatched patterns `web/*.test.*`, `web/*.spec.*` and `web/**/*.spec.*`. The configured `web/**/*.test.*` pattern discovered the existing web tests under `web/src/__tests__/` at that snapshot. Consult the latest published EMS-0027 report for unmatched patterns; EMS-0029 candidate preflight should generate a newer report after the Compliance path move.
 - The web package runs `vitest run`; its Vite test configuration does not define a narrower custom `include` or `exclude`. Keep the scanner's test discovery aligned with Vitest's effective defaults.
 - The audit is static. It does not trace arbitrary shell scripts, computed imports, reflection, dependency injection, generated paths, SQL-loaded code, arbitrary CSS `url()` assets, remote integrations or all runtime registrations. Browser behavior still requires acceptance testing.
 - `backend/README.md` had a stale build marker 14 on the earlier baseline. EMS-0021 corrected it to 20; this was documentation-only and did not change backend implementation.
@@ -50,7 +50,7 @@ The EMS-0020 audit snapshot recorded 23 configured textual references to `backen
 
 ## 3. Proposed destination layout
 
-The following is the broader logical destination. EMS-0023 created `backend/routes/` with the incident router, EMS-0024 added Fleet, and EMS-0026 added Schedule; EMS-0027 adds Units; the remaining directory assignments stay provisional until each module's complete contents and consumers are reviewed. Do not create empty folders merely to match this drawing.
+The following is the broader logical destination. EMS-0023 created `backend/routes/` with the incident router, EMS-0024 added Fleet, EMS-0026 added Schedule, EMS-0027 added Units, and EMS-0029 adds Compliance; the remaining directory assignments stay provisional until each module's complete contents and consumers are reviewed. Do not create empty folders merely to match this drawing.
 
 ```text
 EMS/
@@ -101,7 +101,8 @@ EMS/
 | Fleet | `routes/fleet.routes.js` | Preserve vehicle status, crew-dependent assignment, `withTenant`, role gates and `unit_vehicle_log` history. |
 | Scheduling | `routes/schedule.routes.js` | Preserve bounded reads, `mine`, max-24-hour shifts, overlap/all-or-nothing occurrences, `can_drive` eligibility, tenant context and explicit dry-run/apply behavior. EMS-0025 added API regression coverage; EMS-0026 moved the module while preserving its endpoint contract. |
 | Units | `routes/units.routes.js` | Preserve the authenticated unit listing shape, tenant-scoped query, location/crew/fleet details, row-locked status transition, crew-only-own-unit restriction, supervisor/dispatcher override validation, unit status history, incident events and metadata-only broadcasts. EMS-0027 moves only the module path and retains a legacy re-export. |
-| Inspections, facilities, location, QA/QI, PCR, compliance, reports and audit | Domain route modules | Move one cohesive domain at a time after tracing all consumers. |
+| Compliance | `routes/compliance.routes.js` | Preserve authentication, tenant-scoped certification/vehicle reads, PCR reviewer roles, audited read-only PCR Review, response fields and route registration after Units/before PCR. EMS-0029 moves only the module path and retains a legacy re-export. Investigations remains unavailable pending a reviewed tenant-owned schema. |
+| Inspections, facilities, location, QA/QI, PCR, reports and audit | Domain route modules | Move one cohesive domain at a time after tracing all consumers. |
 
 Shared modules should be classified by actual ownership: database/RLS context, authentication/session, audit, dispatch lifecycle, geocoding, realtime, PCR access, version read model and platform release orchestration are distinct contracts. Do not combine them in one sweep.
 
@@ -151,7 +152,7 @@ EMS-0025 added the disposable-PostgreSQL Schedule API regression suite. The corr
 
 ### Gate G — Units route vertical slice (EMS-0027)
 
-EMS-0027 moves the Units router from `backend/backend_routes_units.js` to `backend/routes/units.routes.js`. Only its four relative import prefixes and the server import path change; the `/api` mount remains after `locationRoutes` and before `complianceRoutes`. The old path becomes a one-line compatibility re-export. Existing `dispatch-lifecycle.test.js` and `api-client.test.js` continue to exercise unit transition, crew access, race, history, override and listing behavior; a new module-location test locks alias identity and mount position. No endpoint behavior, SQL, permissions, tenant rules, schema or database migrations change. Hosted candidate preflight, generated audit and post-publication CI remain pending until upload.
+EMS-0027 moved the Units router from `backend/backend_routes_units.js` to `backend/routes/units.routes.js`. Only its four relative import prefixes and the server import path changed; the `/api` mount remains after `locationRoutes` and before `complianceRoutes`. The old path is a one-line compatibility re-export. Existing `dispatch-lifecycle.test.js` and `api-client.test.js` continue to exercise unit transition, crew access, race, history, override and listing behavior; a module-location test locks alias identity and mount position. The EMS-0027 receipt records successful hosted backend/PostGIS, web-test and production-build preflight; exact-commit post-publication CI and production deployment remain unverified. No endpoint behavior, SQL, permissions, tenant rules, schema or database migrations changed.
 
 ### Gate H — remaining backend services
 
@@ -176,7 +177,9 @@ Remove shims or files only after manual reference review and tests prove no cons
 | EMS-0024 | Move Fleet router to `backend/routes/fleet.routes.js`; retain compatibility alias; add module-location test; refresh audit and documentation | Published; candidate preflight and EMS CI #85 passed on exact apply commit `0bc31890718825d5465cdc2c5fb5f4996c0fd9ae`. |
 | EMS-0025 | Add Schedule API regression suite and current entrypoint audit; update migration review and HANDOFF | Published. Corrected fixture uses distinct `user_id` and `crew_member_id`; candidate preflight and EMS CI #88 passed on exact apply commit. |
 | EMS-0026 | Move Schedule implementation to `backend/routes/schedule.routes.js`; retain compatibility alias; refresh audit/maps/docs | Published; candidate preflight and EMS CI #89 passed on exact apply commit `46fc4f4c4b11c178f472efd5d9687b341619f25b`. |
-| EMS-0027 | Move Units implementation to `backend/routes/units.routes.js`; retain compatibility alias; refresh audit/maps/docs | Prepared as a path-only migration from verified EMS-0026. No endpoint, permission or schema change; hosted candidate preflight, generated report and exact post-publication CI remain release gates. |
+| EMS-0027 | Move Units implementation to `backend/routes/units.routes.js`; retain compatibility alias; refresh audit/maps/docs | Published at `54091840365a251ddd26c500f43da506460bbc6b`; hosted candidate preflight and generated 160-file/187-dependency audit passed. Exact-commit post-publication CI and production deployment remain unverified. |
+| EMS-0028 | Optimize Compliance PCR Review completeness query with one lateral aggregate and add source-contract coverage | Published at `cd03753d992c2f83447d6e1e76c64e905a53c9dd`; receipt records backend/PostGIS, web tests and production build passed. Exact-commit post-publication CI and production deployment remain unverified. |
+| EMS-0029 | Move Compliance route implementation to `backend/routes/compliance.routes.js`; retain alias; add module-location regression and update maps/docs | Prepared as a path-only migration from EMS-0028. Candidate preflight and generated audit remain required; exact-commit CI/deployment and owner/browser acceptance remain separate gates. |
 | Later releases | One verified backend or frontend domain migration at a time | No unrelated rename/delete bundles; each release independently tested. |
 
 ## 8. Release and safety contract

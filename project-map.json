@@ -82,6 +82,7 @@
     "backend/backend_routes_fleet.js",
     "backend/backend_routes_location.js",
     "backend/backend_routes_compliance.js",
+    "backend/routes/compliance.routes.js",
     "backend/backend_routes_pcr.js",
     "backend/backend_routes_pcr_detail.js",
     "backend/backend_routes_audit.js",
@@ -123,8 +124,11 @@
     "docs/architecture/audits/EMS-0026-reference-audit.md",
     "backend/routes/units.routes.js",
     "backend/tests/units-router-module-location.test.js",
+    "backend/tests/compliance-router-module-location.test.js",
     "docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md",
-    "docs/architecture/audits/EMS-0027-reference-audit.md"
+    "docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md",
+    "docs/architecture/audits/EMS-0027-reference-audit.md",
+    "docs/architecture/audits/EMS-0029-reference-audit.md"
   ],
   "features": [
     {
@@ -269,8 +273,10 @@
         "docs/architecture/audits/EMS-0025-reference-audit.md",
         "docs/architecture/audits/EMS-0026-reference-audit.md",
         "docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md",
+        "docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md",
         "backend/tests/units-router-module-location.test.js",
-        "docs/architecture/audits/EMS-0027-reference-audit.md"
+        "docs/architecture/audits/EMS-0027-reference-audit.md",
+        "docs/architecture/audits/EMS-0029-reference-audit.md"
       ]
     },
     {
@@ -300,6 +306,7 @@
         "backend/backend_routes_location.js",
         "backend/backend_routes_units.js",
         "backend/backend_routes_compliance.js",
+        "backend/routes/compliance.routes.js",
         "backend/backend_routes_pcr.js",
         "backend/backend_routes_pcr_detail.js",
         "backend/backend_routes_audit.js",
@@ -308,7 +315,8 @@
         "backend/tests/schedule-api.test.js",
         "backend/tests/schedule-router-module-location.test.js",
         "backend/routes/units.routes.js",
-        "backend/tests/units-router-module-location.test.js"
+        "backend/tests/units-router-module-location.test.js",
+        "backend/tests/compliance-router-module-location.test.js"
       ]
     },
     {
@@ -376,7 +384,22 @@
         "backend/tests/schedule-router-module-location.test.js",
         "docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md",
         "backend/tests/units-router-module-location.test.js",
-        "docs/architecture/audits/EMS-0027-reference-audit.md"
+        "docs/architecture/audits/EMS-0027-reference-audit.md",
+        "docs/architecture/audits/EMS-0029-reference-audit.md"
+      ]
+    },
+    {
+      "id": "compliance-and-chart-review",
+      "paths": [
+        "web/src/consoles/compliance_console.jsx",
+        "backend/routes/compliance.routes.js",
+        "backend/backend_routes_compliance.js",
+        "backend/backend_routes_pcr.js",
+        "backend/backend_pcr_access.js",
+        "backend/backend_audit.js",
+        "backend/tests/compliance-pcr-review-contract.test.js",
+        "backend/tests/compliance-router-module-location.test.js",
+        "docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md"
       ]
     }
   ]

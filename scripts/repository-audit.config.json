@@ -36,7 +36,9 @@
     "backend/routes/schedule.routes.js",
     "backend/backend_routes_schedule.js",
     "backend/routes/units.routes.js",
-    "backend/backend_routes_units.js"
+    "backend/backend_routes_units.js",
+    "backend/backend_routes_compliance.js",
+    "backend/routes/compliance.routes.js"
   ],
   "ignored_directories": [
     ".git",

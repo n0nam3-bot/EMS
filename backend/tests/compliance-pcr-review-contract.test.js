@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const routePath = fileURLToPath(new URL("../backend_routes_compliance.js", import.meta.url));
+const routePath = fileURLToPath(new URL("../routes/compliance.routes.js", import.meta.url));
 const routeSource = await readFile(routePath, "utf8");
 
 test("Compliance keeps PCR Review as a read-only, reviewer-gated GET route", () => {

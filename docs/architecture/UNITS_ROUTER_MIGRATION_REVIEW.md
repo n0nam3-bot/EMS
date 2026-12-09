@@ -49,15 +49,15 @@ Preserve all existing controls without widening them:
 
 ## Package scope
 
-EMS-0027 also synchronizes HANDOFF, project maps, the entrypoint audit test/configuration, source inventory, target architecture, reference-audit instructions, documentation navigation, roadmap and this review. The EMS-0026 audit remains immutable. The EMS-0027 report is generated from the exact hosted candidate tree by `repository-entrypoint-audit.test.js`.
+EMS-0027 also synchronizes HANDOFF, project maps, the entrypoint audit test/configuration, source inventory, target architecture, reference-audit instructions, documentation navigation, roadmap and this review. The EMS-0026 audit remains immutable. EMS-0027 is published at apply commit `54091840365a251ddd26c500f43da506460bbc6b`; its receipt records successful hosted backend/PostgreSQL 16 + PostGIS, web-test and production-build preflight, and its published static report records 160 files/187 resolved static dependencies with no unresolved imports or local Markdown links. Exact-commit post-publication CI and production deployment remain unverified; the visible EMS CI #89 belongs to EMS-0026.
 
 No SQL, migration file, protected GitHub workflow, frontend source or permission definition is changed. No legacy alias is deleted.
 
 ## Release gate
 
 1. Local package syntax, project-map JSON structure, module identity/import order, archive membership and SHA checks pass.
-2. Hosted Protocol v3 preflight passes the full backend PostgreSQL 16 + PostGIS suite, web tests and production build.
-3. The generated EMS-0027 audit has zero unresolved literal relative imports and zero broken local Markdown links; manually review all configured references to both Units paths.
-4. Source publication and deployment receipt identify EMS-0027 and the expected base commit.
-5. Post-publication EMS CI passes on the exact EMS-0027 apply commit.
-6. Vercel deployment/live `/api/version` and owner browser acceptance are verified separately.
+2. Hosted Protocol v3 candidate preflight passed the backend PostgreSQL 16 + PostGIS suite, web tests and production build.
+3. The published EMS-0027 audit records zero unresolved literal relative imports and zero broken local Markdown links; it remains static review evidence, not deletion authority.
+4. Source publication and the EMS-0027 deployment receipt identify the applied release and base.
+5. Post-publication EMS CI on the exact EMS-0027 apply commit remains unverified; the visible EMS CI #89 was on EMS-0026.
+6. Vercel deployment/live `/api/version` and owner browser acceptance remain separately unverified.
