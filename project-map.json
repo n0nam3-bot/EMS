@@ -120,7 +120,11 @@
     "docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md",
     "docs/architecture/audits/EMS-0025-reference-audit.md",
     "backend/tests/schedule-router-module-location.test.js",
-    "docs/architecture/audits/EMS-0026-reference-audit.md"
+    "docs/architecture/audits/EMS-0026-reference-audit.md",
+    "backend/routes/units.routes.js",
+    "backend/tests/units-router-module-location.test.js",
+    "docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md",
+    "docs/architecture/audits/EMS-0027-reference-audit.md"
   ],
   "features": [
     {
@@ -169,8 +173,12 @@
         "web/src/consoles/ops_console.jsx",
         "backend/backend_routes_admin.js",
         "backend/backend_routes_units.js",
+        "backend/routes/units.routes.js",
         "backend/migrations/crew_seat_role_schema.sql",
-        "backend/tests/auth-admin.test.js"
+        "backend/tests/auth-admin.test.js",
+        "backend/tests/units-router-module-location.test.js",
+        "backend/tests/dispatch-lifecycle.test.js",
+        "docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md"
       ]
     },
     {
@@ -259,7 +267,10 @@
         "docs/architecture/audits/EMS-0024-reference-audit.md",
         "docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md",
         "docs/architecture/audits/EMS-0025-reference-audit.md",
-        "docs/architecture/audits/EMS-0026-reference-audit.md"
+        "docs/architecture/audits/EMS-0026-reference-audit.md",
+        "docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md",
+        "backend/tests/units-router-module-location.test.js",
+        "docs/architecture/audits/EMS-0027-reference-audit.md"
       ]
     },
     {
@@ -295,7 +306,9 @@
         "backend/tests/incident-router-module-location.test.js",
         "backend/routes/fleet.routes.js",
         "backend/tests/schedule-api.test.js",
-        "backend/tests/schedule-router-module-location.test.js"
+        "backend/tests/schedule-router-module-location.test.js",
+        "backend/routes/units.routes.js",
+        "backend/tests/units-router-module-location.test.js"
       ]
     },
     {
@@ -360,7 +373,10 @@
         "backend/tests/schedule-api.test.js",
         "docs/architecture/audits/EMS-0025-reference-audit.md",
         "docs/architecture/audits/EMS-0026-reference-audit.md",
-        "backend/tests/schedule-router-module-location.test.js"
+        "backend/tests/schedule-router-module-location.test.js",
+        "docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md",
+        "backend/tests/units-router-module-location.test.js",
+        "docs/architecture/audits/EMS-0027-reference-audit.md"
       ]
     }
   ]

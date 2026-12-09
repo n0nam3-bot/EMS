@@ -22,7 +22,7 @@ npm test
 During Protocol v3 candidate preflight, `backend/tests/repository-entrypoint-audit.test.js` writes the complete release-specific report to both:
 
 - the GitHub Actions job summary; and
-- the manifest-listed repository report [`audits/EMS-0026-reference-audit.md`](audits/EMS-0026-reference-audit.md).
+- the manifest-listed repository report [`audits/EMS-0027-reference-audit.md`](audits/EMS-0027-reference-audit.md).
 
 The backend test generates the report from the exact candidate source tree. The updater stages manifest-listed files only after the backend tests, web tests and production build pass. If a later candidate check fails, the generated report is not published as source.
 
@@ -40,9 +40,15 @@ The backend test generates the report from the exact candidate source tree. The 
 
 The current configuration identifies `backend/server.js` and `web/src/main.jsx` as production roots. It separately includes the Protocol v3 workflow's upgrade/bootstrap entrypoints, repository checking scripts, backend test patterns and web Vitest test/spec patterns. `backend/migrate.js` is discovered from the backend package's `migrate` script.
 
-The canonical incident-router implementation is `backend/routes/incidents.routes.js`; its former `backend/backend_routes_example.js` path is a one-line compatibility re-export. EMS-0025 confirms the same pattern for Fleet: `backend/routes/fleet.routes.js` is canonical and `backend/backend_routes_fleet.js` remains a one-line compatibility re-export. EMS-0026 is prepared to apply the same pattern to Schedule: move the implementation to `backend/routes/schedule.routes.js` and retain `backend/backend_routes_schedule.js` as a one-line compatibility re-export. This becomes the live composition only if hosted candidate preflight and publication succeed.
+The canonical route implementations at the EMS-0026 source base are:
 
-See [`ENTRYPOINT_AUDIT_MODEL.md`](ENTRYPOINT_AUDIT_MODEL.md) for the exact group definitions and interpretation. Pending `uploads/` packages and historical `releases/` material are excluded from active reference scanning.
+- Incidents: `backend/routes/incidents.routes.js`; old path `backend/backend_routes_example.js` is a compatibility re-export.
+- Fleet: `backend/routes/fleet.routes.js`; old path `backend/backend_routes_fleet.js` is a compatibility re-export.
+- Schedule: `backend/routes/schedule.routes.js`; old path `backend/backend_routes_schedule.js` is a compatibility re-export.
+
+EMS-0027 moves Units to `backend/routes/units.routes.js`; `backend/backend_routes_units.js` remains a compatibility re-export. The server preserves the Units mount position after location and before compliance. The EMS-0026 report is the latest published baseline; EMS-0027's test writes its own report only from the exact hosted candidate tree.
+
+See [`ENTRYPOINT_AUDIT_MODEL.md`](ENTRYPOINT_AUDIT_MODEL.md) for the exact group definitions and interpretation. See [`UNITS_ROUTER_MIGRATION_REVIEW.md`](UNITS_ROUTER_MIGRATION_REVIEW.md) for the EMS-0027 move and its regression/compatibility gates. Pending `uploads/` packages and historical `releases/` material are excluded from active reference scanning.
 
 ## Limitations and safe interpretation
 
@@ -55,6 +61,5 @@ A module reported as not statically reachable from configured groups is a **manu
 The production implementation for incidents lives at `backend/routes/incidents.routes.js`; `backend/server.js` imports it and preserves its established `/api` mount position. The old path remains a one-line re-export as a precaution for opaque computed/runtime consumers that a static text/import scan cannot conclusively rule out. It has no separate business logic. Remove it only after manual dynamic-reference review and regression tests establish that no consumer remains, then use Protocol v3's exact checksum-verified deletion process.
 
 
-EMS-0025 added `backend/tests/schedule-api.test.js` against disposable PostgreSQL/PostGIS; the corrected fixture distinguishes `users.user_id` from the generated `crew_members.crew_member_id`. Its candidate preflight and EMS CI #88 passed on the exact EMS-0025 apply commit. EMS-0026 is prepared to move the implementation to `backend/routes/schedule.routes.js`, change only the three sibling imports and the server import, and preserve its registration position after facilities and before Fleet. The old path will remain a one-line compatibility re-export after application. See [`SCHEDULE_ROUTER_MIGRATION_REVIEW.md`](SCHEDULE_ROUTER_MIGRATION_REVIEW.md).
 
-In the EMS-0026 candidate tree, the Schedule router at `backend/routes/schedule.routes.js` is intended to mount after facilities and before Fleet. The Fleet router at `backend/routes/fleet.routes.js` is mounted after Schedule and before reports. Its former `backend/backend_routes_fleet.js` path remains a one-line compatibility re-export. See [`FLEET_ROUTER_MIGRATION_REVIEW.md`](FLEET_ROUTER_MIGRATION_REVIEW.md) and the EMS-0024 historical report.
+EMS-0025 added `backend/tests/schedule-api.test.js`; the corrected fixture keeps login `users.user_id` separate from generated `crew_members.crew_member_id`. EMS-0026 completed the Schedule move and published its post-migration audit. EMS-0027 moves the Units implementation and includes a module-location test for canonical/legacy identity plus server registration order.

@@ -10,7 +10,7 @@ Use this page to find the right document. Each document should have one clear re
 | Learning what EMS is intended to do | [`product/PRODUCT_OVERVIEW.md`](product/PRODUCT_OVERVIEW.md) |
 | Understanding system boundaries | [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) and [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md) |
 | Finding source files and their entrypoint relationships | [`architecture/SOURCE_INVENTORY.md`](architecture/SOURCE_INVENTORY.md), [`architecture/audits/EMS-0026-reference-audit.md`](architecture/audits/EMS-0026-reference-audit.md) and [`../PROJECT_MAP.md`](../PROJECT_MAP.md) |
-| Understanding the intended final structure and migration order | [`architecture/TARGET_ARCHITECTURE.md`](architecture/TARGET_ARCHITECTURE.md), [`architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md), [`architecture/FLEET_ROUTER_MIGRATION_REVIEW.md`](architecture/FLEET_ROUTER_MIGRATION_REVIEW.md) and [`architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md`](architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md) |
+| Understanding the intended final structure and migration order | [`architecture/TARGET_ARCHITECTURE.md`](architecture/TARGET_ARCHITECTURE.md), [`architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md), [`architecture/FLEET_ROUTER_MIGRATION_REVIEW.md`](architecture/FLEET_ROUTER_MIGRATION_REVIEW.md) and [`architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md`](architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md), plus [`architecture/UNITS_ROUTER_MIGRATION_REVIEW.md`](architecture/UNITS_ROUTER_MIGRATION_REVIEW.md) |
 | Auditing imports, references and possible rename candidates | [`architecture/REFERENCE_AUDIT.md`](architecture/REFERENCE_AUDIT.md) and [`architecture/ENTRYPOINT_AUDIT_MODEL.md`](architecture/ENTRYPOINT_AUDIT_MODEL.md) |
 | Running or reviewing tests | [`quality/TESTING_AND_ACCEPTANCE.md`](quality/TESTING_AND_ACCEPTANCE.md) |
 | Reviewing deployment/configuration | [`../DEPLOYMENT.md`](../DEPLOYMENT.md) |
@@ -27,11 +27,13 @@ Use this page to find the right document. Each document should have one clear re
 - [`architecture/TARGET_ARCHITECTURE.md`](architecture/TARGET_ARCHITECTURE.md) — destination tree, module ownership, completed and upcoming migration gates, and safety constraints.
 - [`architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0023 incident route-path migration and alias-removal gate.
 - [`architecture/FLEET_ROUTER_MIGRATION_REVIEW.md`](architecture/FLEET_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0024 Fleet route-path migration, existing behavior coverage and compatibility-alias gate.
-- [`architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md`](architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0025 Schedule API regression gate and prepared EMS-0026 route-path migration.
+- [`architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md`](architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0025 Schedule API regression gate and EMS-0026 Schedule route-path migration.
 - [`architecture/SOURCE_INVENTORY.md`](architecture/SOURCE_INVENTORY.md) — detailed route/console wiring snapshot and naming candidates, with its historical audit baseline identified.
 - [`architecture/ENTRYPOINT_AUDIT_MODEL.md`](architecture/ENTRYPOINT_AUDIT_MODEL.md) — how production, operations and test roots are classified.
 - [`architecture/REFERENCE_AUDIT.md`](architecture/REFERENCE_AUDIT.md) — run the static reference scanner and interpret findings safely.
-- [`architecture/audits/EMS-0026-reference-audit.md`](architecture/audits/EMS-0026-reference-audit.md) — reserved EMS-0026 report path; hosted candidate preflight generates exact post-Schedule-migration measurements and publishes them only if all gates pass.
+- [`architecture/audits/EMS-0026-reference-audit.md`](architecture/audits/EMS-0026-reference-audit.md) — published post-Schedule-migration static audit.
+- [`architecture/UNITS_ROUTER_MIGRATION_REVIEW.md`](architecture/UNITS_ROUTER_MIGRATION_REVIEW.md) — EMS-0027 Units route-path migration and compatibility-alias review.
+- [`architecture/audits/EMS-0027-reference-audit.md`](architecture/audits/EMS-0027-reference-audit.md) — reserved EMS-0027 candidate report path; hosted preflight writes the exact post-Units report if all gates pass.
 - [`architecture/audits/EMS-0025-reference-audit.md`](architecture/audits/EMS-0025-reference-audit.md) — immutable pre-Schedule-migration report with the API regression test root.
 - [`architecture/audits/EMS-0023-reference-audit.md`](architecture/audits/EMS-0023-reference-audit.md) — immutable post-incident migration audit.
 - [`architecture/audits/EMS-0020-reference-audit.md`](architecture/audits/EMS-0020-reference-audit.md) — preserved historical expanded audit baseline; do not treat its counts as current.

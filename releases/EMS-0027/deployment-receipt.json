@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0027-units-router-route-organization.zip",
+  "archive_sha256": "2f1b98edfaa7d96d913e917dc947f6505c3968cf7be2af2b0b797eebdd5cd20e",
+  "github_run_attempt": "1",
+  "github_run_id": "48386561557",
+  "handoff_revision": 27,
+  "main_head_before_apply": "1ba1b05e22ea943afe8ce3a1bda8114285464ae1",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T19:31:48+00:00",
+  "release_id": "EMS-0027",
+  "release_sequence": 27,
+  "requires_database": false,
+  "source_base_commit": "46fc4f4c4b11c178f472efd5d9687b341619f25b",
+  "title": "Units Router Route Organization"
+}
