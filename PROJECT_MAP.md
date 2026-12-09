@@ -38,7 +38,7 @@ The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/a
 | Incidents, calls and mutual aid | `backend/routes/incidents.routes.js`, `backend/backend_dispatch.js`; `backend/backend_routes_example.js` is a one-line compatibility re-export only. EMS-0023 moved the implementation and kept the established API/mount contract. |
 | Agency people/admin and units | `backend/backend_routes_admin.js`, `backend/routes/units.routes.js` (canonical after EMS-0027); `backend/backend_routes_units.js` remains a compatibility re-export. |
 | Scheduling and fleet | `backend/routes/schedule.routes.js` (`backend/backend_routes_schedule.js` is a compatibility re-export), `backend/routes/fleet.routes.js` (`backend/backend_routes_fleet.js` is a compatibility re-export), `backend/backend_routes_inspections.js` |
-| Facilities and location | `backend/backend_routes_facilities.js`, `backend/backend_routes_location.js`, `backend/backend_geocode.js` |
+| Facilities and location | `backend/routes/facilities.routes.js` (canonical after EMS-0030); `backend/backend_routes_facilities.js` remains a compatibility re-export; `backend/backend_routes_location.js`, `backend/backend_geocode.js` |
 | Clinical charting and QA | `backend/backend_routes_pcr.js`, `backend/backend_routes_pcr_detail.js`, `backend/backend_routes_qa.js`, `backend/backend_pcr_access.js` |
 | Compliance, reporting and audit | `backend/routes/compliance.routes.js` (canonical after EMS-0029); `backend/backend_routes_compliance.js` remains a compatibility re-export; Reports and Audit remain at their existing paths. |
 | Shared data, audit and events | `backend/backend_db.js`, `backend/backend_audit.js`, `backend/backend_websocket.js` |
@@ -46,7 +46,7 @@ The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/a
 
 Repository integrity commands:
 - `node scripts/check-project-map.mjs` — validates the declared map paths exist.
-- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. The EMS-0027 report is the published post-Units audit and separates production, operations and test roots. EMS-0028 makes no route-path change and does not replace that snapshot; EMS-0029 candidate preflight will generate its own release-specific report if all gates pass. Earlier reports remain immutable historical snapshots. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) and [`ENTRYPOINT_AUDIT_MODEL.md`](docs/architecture/ENTRYPOINT_AUDIT_MODEL.md).
+- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. EMS-0029 is the published post-Compliance static audit; EMS-0030 candidate preflight generates its own release-specific report after the Facilities path migration if all gates pass. Earlier reports remain immutable historical snapshots. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) and [`ENTRYPOINT_AUDIT_MODEL.md`](docs/architecture/ENTRYPOINT_AUDIT_MODEL.md).
 
 Database setup and safety:
 - `backend/migrate.js` applies ordered base migrations for a fresh database; order is load-bearing.
@@ -98,7 +98,8 @@ Start with [`docs/README.md`](docs/README.md).
 | `docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md` | Completed EMS-0024 Fleet router path migration and compatibility-alias review. |
 | `docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md` | Completed EMS-0025 Schedule API regression gate and EMS-0026 Schedule route migration; EMS CI #89 passed on the exact EMS-0026 apply commit. |
 | `docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md` | Completed EMS-0027 Units route migration, lifecycle coverage and alias/mount-order contract. |
-| `docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md` | EMS-0029 Compliance path migration, endpoints, read-only PCR Review security contract and compatibility-alias gate. |
+| `docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md` | Completed EMS-0029 Compliance path migration, endpoints, read-only PCR Review security contract and compatibility-alias gate. |
+| `docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md` | EMS-0030 Facilities path migration, existing endpoint contract, tenant scope, write-role gates and compatibility-alias checks. |
 | `docs/architecture/SOURCE_INVENTORY.md` | Historical detailed entrypoints, route/console wiring, ownership and naming candidates. |
 | `docs/architecture/ENTRYPOINT_AUDIT_MODEL.md` | Production, operations and test root definitions and audit limitations. |
 | `docs/architecture/REFERENCE_AUDIT.md` | Commands and interpretation of the automated static reference scanner. |

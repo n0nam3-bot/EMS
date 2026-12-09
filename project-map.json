@@ -128,7 +128,11 @@
     "docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md",
     "docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md",
     "docs/architecture/audits/EMS-0027-reference-audit.md",
-    "docs/architecture/audits/EMS-0029-reference-audit.md"
+    "docs/architecture/audits/EMS-0029-reference-audit.md",
+    "backend/routes/facilities.routes.js",
+    "backend/tests/facilities-router-module-location.test.js",
+    "docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md",
+    "docs/architecture/audits/EMS-0030-reference-audit.md"
   ],
   "features": [
     {
@@ -316,7 +320,10 @@
         "backend/tests/schedule-router-module-location.test.js",
         "backend/routes/units.routes.js",
         "backend/tests/units-router-module-location.test.js",
-        "backend/tests/compliance-router-module-location.test.js"
+        "backend/tests/compliance-router-module-location.test.js",
+        "backend/routes/facilities.routes.js",
+        "backend/tests/facilities-router-module-location.test.js",
+        "docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md"
       ]
     },
     {
@@ -385,7 +392,9 @@
         "docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md",
         "backend/tests/units-router-module-location.test.js",
         "docs/architecture/audits/EMS-0027-reference-audit.md",
-        "docs/architecture/audits/EMS-0029-reference-audit.md"
+        "docs/architecture/audits/EMS-0029-reference-audit.md",
+        "docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md",
+        "docs/architecture/audits/EMS-0030-reference-audit.md"
       ]
     },
     {
@@ -400,6 +409,17 @@
         "backend/tests/compliance-pcr-review-contract.test.js",
         "backend/tests/compliance-router-module-location.test.js",
         "docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md"
+      ]
+    },
+    {
+      "id": "facilities-and-location",
+      "paths": [
+        "backend/routes/facilities.routes.js",
+        "backend/backend_routes_facilities.js",
+        "backend/backend_routes_location.js",
+        "backend/backend_geocode.js",
+        "backend/tests/facilities-router-module-location.test.js",
+        "docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md"
       ]
     }
   ]

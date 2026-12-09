@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0030-facilities-router-route-organization.zip",
+  "archive_sha256": "3cadad5fcdaee45070357fed603fdb1e3513b0394b8bdedce4ba297a08e3d447",
+  "github_run_attempt": "1",
+  "github_run_id": "48434604083",
+  "handoff_revision": 30,
+  "main_head_before_apply": "cc5ac549adb3710f8de32c0903ea6d61ced09362",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-09T23:54:54+00:00",
+  "release_id": "EMS-0030",
+  "release_sequence": 30,
+  "requires_database": false,
+  "source_base_commit": "abb608d1389719f804b8ed8af7a28c0af2434e69",
+  "title": "Facilities Router Route Organization"
+}
