@@ -23,7 +23,7 @@ Use this page to find the right document. Each document should have one clear re
 
 ### Current source status
 
-EMS-0031 is the applied source release at `1d3d4948cb667471fa0240bb6b199a8b07e63415`. Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; EMS CI #101 also passed on the exact apply commit. The published EMS-0031 static audit is the latest repository scan. Vercel deployment and live `/api/version` remain separate, unverified checks.
+EMS-0032 is the applied source release at `5d63e497c1eb57731e0c5d4b1622bf390484790d` (sequence 32, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; EMS-0032 changed documentation/release metadata only. EMS-0031 remains the latest generated application-source audit. Post-publication CI for EMS-0032 and Vercel/live `/api/version` are not independently verified. Every company uses the one application version from `main`; there are no per-company release pins. The old Release Manager/deploy-release historical selector is abandoned/dormant. EMS-0033 updates the operating docs to reflect this owner-confirmed policy; it does not retire the legacy code or workflow.
 
 ### Architecture
 - [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) — browser/API/database flow, hosting and version/release boundaries.

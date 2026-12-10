@@ -1,14 +1,14 @@
 # EMS Target Architecture and Migration Contract
 
-> **Current published source state (verified 2026-12-10):** EMS-0031 is applied at `1d3d4948cb667471fa0240bb6b199a8b07e63415` (sequence 31, backend build 20; source base `e6ef32c93827c65a7465ac4358dbf81fc43b6b8d`). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight. EMS CI #101 passed on the exact apply commit through automatic `workflow_run`. The published static audit reports 173 files, 101 source modules, 104 dependency files, 196 resolved dependencies, 0 unresolved imports and 0 broken local Markdown links. Vercel deployment and live `/api/version` remain independently unverified. EMS-0032 is a documentation-only reconciliation; it does not change application code, SQL, permissions, workflows or database state.
+> **Current applied source state (verified 2026-12-10):** EMS-0032 is applied at `5d63e497c1eb57731e0c5d4b1622bf390484790d` (sequence 32, backend build 20; source base `1d3d4948cb667471fa0240bb6b199a8b07e63415`). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight. EMS-0032 changed documentation/release metadata only; EMS-0031 remains the latest generated application-source static audit (173 files, 101 source modules, 104 dependency files, 196 resolved dependencies, no unresolved imports or broken local links). Post-publication CI for EMS-0032 and Vercel/live `/api/version` remain independently unverified.
 
 
 
-**Current applied source:** EMS-0031 at `1d3d4948cb667471fa0240bb6b199a8b07e63415` — “Apply EMS-0031 (validated EMS update)”.
-**Application version:** EMS-0031 · sequence 31 · backend build marker 20.
-**EMS-0031 source base:** `e6ef32c93827c65a7465ac4358dbf81fc43b6b8d` — EMS-0030 apply commit.
+**Current applied source:** EMS-0032 at `5d63e497c1eb57731e0c5d4b1622bf390484790d` — “Apply EMS-0032 (validated EMS update)”.
+**Application version:** EMS-0032 · sequence 32 · backend build marker 20.
+**EMS-0032 source base:** `1d3d4948cb667471fa0240bb6b199a8b07e63415` — EMS-0031 apply commit.
 **Latest published static audit:** [`audits/EMS-0031-reference-audit.md`](audits/EMS-0031-reference-audit.md): 173 files, 101 source modules, 104 dependency files, 196 resolved dependencies, zero unresolved imports and zero broken local Markdown links.
-**Post-publication CI:** EMS CI #101 passed on the exact EMS-0031 apply commit via automatic `workflow_run`. Vercel deployment/live `/api/version` remain separate and unverified. EMS-0032 reconciles documentation only.
+**Post-publication CI:** EMS CI #102 is not independently verified in this review. Vercel Production deployment/live `/api/version` remain separate and unverified. EMS-0032 reconciles documentation only.
 
 > This document defines the target structure and migration contract. EMS-0023 populated `backend/routes/` with `incidents.routes.js`; EMS-0024 added `fleet.routes.js`; EMS-0026 added `schedule.routes.js`; EMS-0027 added `units.routes.js`; EMS-0029 added `compliance.routes.js`; EMS-0030 added `facilities.routes.js`; EMS-0031 added `inspections.routes.js`. All former flat paths remain compatibility re-exports pending separate manual review.
 
@@ -83,7 +83,7 @@ EMS/
 ├── scripts/                         # repository maps, reference scanner and checks
 ├── releases/                        # release receipts, manifests and evidence
 ├── uploads/                         # one pending Protocol v3 archive
-└── .github/workflows/               # protected updater, CI and deployment automation
+└── .github/workflows/               # protected Protocol v3 updater and CI; legacy deploy-release selector is dormant
 ```
 
 ### Explicit restraints
@@ -112,7 +112,7 @@ EMS/
 | Inspections | `routes/inspections.routes.js` | EMS-0031 moves only the module path; preserve authenticated checklist/status reads, supervisor/IT-admin checklist and periodic-inspection writes, crew/clinical-level check gates, `withTenant`, SQL, response fields and the mount after QA/before Facilities. The old path remains a compatibility re-export. |
 | Inspections, facilities, location, QA/QI, PCR, reports and audit | Domain route modules | Move one cohesive domain at a time after tracing all consumers. |
 
-Shared modules should be classified by actual ownership: database/RLS context, authentication/session, audit, dispatch lifecycle, geocoding, realtime, PCR access, version read model and platform release orchestration are distinct contracts. Do not combine them in one sweep.
+Shared modules should be classified by actual ownership: database/RLS context, authentication/session, audit, dispatch lifecycle, geocoding, realtime, PCR access, version read model and the abandoned legacy Release Manager integration are distinct contracts. Do not combine them in one sweep.
 
 ## 5. Frontend domain boundaries
 
@@ -124,7 +124,7 @@ Preserve these ownership distinctions:
 - Call intake, CallDraftTray and map/address helpers have cross-screen responsibilities and must be traced before moving.
 - Theme preference logic and theme CSS are related but not interchangeable.
 - Shell enhancement UI, reliability UI and reliability instrumentation are separate roles.
-- Release Manager/version presentation belongs to platform/deployment responsibilities, not an ordinary dispatch feature.
+- The company and platform version displays consume the same `/api/version` from root `version.json`. The legacy Release Manager selector/workflow is abandoned/dormant and is not used for version or deployment selection.
 
 Any appearance migration requires Dark and Light visual regression on desktop and phone. A successful Vite build alone does not establish usable contrast, date/time selection, map keys, dialog behavior or touch targets.
 
@@ -148,7 +148,7 @@ The release preserves default export shape, authentication/role middleware, tena
 
 ### Gate D — Fleet route vertical slice (EMS-0024)
 
-EMS-0024 moves the Fleet implementation from `backend/backend_routes_fleet.js` to `backend/routes/fleet.routes.js`, changes only its two relative imports and the server import, retains the old path as a one-line compatibility re-export, and asserts that Fleet remains mounted after schedule and before reports. Existing `manning.test.js` continues to exercise the real API against disposable PostgreSQL; a new module-location test checks alias identity and route order. No route behavior, permissions, tenant rules, SQL or database schema changes are included. The EMS-0024 hosted audit is retained as a historical snapshot; EMS-0025 is the pre-Schedule-migration snapshot; EMS-0026 published its post-migration report. EMS-0027 published the post-Units report; EMS-0031 is the latest published post-Inspections report.
+EMS-0024 moves the Fleet implementation from `backend/backend_routes_fleet.js` to `backend/routes/fleet.routes.js`, changes only its two relative imports and the server import, retains the old path as a one-line compatibility re-export, and asserts that Fleet remains mounted after schedule and before reports. Existing `manning.test.js` continues to exercise the real API against disposable PostgreSQL; a new module-location test checks alias identity and route order. No route behavior, permissions, tenant rules, SQL or database schema changes are included. The EMS-0024 hosted audit is retained as a historical snapshot; EMS-0025 is the pre-Schedule-migration snapshot; EMS-0026 published its post-migration report. EMS-0027 published the post-Units report; EMS-0031 is the latest published application-source report; EMS-0032 changed documentation only.
 
 ### Gate E — Schedule API regression gate (EMS-0025)
 
@@ -194,7 +194,8 @@ Remove shims or files only after manual reference review and tests prove no cons
 | EMS-0029 | Move Compliance route implementation to `backend/routes/compliance.routes.js`; retain alias; add module-location regression and update maps/docs | Published. Manual post-publication EMS CI on exact apply commit passed 126 backend tests, 120 web tests across 7 files and production build. Automatic trigger and Vercel/live version remain separate unverified gates. |
 | EMS-0030 | Move Facilities route implementation to `backend/routes/facilities.routes.js`; retain alias; add module-location regression; refresh audit/maps/docs | Owner-reported published. Exact apply SHA, generated audit, post-publication CI and production deployment are not independently verified in this session. Preserve registration after Inspections and before Schedule. |
 | EMS-0031 | Move Inspections route implementation to `backend/routes/inspections.routes.js`; retain alias; add module-location regression; refresh audit/maps/docs | Published at `1d3d4948cb667471fa0240bb6b199a8b07e63415`. Candidate backend/PostgreSQL 16 + PostGIS, web tests and production build passed; EMS CI #101 passed on the exact apply commit. Latest static audit: 173 files / 101 source modules / 196 resolved dependencies / zero unresolved imports or broken local links. Vercel/live version remains unverified. |
-| EMS-0032 | Reconcile HANDOFF, project map, inventory, target architecture, reference-audit guidance, docs index and roadmap with EMS-0031 receipt/CI/audit evidence | Documentation-only; no application source, SQL, permissions, workflow or database changes. Advance HANDOFF/version registry to sequence 32. |
+| EMS-0032 | Reconcile HANDOFF, project map, inventory, target architecture, reference-audit guidance, docs index and roadmap with EMS-0031 receipt/audit evidence | Applied at `5d63e497c1eb57731e0c5d4b1622bf390484790d`; documentation/release metadata only; candidate backend/PostGIS, web tests and production build passed; no database upgrade. |
+| EMS-0033 | Align current documentation with the owner-confirmed single `main` application version shared by all companies; mark the historical Release Manager/deploy-release selector abandoned/dormant | Documentation-only policy reconciliation; no application code, SQL, permissions, protected workflow or database changes. |
 | Later releases | One verified backend or frontend domain migration at a time | No unrelated rename/delete bundles; each release independently tested. |
 
 ## 8. Release and safety contract

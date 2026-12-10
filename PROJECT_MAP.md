@@ -1,6 +1,6 @@
 # EMS Project Map
 
-The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md). Current applied source is EMS-0031 at `1d3d4948cb667471fa0240bb6b199a8b07e63415` (sequence 31, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; EMS CI #101 passed on the exact apply commit. The published EMS-0031 static audit reports 173 files, 101 source modules, 104 dependency files, 196 resolved dependencies, zero unresolved imports and zero broken local Markdown links. Vercel deployment/live `/api/version` remain separate and unverified. Read the [`Incidents`](docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md), [`Fleet`](docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md), [`Schedule`](docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md), [`Units`](docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md), [`Compliance`](docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md), [`Facilities`](docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md) and [`Inspections`](docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md) migration reviews. The machine-checked critical-path list is [`project-map.json`](project-map.json).
+The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md). Current applied source is EMS-0032 at `5d63e497c1eb57731e0c5d4b1622bf390484790d` (sequence 32, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; EMS-0032 changed documentation and release metadata only. EMS-0031 remains the latest generated application-source static audit (173 files, 101 source modules, 104 dependency files, 196 resolved dependencies, zero unresolved imports and zero broken local Markdown links). Post-publication CI for EMS-0032 and Vercel/live `/api/version` have not been independently verified. Root `version.json` on `main` is the one application version used by every company on the shared deployment; the old Release Manager/deploy-release historical-version selector is abandoned/dormant. Read the [`Incidents`](docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md), [`Fleet`](docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md), [`Schedule`](docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md), [`Units`](docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md), [`Compliance`](docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md), [`Facilities`](docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md) and [`Inspections`](docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md) migration reviews. The machine-checked critical-path list is [`project-map.json`](project-map.json).
 
 ## 1. Repository at a glance
 | Location | Owns | Do not use it for |
@@ -9,7 +9,7 @@ The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/a
 | `web/` | React/Vite app, consoles, shared components, styles and browser tests. | Authorization decisions or tenant enforcement. |
 | `docs/` | Product, architecture, features, decisions, operations, quality, roadmap and history. | Source implementation. |
 | `scripts/` | Repository checks, project-map validation and static reference auditing. | Application request handling. |
-| `.github/workflows/` | Protected update, CI and production-deployment automation. | Normal application ZIP payloads. |
+| `.github/workflows/` | Protected Protocol v3 update and CI automation; `deploy-release.yml` is an abandoned/dormant historical-version selector. | Application source files; historical or company-specific version selection. |
 | `uploads/` | One pending Protocol v3 ZIP inbox. | Permanent release archive storage. |
 | `releases/EMS-####/` | Manifest, changelog, deployment receipt and narrowly justified backups. | Duplicate runnable application versions. |
 
@@ -19,7 +19,7 @@ The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/a
 | `README.md` | Human introduction and navigation. |
 | `AGENTS.md` | Permanent AI engineering, safety and release instructions. |
 | `HANDOFF.md` | Current verified project state, evidence, risks and next action. |
-| `version.json` | Sole application version: release ID, sequence and backend build marker. |
+| `version.json` | Sole application version: release ID, sequence and backend build marker; the one version used by every company on the shared deployment. |
 | `.ems-project.json` | Protocol v3 release/HANDOFF registry; not a second app-version authority. |
 | `PROJECT_MAP.md` | Human-readable source navigation. |
 | `project-map.json` | Machine-readable critical paths and feature relationships. |
@@ -34,7 +34,7 @@ The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/a
 |---|---|
 | Application bootstrap and routing | `backend/server.js` |
 | Authentication and MFA | `backend/backend_auth.js`, `backend/backend_mfa.js`, `backend/backend_routes_auth.js` |
-| Platform administration | `backend/backend_routes_platform.js`, `backend/platform_release_manager.js` |
+| Platform administration | `backend/backend_routes_platform.js`; `backend/platform_release_manager.js` is a legacy/dormant Release Manager integration, not an application-version authority. |
 | Incidents, calls and mutual aid | `backend/routes/incidents.routes.js`, `backend/backend_dispatch.js`; `backend/backend_routes_example.js` is a one-line compatibility re-export only. EMS-0023 moved the implementation and kept the established API/mount contract. |
 | Agency people/admin and units | `backend/backend_routes_admin.js`, `backend/routes/units.routes.js` (canonical after EMS-0027); `backend/backend_routes_units.js` remains a compatibility re-export. |
 | Scheduling and fleet | `backend/routes/schedule.routes.js` (`backend/backend_routes_schedule.js` is a compatibility re-export), `backend/routes/fleet.routes.js` (`backend/backend_routes_fleet.js` is a compatibility re-export). |
@@ -47,7 +47,7 @@ The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/a
 
 Repository integrity commands:
 - `node scripts/check-project-map.mjs` — validates the declared map paths exist.
-- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. EMS-0030 and EMS-0031 are published Facilities and Inspections migrations. EMS-0031 is the latest published report; its exact-commit EMS CI #101 passed. Earlier reports remain immutable historical snapshots. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) and [`ENTRYPOINT_AUDIT_MODEL.md`](docs/architecture/ENTRYPOINT_AUDIT_MODEL.md).
+- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. EMS-0030 and EMS-0031 are published Facilities and Inspections migrations. EMS-0031 is the latest published application-source report; EMS-0032 changed documentation only. EMS-0032 candidate preflight passed; its post-publication CI has not been independently confirmed. Earlier reports remain immutable historical snapshots. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) and [`ENTRYPOINT_AUDIT_MODEL.md`](docs/architecture/ENTRYPOINT_AUDIT_MODEL.md).
 
 Database setup and safety:
 - `backend/migrate.js` applies ordered base migrations for a fresh database; order is load-bearing.
@@ -80,7 +80,7 @@ Shared UI and runtime helpers:
 - `web/src/consoles/call_form.jsx` — call form and shared CallDraftTray.
 - `web/src/consoles/map_kit.jsx` — map/address interaction helpers.
 - `web/src/components/ems_version.jsx` — company/platform version presentation.
-- `web/src/components/release_manager.jsx` — Release Manager UI.
+- `web/src/components/release_manager.jsx` — legacy/dormant Release Manager version-selection UI; do not use to select an application version.
 - `web/src/appearance_preferences.js`, `index.css`, `appearance.css`, `appearance_light_fixes.css` — theme settings and styles. All three stylesheets are active; do not delete the supplemental Light stylesheet without visual regression evidence.
 - `web/src/EMSChromeEnhancements.jsx` — active application-shell enhancements.
 - `web/src/DispatchReliability.jsx` plus `web/src/dispatch_reliability.js` — active reliability UI and installer/service. They are separate roles despite similar names.
@@ -119,7 +119,7 @@ Start with [`docs/README.md`](docs/README.md).
 |---|---|
 | `.github/workflows/update-and-setup.yml` | Protocol v3 ZIP validation, candidate tests/build and source publication. |
 | `.github/workflows/ci.yml` | Backend/PostgreSQL/PostGIS tests and web tests/build. |
-| `.github/workflows/deploy-release.yml` | Production deployment through the existing Release Manager. |
+| `.github/workflows/deploy-release.yml` | Legacy/dormant historical-version deployment selector. It is not used for normal releases and must not be manually run to choose a version. |
 
 Never include workflow files in an ordinary update ZIP. Protected workflow changes are separate, minimal companion changes.
 
