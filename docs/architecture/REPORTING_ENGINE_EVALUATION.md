@@ -1,8 +1,8 @@
 # NextReport Engine — EMS Technical Evaluation and Exit Gates
 
-**Status:** Approved for an isolated proof of concept only. Not approved as an EMS production dependency.
+**Status:** EMS-0034 decision is applied. EMS-0035 contains an isolated, candidate-only POC runner pending hosted execution. NextReport is not approved as an EMS production dependency.
 
-**EMS baseline:** EMS-0033 at `45b5041e86ffacd7e3a6ff66764f428bbef6cb9a` (sequence 33, backend build 20).
+**EMS baseline:** EMS-0034 at `8b0be38eab8c0187b3d9a3d101936949ef9ecce9` (sequence 34, backend build 20).
 
 **Upstream candidate:** `nextreport/engine`, source commit [`fb79bb5c9d4fd07548cf40ff43f49e4fa2517258`](https://github.com/nextreport/engine/commit/fb79bb5c9d4fd07548cf40ff43f49e4fa2517258), repository license MIT, reported package version 0.2.1. The upstream source snapshot and its package artifacts must be pinned and audited during the POC; do not use an unpinned `main` branch in a production build.
 
@@ -111,6 +111,18 @@ If any critical gate fails, record the failure and stop. The alternatives are (1
 - No real patient, staff, billing or agency records in fixtures, screenshots or logs.
 - No assumption that NextReport is the final engine.
 
-## 7. Evidence status
+## 7. EMS-0035 candidate-only POC implementation
 
-This record captures a static source/package compatibility review at the pinned upstream commit. The isolated runtime POC, full upstream tests/build, React 18 embedding, Puppeteer deployment, output fidelity, performance and browser acceptance have **not** yet been executed. These remain required before any adoption decision.
+The POC is implemented in `experiments/nextreport-poc/`. `backend/package.json` preserves the existing backend test command and its 120-second test timeout, then invokes `npm run test:nextreport-poc` only after the full backend/PostGIS suite succeeds. That script launches `experiments/nextreport-poc/run.mjs` as a separate Node process; it is not a `node:test` case and is therefore not subject to the test runner's global 120-second timeout.
+
+The runner executes only when all of these are true: `GITHUB_ACTIONS=true`, `GITHUB_WORKFLOW=Update and set up`, `GITHUB_EVENT_NAME=push`, `GITHUB_REF=refs/heads/main`, and the candidate `version.json` is EMS-0035 / sequence 35. Local runs, post-publication `workflow_run` CI, any other workflow/ref/event and later releases exit cleanly before creating artifacts or making network calls.
+
+The runner clones the exact upstream commit, installs pinned pnpm 10.33.0, runs upstream frozen install/build/lint/typecheck/tests, packs each `@nextreport/*` workspace package and checks tarball manifests for unresolved `workspace:` dependencies. It records npm registry availability separately from locally packable artifacts. It then creates a disposable `apps/ems-react18-poc` workspace inside the cloned upstream checkout, uses React/ReactDOM 18.3.1 + Vite 5.4.21, and applies `react-konva` 18.2.16 only as a temporary `pnpm` override in that throwaway clone. It builds the actual designer and renderer, installs Chromium in a temporary Puppeteer cache, mounts the designer at desktop/tablet/phone viewport sizes, records canvas/errors/overflow, and renders the invented 80-record EMS-like fixture to multi-page HTML/PDF. No clone, node_modules, build output, React-Konva override or generated report is written into EMS production application directories.
+
+The POC has a 28-minute internal budget. The updater candidate job has a 50-minute maximum; its normal backend/PostGIS suite runs first, the bounded POC runs after that suite, and the candidate preflight then continues to web tests and production build. The runner records stage commands, exit codes, timings, logs, package information and gate outcomes to `$RUNNER_TEMP/ems-nextreport-poc/report.json`. The Actions summary captures gate outcomes, package distribution, npm registry visibility, React dependency resolution and diagnostic output tails so the key evidence remains visible after the temporary runner is discarded.
+
+The POC is intentionally diagnostic and non-blocking for this experiment release: a recorded `NO_GO`, `INCONCLUSIVE` or `AUTOMATED_CHECKS_PASSED_MANUAL_ACCEPTANCE_PENDING` is a valid result. An unexpected runner exception is recorded as a critical `NO_GO` gate; inability to write the result report fails the candidate command so the evaluation cannot silently disappear. Automated checks do not replace manual drag/drop, selection, resize, properties, save/load, preview, keyboard, accessibility, touch, print-layout or owner acceptance. An automated pass is not approval to add NextReport to the EMS production bundle.
+
+## 8. Evidence status and next decision
+
+At package creation time, the hosted POC has **not yet executed**. Only source inspection and local syntax/package-structure validation have been performed. The next evidence must come from the EMS-0035 `Update and set up` candidate preflight. Review the Actions job summary and POC logs; distinguish upstream build/test, workspace packing, React 18/Vite mount, mobile overflow, HTML/PDF rendering and timeouts. If critical gates fail, stop and choose another open-source candidate or a separate EMS-owned engine repository. If automated gates pass, continue manual and licensing/operational acceptance; do not integrate into EMS production until those are signed off.

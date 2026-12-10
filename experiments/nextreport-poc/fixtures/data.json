@@ -1,0 +1,668 @@
+{
+  "agencyName": "North Valley EMS \u2014 DEMONSTRATION ONLY",
+  "reportPeriod": "Synthetic reporting period: 2026-01-01 through 2026-01-31",
+  "summary": [
+    {
+      "category": "Transported",
+      "count": 31,
+      "unitHours": 47.5
+    },
+    {
+      "category": "Cancelled",
+      "count": 18,
+      "unitHours": 12.0
+    },
+    {
+      "category": "No patient contact",
+      "count": 21,
+      "unitHours": 18.2
+    },
+    {
+      "category": "Transferred",
+      "count": 10,
+      "unitHours": 16.8
+    }
+  ],
+  "events": [
+    {
+      "dispatchId": "DEMO-INC-0001",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 1.2,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0002",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.9,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0003",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 2.6,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0004",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 3.3,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0005",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 1.1,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0006",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.8,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0007",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 2.5,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0008",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 3.2,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0009",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 1.0,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0010",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.7,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0011",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 2.4,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0012",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 3.1,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0013",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 0.9,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0014",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.6,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0015",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 2.3,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0016",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 3.0,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0017",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 0.8,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0018",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.5,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0019",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 2.2,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0020",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.9,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0021",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 0.7,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0022",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.4,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0023",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 2.1,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0024",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.8,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0025",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 0.6,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0026",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.3,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0027",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 2.0,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0028",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.7,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0029",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 0.5,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0030",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.2,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0031",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.9,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0032",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.6,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0033",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 3.3,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0034",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.1,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0035",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.8,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0036",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.5,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0037",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 3.2,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0038",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 1.0,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0039",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.7,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0040",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.4,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0041",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 3.1,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0042",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 0.9,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0043",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.6,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0044",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.3,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0045",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 3.0,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0046",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 0.8,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0047",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.5,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0048",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.2,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0049",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 2.9,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0050",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 0.7,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0051",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.4,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0052",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.1,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0053",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 2.8,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0054",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 0.6,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0055",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.3,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0056",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 2.0,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0057",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 2.7,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0058",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 0.5,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0059",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.2,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0060",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 1.9,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0061",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 2.6,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0062",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 3.3,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0063",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.1,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0064",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 1.8,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0065",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 2.5,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0066",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 3.2,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0067",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 1.0,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0068",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 1.7,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0069",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 2.4,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0070",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 3.1,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0071",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 0.9,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0072",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 1.6,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0073",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 2.3,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0074",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 3.0,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0075",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 0.8,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0076",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 1.5,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0077",
+      "unit": "MED-01",
+      "area": "North",
+      "disposition": "Cancelled",
+      "unitHours": 2.2,
+      "priority": "Emergent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0078",
+      "unit": "MED-02",
+      "area": "South",
+      "disposition": "No patient contact",
+      "unitHours": 2.9,
+      "priority": "Routine"
+    },
+    {
+      "dispatchId": "DEMO-INC-0079",
+      "unit": "RES-03",
+      "area": "East",
+      "disposition": "Transferred",
+      "unitHours": 0.7,
+      "priority": "Urgent"
+    },
+    {
+      "dispatchId": "DEMO-INC-0080",
+      "unit": "SUP-01",
+      "area": "West",
+      "disposition": "Transported",
+      "unitHours": 1.4,
+      "priority": "Emergent"
+    }
+  ]
+}

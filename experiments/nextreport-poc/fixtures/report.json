@@ -1,0 +1,309 @@
+{
+  "version": "1.0",
+  "type": "report",
+  "locale": "en-US",
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "margins": {
+      "top": 20,
+      "right": 18,
+      "bottom": 20,
+      "left": 18
+    }
+  },
+  "dataSource": {
+    "type": "json",
+    "fields": [
+      {
+        "name": "agencyName",
+        "type": "string"
+      },
+      {
+        "name": "reportPeriod",
+        "type": "string"
+      },
+      {
+        "name": "summary",
+        "type": "array",
+        "fields": [
+          {
+            "name": "category",
+            "type": "string"
+          },
+          {
+            "name": "count",
+            "type": "number"
+          },
+          {
+            "name": "unitHours",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "name": "events",
+        "type": "array",
+        "fields": [
+          {
+            "name": "dispatchId",
+            "type": "string"
+          },
+          {
+            "name": "unit",
+            "type": "string"
+          },
+          {
+            "name": "area",
+            "type": "string"
+          },
+          {
+            "name": "disposition",
+            "type": "string"
+          },
+          {
+            "name": "unitHours",
+            "type": "number"
+          },
+          {
+            "name": "priority",
+            "type": "string"
+          }
+        ]
+      }
+    ]
+  },
+  "bands": [
+    {
+      "type": "header",
+      "height": 190,
+      "components": [
+        {
+          "type": "text",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 540,
+            "height": 30
+          },
+          "content": "{{agencyName}}",
+          "fontSize": 20,
+          "fontWeight": "bold",
+          "color": "#13243a"
+        },
+        {
+          "type": "text",
+          "position": {
+            "x": 0,
+            "y": 32,
+            "width": 540,
+            "height": 22
+          },
+          "content": "OPERATIONS ACTIVITY REPORT \u2014 {{reportPeriod}}",
+          "fontSize": 10,
+          "fontWeight": "normal",
+          "color": "#43536a"
+        },
+        {
+          "type": "table",
+          "position": {
+            "x": 0,
+            "y": 64,
+            "width": 540,
+            "height": 112
+          },
+          "dataBinding": "summary",
+          "columns": [
+            {
+              "header": "Disposition",
+              "field": "category",
+              "width": 280
+            },
+            {
+              "header": "Calls",
+              "field": "count",
+              "width": 100
+            },
+            {
+              "header": "Unit hours",
+              "field": "unitHours",
+              "width": 120
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page-header",
+      "height": 24,
+      "components": [
+        {
+          "type": "text",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 130,
+            "height": 20
+          },
+          "content": "DEMO INCIDENT",
+          "fontSize": 9,
+          "fontWeight": "bold",
+          "color": "#334155"
+        },
+        {
+          "type": "text",
+          "position": {
+            "x": 135,
+            "y": 0,
+            "width": 75,
+            "height": 20
+          },
+          "content": "UNIT",
+          "fontSize": 9,
+          "fontWeight": "bold",
+          "color": "#334155"
+        },
+        {
+          "type": "text",
+          "position": {
+            "x": 215,
+            "y": 0,
+            "width": 90,
+            "height": 20
+          },
+          "content": "AREA",
+          "fontSize": 9,
+          "fontWeight": "bold",
+          "color": "#334155"
+        },
+        {
+          "type": "text",
+          "position": {
+            "x": 310,
+            "y": 0,
+            "width": 125,
+            "height": 20
+          },
+          "content": "DISPOSITION",
+          "fontSize": 9,
+          "fontWeight": "bold",
+          "color": "#334155"
+        },
+        {
+          "type": "text",
+          "position": {
+            "x": 450,
+            "y": 0,
+            "width": 80,
+            "height": 20
+          },
+          "content": "UNIT HOURS",
+          "fontSize": 9,
+          "fontWeight": "bold",
+          "color": "#334155"
+        }
+      ]
+    },
+    {
+      "type": "detail",
+      "height": 22,
+      "dataBinding": "events",
+      "iteratorName": "event",
+      "components": [
+        {
+          "type": "text",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 130,
+            "height": 20
+          },
+          "content": "{{event.dispatchId}}",
+          "fontSize": 8
+        },
+        {
+          "type": "text",
+          "position": {
+            "x": 135,
+            "y": 0,
+            "width": 75,
+            "height": 20
+          },
+          "content": "{{event.unit}}",
+          "fontSize": 8
+        },
+        {
+          "type": "text",
+          "position": {
+            "x": 215,
+            "y": 0,
+            "width": 90,
+            "height": 20
+          },
+          "content": "{{event.area}}",
+          "fontSize": 8
+        },
+        {
+          "type": "text",
+          "position": {
+            "x": 310,
+            "y": 0,
+            "width": 125,
+            "height": 20
+          },
+          "content": "{{event.disposition}}",
+          "fontSize": 8
+        },
+        {
+          "type": "text",
+          "position": {
+            "x": 450,
+            "y": 0,
+            "width": 80,
+            "height": 20
+          },
+          "content": "{{formatNumber(event.unitHours, 1)}}",
+          "fontSize": 8
+        }
+      ]
+    },
+    {
+      "type": "page-footer",
+      "height": 22,
+      "components": [
+        {
+          "type": "text",
+          "position": {
+            "x": 410,
+            "y": 0,
+            "width": 125,
+            "height": 20
+          },
+          "content": "Page {{pageNumber}} of {{totalPages}}",
+          "fontSize": 8,
+          "textAlign": "right",
+          "color": "#475569"
+        }
+      ]
+    },
+    {
+      "type": "footer",
+      "height": 36,
+      "components": [
+        {
+          "type": "text",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 540,
+            "height": 25
+          },
+          "content": "DEMO ONLY \u2014 {{count(events)}} synthetic records. Total unit hours: {{formatNumber(sum(events, 'unitHours'), 1)}}",
+          "fontSize": 9,
+          "fontWeight": "bold",
+          "color": "#13243a"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0035-nextreport-isolated-poc.zip",
+  "archive_sha256": "4a17775580715f3e4351342dae5cd879a72a5d75ad5deb1ef018fd75c882bd62",
+  "github_run_attempt": "1",
+  "github_run_id": "48516587413",
+  "handoff_revision": 35,
+  "main_head_before_apply": "a2f5eeea5525d070167131c4b2dd802bf85b5b4a",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-10T09:40:16+00:00",
+  "release_id": "EMS-0035",
+  "release_sequence": 35,
+  "requires_database": false,
+  "source_base_commit": "8b0be38eab8c0187b3d9a3d101936949ef9ecce9",
+  "title": "NextReport Isolated Proof of Concept"
+}
