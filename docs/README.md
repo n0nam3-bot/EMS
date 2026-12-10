@@ -9,7 +9,7 @@ Use this page to find the right document. Each document should have one clear re
 | A new AI chat or developer | [`../HANDOFF.md`](../HANDOFF.md), [`../AGENTS.md`](../AGENTS.md), then [`../PROJECT_MAP.md`](../PROJECT_MAP.md) |
 | Learning what EMS is intended to do | [`product/PRODUCT_OVERVIEW.md`](product/PRODUCT_OVERVIEW.md) |
 | Understanding system boundaries | [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) and [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md) |
-| Finding source files and their entrypoint relationships | [`architecture/SOURCE_INVENTORY.md`](architecture/SOURCE_INVENTORY.md), [`architecture/audits/EMS-0029-reference-audit.md`](architecture/audits/EMS-0029-reference-audit.md) and [`../PROJECT_MAP.md`](../PROJECT_MAP.md) |
+| Finding source files and their entrypoint relationships | [`architecture/SOURCE_INVENTORY.md`](architecture/SOURCE_INVENTORY.md), [`architecture/audits/EMS-0031-reference-audit.md`](architecture/audits/EMS-0031-reference-audit.md) and [`../PROJECT_MAP.md`](../PROJECT_MAP.md) |
 | Understanding the intended final structure and migration order | [`architecture/TARGET_ARCHITECTURE.md`](architecture/TARGET_ARCHITECTURE.md), [`architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md), [`architecture/FLEET_ROUTER_MIGRATION_REVIEW.md`](architecture/FLEET_ROUTER_MIGRATION_REVIEW.md) and [`architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md`](architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md), plus [`architecture/UNITS_ROUTER_MIGRATION_REVIEW.md`](architecture/UNITS_ROUTER_MIGRATION_REVIEW.md) and [`architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md`](architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md), plus [`architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md`](architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md) and [`architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md`](architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md) |
 | Auditing imports, references and possible rename candidates | [`architecture/REFERENCE_AUDIT.md`](architecture/REFERENCE_AUDIT.md) and [`architecture/ENTRYPOINT_AUDIT_MODEL.md`](architecture/ENTRYPOINT_AUDIT_MODEL.md) |
 | Running or reviewing tests | [`quality/TESTING_AND_ACCEPTANCE.md`](quality/TESTING_AND_ACCEPTANCE.md) |
@@ -20,6 +20,10 @@ Use this page to find the right document. Each document should have one clear re
 
 ### Product
 - [`product/PRODUCT_OVERVIEW.md`](product/PRODUCT_OVERVIEW.md) — audiences, application areas, current implementation boundary and product principles.
+
+### Current source status
+
+EMS-0031 is the applied source release at `1d3d4948cb667471fa0240bb6b199a8b07e63415`. Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; EMS CI #101 also passed on the exact apply commit. The published EMS-0031 static audit is the latest repository scan. Vercel deployment and live `/api/version` remain separate, unverified checks.
 
 ### Architecture
 - [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) — browser/API/database flow, hosting and version/release boundaries.
@@ -33,8 +37,8 @@ Use this page to find the right document. Each document should have one clear re
 - [`architecture/REFERENCE_AUDIT.md`](architecture/REFERENCE_AUDIT.md) — run the static reference scanner and interpret findings safely.
 - [`architecture/audits/EMS-0027-reference-audit.md`](architecture/audits/EMS-0027-reference-audit.md) — published post-Units-migration static audit (EMS-0027).
 - [`architecture/audits/EMS-0029-reference-audit.md`](architecture/audits/EMS-0029-reference-audit.md) — published post-Compliance route-migration audit.
-- [`architecture/audits/EMS-0030-reference-audit.md`](architecture/audits/EMS-0030-reference-audit.md) — post-Facilities candidate report.
-- [`architecture/audits/EMS-0031-reference-audit.md`](architecture/audits/EMS-0031-reference-audit.md) — reserved post-Inspections candidate report; hosted preflight overwrites it from the exact candidate tree.
+- [`architecture/audits/EMS-0030-reference-audit.md`](architecture/audits/EMS-0030-reference-audit.md) — published post-Facilities report.
+- [`architecture/audits/EMS-0031-reference-audit.md`](architecture/audits/EMS-0031-reference-audit.md) — published post-Inspections report from the exact EMS-0031 candidate tree (173 files, 101 source modules, 196 resolved dependencies, zero unresolved imports/local links).
 - [`architecture/UNITS_ROUTER_MIGRATION_REVIEW.md`](architecture/UNITS_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0027 Units route-path migration and compatibility-alias review.
 - [`architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md`](architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0029 Compliance route-path migration and read-only PCR Review invariants.
 - [`architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md`](architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md) — EMS-0030 Facilities route-path migration and preserved tenant/role/geocoding contract.

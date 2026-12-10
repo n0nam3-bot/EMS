@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0032-current-state-documentation-reconciliation.zip",
+  "archive_sha256": "d999cfb059b2cd89e52815aba669cb1f63f4d649da325db846bfed706c83eb0a",
+  "github_run_attempt": "1",
+  "github_run_id": "48455762917",
+  "handoff_revision": 32,
+  "main_head_before_apply": "788d24447bbcd81e518fec3950496036372083aa",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-10T02:22:59+00:00",
+  "release_id": "EMS-0032",
+  "release_sequence": 32,
+  "requires_database": false,
+  "source_base_commit": "1d3d4948cb667471fa0240bb6b199a8b07e63415",
+  "title": "Current State Documentation Reconciliation"
+}
