@@ -32,3 +32,13 @@ Any realtime messages are minimal invalidation hints, not authoritative records.
 ## 8. Delivery evidence
 
 Record only observed results. Distinguish uploaded, validated, candidate-preflight passed, source-published, post-publication CI passed, Vercel deployed, live `/api/version` confirmed and owner/browser accepted. Record source SHA, changed paths, hashes, exact test commands, actual outcomes, unrun checks and next step in `HANDOFF.md`. Do not label an unobserved state successful.
+
+
+## 9. Reporting, query and export boundaries
+- A report definition or visual designer is never an authorization boundary. Every dataset is resolved server-side using the authenticated user, tenant context, role and permitted data classification.
+- The browser must never receive database credentials or query a tenant database directly. Report templates consume approved data payloads from an EMS server-side reporting gateway.
+- Any future advanced query/SQL studio is server-side, read-only and permission-filtered. It must use parameterized SQL, allow-listed schemas/views/columns/functions, tenant-scoped transactions/RLS, bounded execution time and row/size limits. No DDL, mutations, arbitrary scripts or user-selected tenant identity.
+- Report templates may use only a versioned, approved expression language. Do not execute arbitrary JavaScript or code embedded in a template.
+- Report runs and exports must be traceable to actor, tenant, template version/hash, data/metric definition version, filters/parameters (with secrets redacted), run time and output type. Output access must respect the same data classification as its source.
+- A reporting-engine candidate is not an adopted production dependency until its license/dependency tree, runtime compatibility, rendering fidelity, performance and security boundaries pass the documented POC. If a candidate fails, stop and evaluate an alternative or a separately maintained EMS-owned engine.
+- Development fixtures, screenshots and tests use invented data only; real patient/staff/agency records are not approved.

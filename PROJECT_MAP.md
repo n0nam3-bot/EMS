@@ -1,6 +1,5 @@
 # EMS Project Map
-
-The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md). Current applied source is EMS-0032 at `5d63e497c1eb57731e0c5d4b1622bf390484790d` (sequence 32, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; EMS-0032 changed documentation and release metadata only. EMS-0031 remains the latest generated application-source static audit (173 files, 101 source modules, 104 dependency files, 196 resolved dependencies, zero unresolved imports and zero broken local Markdown links). Post-publication CI for EMS-0032 and Vercel/live `/api/version` have not been independently verified. Root `version.json` on `main` is the one application version used by every company on the shared deployment; the old Release Manager/deploy-release historical-version selector is abandoned/dormant. Read the [`Incidents`](docs/architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md), [`Fleet`](docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md), [`Schedule`](docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md), [`Units`](docs/architecture/UNITS_ROUTER_MIGRATION_REVIEW.md), [`Compliance`](docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md), [`Facilities`](docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md) and [`Inspections`](docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md) migration reviews. The machine-checked critical-path list is [`project-map.json`](project-map.json).
+The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md). Current applied source is EMS-0033 at `45b5041e86ffacd7e3a6ff66764f428bbef6cb9a` (sequence 33, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; EMS-0033 is documentation/registry-only. EMS-0031 remains the latest generated application-source audit (173 files, 101 source modules, 104 dependency files, 196 resolved dependencies, zero unresolved imports and zero broken local Markdown links). Post-publication CI for EMS-0033 and Vercel/live `/api/version` remain independently unverified. Root `version.json` on `main` is the one application version for every company on the shared deployment; the historical version selector is abandoned/dormant. NextReport is only a gated POC candidate; see [`docs/architecture/REPORTING_ENGINE_EVALUATION.md`](docs/architecture/REPORTING_ENGINE_EVALUATION.md).
 
 ## 1. Repository at a glance
 | Location | Owns | Do not use it for |
@@ -41,13 +40,13 @@ The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/a
 | Inspections | `backend/routes/inspections.routes.js` (canonical after EMS-0031); `backend/backend_routes_inspections.js` remains a compatibility re-export. |
 | Facilities and location | `backend/routes/facilities.routes.js` (canonical after EMS-0030); `backend/backend_routes_facilities.js` remains a compatibility re-export; `backend/backend_routes_location.js`, `backend/backend_geocode.js` |
 | Clinical charting and QA | `backend/backend_routes_pcr.js`, `backend/backend_routes_pcr_detail.js`, `backend/backend_routes_qa.js`, `backend/backend_pcr_access.js` |
-| Compliance, reporting and audit | `backend/routes/compliance.routes.js` (canonical after EMS-0029); `backend/backend_routes_compliance.js` remains a compatibility re-export; Reports and Audit remain at their existing paths. |
+| Compliance, reporting and audit | `backend/routes/compliance.routes.js` (canonical after EMS-0029); `backend/backend_routes_compliance.js` remains a compatibility re-export; Reports remain at `backend/backend_routes_reports.js` and `web/src/consoles/reports_console.jsx`; Report Studio engine evaluation is documented separately. |
 | Shared data, audit and events | `backend/backend_db.js`, `backend/backend_audit.js`, `backend/backend_websocket.js` |
 | Version visibility | `backend/backend_version.js` reads root `version.json`. |
 
 Repository integrity commands:
 - `node scripts/check-project-map.mjs` — validates the declared map paths exist.
-- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. EMS-0030 and EMS-0031 are published Facilities and Inspections migrations. EMS-0031 is the latest published application-source report; EMS-0032 changed documentation only. EMS-0032 candidate preflight passed; its post-publication CI has not been independently confirmed. Earlier reports remain immutable historical snapshots. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) and [`ENTRYPOINT_AUDIT_MODEL.md`](docs/architecture/ENTRYPOINT_AUDIT_MODEL.md).
+- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. EMS-0030 and EMS-0031 are published Facilities and Inspections migrations. EMS-0031 is the latest published application-source report; EMS-0032 and EMS-0033 changed documentation/release metadata only. EMS-0033 candidate preflight passed; its post-publication CI has not been independently confirmed. Earlier reports remain immutable historical snapshots. See [`REFERENCE_AUDIT.md`](docs/architecture/REFERENCE_AUDIT.md) and [`ENTRYPOINT_AUDIT_MODEL.md`](docs/architecture/ENTRYPOINT_AUDIT_MODEL.md).
 
 Database setup and safety:
 - `backend/migrate.js` applies ordered base migrations for a fresh database; order is load-bearing.
@@ -94,7 +93,7 @@ Start with [`docs/README.md`](docs/README.md).
 |---|---|
 | `docs/product/PRODUCT_OVERVIEW.md` | Product purpose, user groups, scope and readiness boundary. |
 | `docs/architecture/SYSTEM_OVERVIEW.md` | System layers and data flow. |
-| `docs/architecture/INVARIANTS.md` | Non-negotiable architecture, tenant, privacy and release rules. |
+| `docs/architecture/INVARIANTS.md` | Non-negotiable architecture, tenant, privacy, reporting-data and release rules. |
 | `docs/architecture/TARGET_ARCHITECTURE.md` | Proposed final directory structure, module ownership, migration gates and release boundaries. |
 | `docs/architecture/FLEET_ROUTER_MIGRATION_REVIEW.md` | Completed EMS-0024 Fleet router path migration and compatibility-alias review. |
 | `docs/architecture/SCHEDULE_ROUTER_MIGRATION_REVIEW.md` | Completed EMS-0025 Schedule API regression gate and EMS-0026 Schedule route migration; EMS CI #89 passed on the exact EMS-0026 apply commit. |
@@ -103,6 +102,7 @@ Start with [`docs/README.md`](docs/README.md).
 | `docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md` | EMS-0030 Facilities path migration, existing endpoint contract, tenant scope, write-role gates and compatibility-alias checks. |
 | `docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md` | EMS-0031 Inspections path migration, existing endpoint/role/tenant contracts and compatibility-alias checks. |
 | `docs/architecture/SOURCE_INVENTORY.md` | Historical detailed entrypoints, route/console wiring, ownership and naming candidates. |
+| `docs/architecture/REPORTING_ENGINE_EVALUATION.md` | NextReport candidate evidence, isolated POC gates, data/security boundaries and mandatory fallback decision. |
 | `docs/architecture/ENTRYPOINT_AUDIT_MODEL.md` | Production, operations and test root definitions and audit limitations. |
 | `docs/architecture/REFERENCE_AUDIT.md` | Commands and interpretation of the automated static reference scanner. |
 | `docs/architecture/audits/` | Generated, version-specific audit evidence; each report is tied to its release candidate. |

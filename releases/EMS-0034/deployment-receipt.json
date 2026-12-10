@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0034-nextreport-engine-evaluation-gate.zip",
+  "archive_sha256": "d38d73e3b3647ce4b02752fec7d77cf8ff6fb24168c669904ab2bd932b130de2",
+  "github_run_attempt": "1",
+  "github_run_id": "48471409056",
+  "handoff_revision": 34,
+  "main_head_before_apply": "86de38ea2b039af955649667a3596153800b90f6",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-10T04:24:01+00:00",
+  "release_id": "EMS-0034",
+  "release_sequence": 34,
+  "requires_database": false,
+  "source_base_commit": "45b5041e86ffacd7e3a6ff66764f428bbef6cb9a",
+  "title": "NextReport Engine Evaluation Gate"
+}

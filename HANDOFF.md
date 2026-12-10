@@ -1,4 +1,4 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0033","release_sequence":33,"revision":33} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0034","release_sequence":34,"revision":34} -->
 # EMS Handoff — Current Project State
 
 This is the concise operating snapshot. Follow [`AGENTS.md`](AGENTS.md), [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), and [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md) before changing source.
@@ -13,25 +13,24 @@ Resolve and record the full 40-character `main` commit before every task or rele
 4. Reconcile the immutable commit, version, registry, receipt and post-publication CI. Candidate preflight, post-publication CI, Vercel deployment and live `/api/version` are separate evidence.
 5. If evidence disagrees, stop and resolve it against immutable commit-pinned files. Never prepare from an ambiguous baseline.
 
-## 1. EMS-0032 applied source state and EMS-0033 target
-
+## 1. EMS-0033 applied source state and EMS-0034 evaluation target
 | Item | Verified state / evidence |
 |---|---|
 | Repository | [`n0nam3-bot/EMS`](https://github.com/n0nam3-bot/EMS), branch `main` |
-| Verified `main` HEAD / `git log -1` equivalent | `5d63e497c1eb57731e0c5d4b1622bf390484790d` — “Apply EMS-0032 (validated EMS update)”; parent `788d24447bbcd81e518fec3950496036372083aa`; dated `2026-12-10T02:22:59Z`. The SHA-pinned commit patch, release receipt and root version metadata agree. |
-| Applied application version | **EMS-0032** · sequence 32 · backend build marker 20, verified by `version.json` and `.ems-project.json` at this HEAD. |
-| EMS-0032 source base | `1d3d4948cb667471fa0240bb6b199a8b07e63415` — applied EMS-0031 commit. |
-| EMS-0032 package / receipt | `releases/EMS-0032/deployment-receipt.json`; archive SHA-256 `d999cfb059b2cd89e52815aba669cb1f63f4d649da325db846bfed706c83eb0a`; state `applied`; `requires_database:false`. |
-| EMS-0032 candidate preflight | Receipt records successful backend/PostgreSQL 16 + PostGIS tests, web tests and production build. The release was a documentation/registry reconciliation; it did not change application source, SQL, permissions or workflow files. |
-| Post-publication EMS CI | **Not independently confirmed for EMS-0032 in this review.** Do not infer a follow-up CI run from the candidate preflight receipt. |
-| Latest published application-source static audit | [`docs/architecture/audits/EMS-0031-reference-audit.md`](docs/architecture/audits/EMS-0031-reference-audit.md): 173 files, 101 source modules, 104 dependency files, 196 resolved static dependencies, 0 unresolved imports and 0 broken local Markdown links. EMS-0032 changed documentation only, so EMS-0031 remains the latest generated application-source audit. |
-| Vercel / live `/api/version` | **Not independently verified after EMS-0032.** The Vercel Git integration and production-branch setting are external project settings. Repository publication and candidate preflight do not prove that Production is currently serving this HEAD. |
-| Shared-version rule | Root `version.json` on `main` is the one application-version authority. Every company on the shared deployment uses the same deployed application version; there are no company-specific version pins or separately runnable historical releases. |
-| Legacy deployment selector | The Platform Release Manager version selector and `.github/workflows/deploy-release.yml` manual historical-version workflow are abandoned/dormant. Do not run or use them to select a version. Keep their code untouched until a separate dependency/configuration review and removal decision. |
-| HANDOFF base for this package | Exact current revision 32 (`.ems-handoff-base.md`), SHA-256 `c0a645926161a99877c5bcc74b216b262160b516c6836537167c1fde6b14fe50`; this package advances to revision 33 using Protocol v3 three-way merge. |
-| EMS-0033 target | Sequence 33 · HANDOFF revision 33 · backend build marker remains 20 · documentation-only shared-version/deployment-policy reconciliation · `requires_database:false`. |
+| Verified `main` HEAD / `git log -1` equivalent | `45b5041e86ffacd7e3a6ff66764f428bbef6cb9a` — “Apply EMS-0033 (validated EMS update)”; parent `d7b5115b59d4b7b71d4cf175ab1829cdcab2a034`; dated `2026-12-10T03:30:47Z`. The cache-busted commit patch, root version/registry and EMS-0033 receipt agree. |
+| Applied application version | **EMS-0033** · sequence 33 · backend build marker 20. Root `version.json` is the sole app version for every company on the shared deployment. |
+| EMS-0033 source base | `5d63e497c1eb57731e0c5d4b1622bf390484790d` — applied EMS-0032 commit. |
+| EMS-0033 package / receipt | `releases/EMS-0033/deployment-receipt.json`; archive SHA-256 `329632d0483c0b073da0d6754c4418967de726599fdfe5c858db6a73ceff8b84`; state `applied`; `requires_database:false`. |
+| EMS-0033 candidate preflight | Receipt `48464658525` records successful backend/PostgreSQL 16 + PostGIS tests, web tests and production build. EMS-0033 changed documentation and release metadata only. |
+| Post-publication EMS CI | Not independently confirmed for EMS-0033 in this review. Do not infer it from candidate preflight. |
+| Latest published application-source static audit | [`docs/architecture/audits/EMS-0031-reference-audit.md`](docs/architecture/audits/EMS-0031-reference-audit.md): 173 files, 101 source modules, 104 dependency files, 196 resolved static dependencies, 0 unresolved imports and 0 broken local Markdown links. EMS-0032 and EMS-0033 changed documentation/registry only. |
+| Vercel / live `/api/version` | Not independently verified after EMS-0033. Confirm deployment source commit and live version observationally; do not use historical version selection. |
+| Shared-version rule | Root `version.json` on `main` is the one application-version authority. Every company on the shared deployment uses the same deployed application version. |
+| Legacy deployment selector | Platform Release Manager version selector and `.github/workflows/deploy-release.yml` are abandoned/dormant. Do not use them. Leave code untouched pending separate dependency/configuration review. |
+| HANDOFF base for this package | Exact EMS-0033 revision 33; `.ems-handoff-base.md`, SHA-256 `52b88719f6cd35bc42877d5a0f43020975140d27b890edec9e11390dde084e67`. This package advances HANDOFF revision 33 → 34 using Protocol v3 three-way merge. |
+| EMS-0034 target | Sequence 34 · HANDOFF revision 34 · backend build marker remains 20 · documentation-only NextReport candidate evaluation and fallback gates · `requires_database:false`. No app dependencies or production source changes. |
 
-The EMS-0032 applied source commit is the immutable base for this EMS-0033 package. Protocol v3 derives ordinary file base hashes from this Git commit; the manifest carries an explicit SHA-256 only for the exact embedded HANDOFF merge base. Do not reuse the EMS-0031 or earlier source base.
+The EMS-0033 applied source commit `45b5041e86ffacd7e3a6ff66764f428bbef6cb9a` is the immutable base for this EMS-0034 package. Protocol v3 derives ordinary file base hashes from this Git commit; the manifest carries an explicit SHA-256 only for the exact embedded HANDOFF merge base. Do not reuse an EMS-0032 or earlier source base.
 
 Canonical route implementations now live under `backend/routes/` for Incidents, Fleet, Schedule, Units, Compliance, Facilities and Inspections. The EMS-0031 move retains `backend/backend_routes_inspections.js` as a compatibility re-export. The established server mount order remains QA → Inspections → Facilities → Schedule. Former flat paths remain until a separate manual dynamic/runtime-reference review and checksum-verified deletion release.
 
@@ -39,7 +38,7 @@ Canonical route implementations now live under `backend/routes/` for Incidents, 
 
 The latest published static audit is [`docs/architecture/audits/EMS-0031-reference-audit.md`](docs/architecture/audits/EMS-0031-reference-audit.md), generated from the exact EMS-0031 candidate tree during hosted preflight. It reports 173 files, 101 source modules, 104 dependency files, 196 resolved static relative dependencies, 0 unresolved imports, 157 Markdown links and 0 unresolved local Markdown links. These are static EMS-0031 snapshot counts, not a guarantee that every computed/runtime reference or browser behavior was traced.
 
-The scanner distinguishes production runtime, package/operations entrypoints and automated tests. It follows configured static JS/JSX imports, literal dynamic imports and `require`, CSS/SCSS `@import`, configured test roots, direct `node` package scripts and workflow entrypoints. It does not trace every computed/runtime reference, generated path, framework convention, remote integration or browser behavior. EMS-0029 reconciled the roadmap, source inventory, target architecture and docs index with the Compliance route migration; EMS-0030 updated those records for Facilities; EMS-0031 completed the Inspections path migration and published the matching static audit. EMS-0032 reconciled current-state documentation and release metadata; it did not change application code. EMS-0033 clarifies the single-main-version policy and marks the historical manual version selector as abandoned/dormant without changing workflows or application behavior.
+The scanner distinguishes production runtime, package/operations entrypoints and automated tests. It follows configured static JS/JSX imports, literal dynamic imports and `require`, CSS/SCSS `@import`, configured test roots, direct `node` package scripts and workflow entrypoints. It does not trace every computed/runtime reference, generated path, framework convention, remote integration or browser behavior. EMS-0029 reconciled the roadmap, source inventory, target architecture and docs index with the Compliance route migration; EMS-0030 updated those records for Facilities; EMS-0031 completed the Inspections path migration and published the matching static audit. EMS-0032 reconciled current-state documentation and release metadata; it did not change application code. EMS-0033 clarifies the single-main-version policy and marks the historical manual version selector as abandoned/dormant without changing workflows or application behavior. EMS-0034 records a gated NextReport candidate evaluation; it does not add an engine dependency or change application behavior.
 
 Preserve these manual findings:
 
@@ -89,6 +88,10 @@ The intended destination and route boundaries are in [`docs/architecture/TARGET_
 
 ## 5. Known technical debt and deferred decisions
 
+- **Report engine candidate:** NextReport is approved only for an isolated proof of concept, pinned to upstream commit `fb79bb5c9d4fd07548cf40ff43f49e4fa2517258`. Its MIT license is compatible with commercial embedding when notices are retained, but maturity, package distribution, React 18 canvas compatibility, renderer outputs, security boundaries and operational fit remain unproven. See [`docs/architecture/REPORTING_ENGINE_EVALUATION.md`](docs/architecture/REPORTING_ENGINE_EVALUATION.md). Do not add it as an EMS production dependency before all go/no-go gates pass.
+- If NextReport fails a critical gate, stop; evaluate another open-source engine or build an EMS-owned engine in a separate repository with independent tests/CI/versioning, then integrate through a stable package/API. Do not force a failed candidate into EMS.
+- Report templates must never access PostgreSQL directly. Any future data explorer/SQL studio must use a server-side, tenant-scoped, read-only and permission-filtered data gateway; no arbitrary browser SQL, DDL, writes or script execution. Use invented data only.
+
 - Compatibility aliases remain for Incidents, Fleet, Schedule, Units, Compliance, Facilities and Inspections (after EMS-0031 applies). Do not remove any alias based solely on static scanner output; use a separate manual runtime-reference review and exact checksum-verified deletion declaration.
 - `backend/scripts/dev_token.js` remains local-only pending separate review.
 - The former Platform Release Manager version selector and `.github/workflows/deploy-release.yml` are abandoned/dormant. Do not use them to select historical versions or deploy a per-company release. Their source and workflow remain in place pending a separate dependency/configuration review and an explicitly scoped retirement decision.
@@ -108,6 +111,8 @@ Record only commands actually executed and observed results. Keep these gates se
 6. Owner/browser acceptance on desktop and phone.
 
 EMS-0031 is applied at exact source commit `1d3d4948cb667471fa0240bb6b199a8b07e63415`. Its `releases/EMS-0031/deployment-receipt.json` records the corrected archive SHA-256 `d539782b4fe24cd55a61ddbca7b5394a5235cacdd488d3160ed49c6454118c8c`, source base `e6ef32c93827c65a7465ac4358dbf81fc43b6b8d`, no database upgrade, and successful candidate backend/PostgreSQL 16 + PostGIS tests, web tests and production build. The generated EMS-0031 static audit reports 173 files, 101 source modules, 104 dependency files, 196 resolved static dependencies, 0 unresolved imports and 0 broken local Markdown links. EMS CI #101 ([run](https://github.com/n0nam3-bot/EMS/actions/runs/48452344238)) passed on the exact EMS-0031 apply commit through `workflow_run`, completing backend/PostGIS and web tests/build. Vercel deployment, live `/api/version` and owner/browser acceptance remain separate, unverified gates. EMS-0032 is applied at exact source commit `5d63e497c1eb57731e0c5d4b1622bf390484790d`. Its receipt records archive SHA-256 `d999cfb059b2cd89e52815aba669cb1f63f4d649da325db846bfed706c83eb0a`, source base `1d3d4948cb667471fa0240bb6b199a8b07e63415`, no database upgrade, and successful candidate backend/PostgreSQL 16 + PostGIS tests, web tests and production build. Post-publication EMS CI for EMS-0032 has not been independently confirmed in this review. Vercel Production deployment, the actual deployed source commit, live `/api/version` and owner/browser acceptance remain unverified.
+
+EMS-0033 is applied at exact source commit `45b5041e86ffacd7e3a6ff66764f428bbef6cb9a` (parent `d7b5115b59d4b7b71d4cf175ab1829cdcab2a034`). Its `releases/EMS-0033/deployment-receipt.json` records archive SHA-256 `329632d0483c0b073da0d6754c4418967de726599fdfe5c858db6a73ceff8b84`, source base `5d63e497c1eb57731e0c5d4b1622bf390484790d`, no database upgrade and successful candidate backend/PostgreSQL 16 + PostGIS tests, web tests and production build. Post-publication EMS CI, Vercel Production and live `/api/version` remain unverified in this review.
 
 ## 7. Reproducible project checks
 
@@ -148,13 +153,14 @@ Never include `.github/workflows/` in an ordinary package. Never weaken base-com
 
 ## 9. Next action
 
-EMS-0033 is a documentation-only reconciliation of the single-main-version deployment policy. Upload exactly one validated `EMS-0033-single-main-version-deployment-policy.zip` to `uploads/`. Protocol v3 must validate the exact EMS-0032 base commit `5d63e497c1eb57731e0c5d4b1622bf390484790d`, merge HANDOFF revision 32 → 33, and run its standard candidate checks before publication. Confirm the EMS-0033 receipt and resulting version/registry state before preparing another release.
+EMS-0034 is a documentation-only decision/evaluation gate. Upload exactly one validated `EMS-0034-nextreport-engine-evaluation-gate.zip` to `uploads/`. Protocol v3 must validate the exact EMS-0033 base commit `45b5041e86ffacd7e3a6ff66764f428bbef6cb9a`, merge HANDOFF revision 33 → 34, preserve the `merge_current` registry, and run its standard candidate checks. Confirm the EMS-0034 receipt and resulting version/registry state before starting the runtime POC.
 
-All companies use the one application version represented by root `version.json` on `main` and served by the single shared deployment. Do not use or manually run the abandoned Platform Release Manager / **Deploy published EMS release** historical-version selector. The intended production model is the existing Vercel project tracking current `main`; verify the Vercel Production deployment's source commit and live `/api/version` without selecting an older release. The Git integration/production-branch setting is external to the repository and remains unverified here. If it is not configured to track `main`, treat that as a separate Vercel configuration task; do not restore per-company or historical version selection as a workaround.
+After EMS-0034 publishes, conduct the isolated NextReport proof of concept described in [`docs/architecture/REPORTING_ENGINE_EVALUATION.md`](docs/architecture/REPORTING_ENGINE_EVALUATION.md). Do not add NextReport to the EMS production app or change React/Node versions during the evaluation. The POC must establish exact package distribution, React 18/Vite integration, renderer correctness, Node/Puppeteer deployment, performance, licensing/dependency notices and the server-side data-security boundary. If a critical gate fails, stop and evaluate another open-source engine or create a separate EMS-owned reporting-engine repository for later integration.
 
-After this documentation policy release, the next product acceptance work remains Reports (R7): define and validate metrics, event-based timelines, role/tenant boundaries, privacy and desktop/phone behavior before feature expansion. Keep Audit (R8), Realtime (R9), theme acceptance (R17), staffing/driver eligibility (R18), permission changes, database work and retirement of the legacy Release Manager/deploy workflow isolated. Real patient/staff data remains prohibited; use invented/demo data only.
+All companies use the one application version represented by root `version.json` on `main`; do not use the abandoned historical version selector. Use invented data only. No database migration, role change or real patient/staff data is authorized by this evaluation.
+
 <!-- EMS-HANDOFF-RECONCILIATION:START -->
 ### HANDOFF merge reconciliation (automatically maintained)
 
-Release **EMS-0033** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
+The updater preserved 1 overlapping edit block(s) for **EMS-0034**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
 <!-- EMS-HANDOFF-RECONCILIATION:END -->

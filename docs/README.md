@@ -23,11 +23,12 @@ Use this page to find the right document. Each document should have one clear re
 
 ### Current source status
 
-EMS-0032 is the applied source release at `5d63e497c1eb57731e0c5d4b1622bf390484790d` (sequence 32, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; EMS-0032 changed documentation/release metadata only. EMS-0031 remains the latest generated application-source audit. Post-publication CI for EMS-0032 and Vercel/live `/api/version` are not independently verified. Every company uses the one application version from `main`; there are no per-company release pins. The old Release Manager/deploy-release historical selector is abandoned/dormant. EMS-0033 updates the operating docs to reflect this owner-confirmed policy; it does not retire the legacy code or workflow.
+EMS-0033 is the applied source release at `45b5041e86ffacd7e3a6ff66764f428bbef6cb9a` (sequence 33, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; it changed operating documentation/release metadata only. EMS-0031 remains the latest generated application-source audit. Post-publication CI for EMS-0033 and Vercel/live `/api/version` are not independently verified. Every company uses the one version from `main`; the old Release Manager/deploy-release historical selector is abandoned/dormant. EMS-0034 records a gated NextReport Report Studio candidate evaluation; it does not add a production engine dependency or change application code.
 
 ### Architecture
 - [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) — browser/API/database flow, hosting and version/release boundaries.
 - [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md) — rules every change must preserve.
+- [`architecture/REPORTING_ENGINE_EVALUATION.md`](architecture/REPORTING_ENGINE_EVALUATION.md) — NextReport source/package review, isolated proof-of-concept gates and the required fallback if it does not fit EMS.
 - [`architecture/TARGET_ARCHITECTURE.md`](architecture/TARGET_ARCHITECTURE.md) — destination tree, module ownership, completed and upcoming migration gates, and safety constraints.
 - [`architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md`](architecture/INCIDENT_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0023 incident route-path migration and alias-removal gate.
 - [`architecture/FLEET_ROUTER_MIGRATION_REVIEW.md`](architecture/FLEET_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0024 Fleet route-path migration, existing behavior coverage and compatibility-alias gate.
