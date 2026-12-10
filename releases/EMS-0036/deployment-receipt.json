@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0036-dispatch-freshness-status-layout.zip",
+  "archive_sha256": "ea51dc3b974ff7f5b52e67a3c85d899694acf0350445e35eeb43b78ec4fd7f3f",
+  "github_run_attempt": "1",
+  "github_run_id": "48593134864",
+  "handoff_revision": 36,
+  "main_head_before_apply": "3820798159e21382c72475cbc8f42d51858cb632",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-10T16:30:39+00:00",
+  "release_id": "EMS-0036",
+  "release_sequence": 36,
+  "requires_database": false,
+  "source_base_commit": "1c4c944e456190aa3a08b47849719bde0aecf595",
+  "title": "Dispatch Freshness Status Layout Correction"
+}
