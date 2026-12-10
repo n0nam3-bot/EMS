@@ -1,4 +1,4 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0030","release_sequence":30,"revision":30} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0031","release_sequence":31,"revision":31} -->
 # EMS Handoff — Current Project State
 
 This is the concise operating snapshot. Follow [`AGENTS.md`](AGENTS.md), [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), and [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md) before changing source.
@@ -13,27 +13,28 @@ Resolve and record the full 40-character `main` commit before every task or rele
 4. Reconcile the immutable commit, version, registry, receipt and post-publication CI. Candidate preflight, post-publication CI, Vercel deployment and live `/api/version` are separate evidence.
 5. If evidence disagrees, stop and resolve it against immutable commit-pinned files. Never prepare from an ambiguous baseline.
 
-## 1. Verified operating state and EMS-0030 target
+## 1. EMS-0030 source state and EMS-0031 target
 
-| Item | Verified state / release target |
+| Item | Current state / evidence label |
 |---|---|
 | Repository | [`n0nam3-bot/EMS`](https://github.com/n0nam3-bot/EMS), branch `main` |
-| Verified EMS-0029 apply commit | `abb608d1389719f804b8ed8af7a28c0af2434e69` — “Apply EMS-0029 (validated EMS update)”; parent `86e7673801175208df12f0e281c98f041e9c4e53` (main HEAD before apply) |
-| Application version at base | EMS-0029 · sequence 29 · backend build marker 20 |
-| HANDOFF at base | EMS-0029 · revision 29 |
-| EMS-0029 receipt | `releases/EMS-0029/deployment-receipt.json`; candidate preflight passed backend/PostgreSQL 16 + PostGIS tests, web tests and production build; source publication is recorded for `2026-12-09T22:55:43+00:00`. |
-| Latest published static audit | `docs/architecture/audits/EMS-0029-reference-audit.md`: 165 files, 97 source modules, 190 resolved static relative dependencies, 0 unresolved imports, 147 Markdown links and 0 unresolved local links. This is an immutable EMS-0029 static snapshot, not deletion authority. |
-| Post-publication EMS CI | Verified from the owner-supplied Actions log on exact apply commit `abb608d1389719f804b8ed8af7a28c0af2434e69`: 126/126 backend tests passed with PostgreSQL 16 + PostGIS; 7 web test files (120 tests) passed; production build completed. The run was manually dispatched (`workflow_dispatch`), so it does not prove that the automatic post-updater trigger ran. |
-| Vercel/live `/api/version` | Not independently verified after EMS-0029. Production deployment and live version remain separate gates. |
-| EMS-0030 target | Sequence 30 · HANDOFF revision 30 · backend build marker remains 20 · no database migration. |
+| EMS-0030 publication | **Applied and independently verified** at `e6ef32c93827c65a7465ac4358dbf81fc43b6b8d` — “Apply EMS-0030 (validated EMS update)”. The immutable apply commit contains version 30, HANDOFF revision 30, the release receipt and the post-Facilities audit. |
+| EMS-0030 source base | `abb608d1389719f804b8ed8af7a28c0af2434e69` — EMS-0029 apply commit, recorded as `source_base_commit` in the EMS-0030 receipt. The receipt records pre-apply `main` as `cc5ac549adb3710f8de32c0903ea6d61ced09362`. |
+| Application version | EMS-0030 · sequence 30 · backend build marker 20, verified by `version.json` and `.ems-project.json` at the applied EMS-0030 commit. |
+| HANDOFF | EMS-0030 · revision 30 is the exact embedded base (`.ems-handoff-base.md`). This file advances to EMS-0031 / revision 31; Protocol v3 performs the declared three-way merge. |
+| EMS CI #98 | Owner reports CI #98 completed and passed. The supplied log archive explicitly shows `workflow_dispatch` and backend checkout SHA `abb608d...` (the EMS-0030 package base): 126/126 backend tests passed with PostgreSQL 16 + PostGIS; 7 web files / 120 tests passed; production build completed. This is a green manual validation of the base, **not proof of exact post-publication EMS-0030 CI** and not proof that the automatic `workflow_run` trigger ran. |
+| Vercel/live `/api/version` | Not independently verified after EMS-0030. Source publication and candidate preflight do not prove Vercel deployment or the live application version. |
+| EMS-0031 target | Sequence 31 · HANDOFF revision 31 · backend build marker remains 20 · `requires_database:false`; Inspections route-path migration only. |
 
-At the verified EMS-0029 source base, canonical route implementations are `backend/routes/incidents.routes.js`, `backend/routes/fleet.routes.js`, `backend/routes/schedule.routes.js`, `backend/routes/units.routes.js` and `backend/routes/compliance.routes.js`. EMS-0030 moves Facilities to `backend/routes/facilities.routes.js`, retaining `backend/backend_routes_facilities.js` as a compatibility re-export. The server mount order remains Inspections → Facilities → Schedule.
+The EMS-0031 delta is based on the exact applied EMS-0030 source commit `e6ef32c93827c65a7465ac4358dbf81fc43b6b8d`, not the EMS-0029 source base `abb608d1389719f804b8ed8af7a28c0af2434e69`. The EMS-0030 receipt confirms the apply commit and candidate preflight. Protocol v3 derives ordinary file base hashes from the declared Git commit; the manifest supplies an explicit SHA-256 only for the embedded HANDOFF merge base. This prevents hashes copied from an older source snapshot from being mistaken for current base hashes.
+
+Canonical route implementations after EMS-0030 are Incidents, Fleet, Schedule, Units, Compliance and Facilities under `backend/routes/`; EMS-0031 moves Inspections into `backend/routes/inspections.routes.js`. The established server mount order remains QA → Inspections → Facilities → Schedule. Former flat paths remain compatibility re-exports until a separate manual dynamic/runtime-reference review and checksum-verified deletion release.
 
 ## 2. Audit baseline and manual findings
 
-The latest published static audit is [`docs/architecture/audits/EMS-0029-reference-audit.md`](docs/architecture/audits/EMS-0029-reference-audit.md), generated during EMS-0029 hosted candidate preflight and published with that release. It reports 165 files, 97 source modules, 190 resolved static relative dependencies, 0 unresolved imports, 147 Markdown links and 0 unresolved local links. These counts are a static EMS-0029 snapshot, not a guarantee that all runtime references or browser behaviors were traced.
+The latest published static audit is [`docs/architecture/audits/EMS-0030-reference-audit.md`](docs/architecture/audits/EMS-0030-reference-audit.md), generated by the EMS-0030 candidate preflight. It reports 169 files, 99 source modules, 193 resolved static relative dependencies, 0 unresolved imports, 151 Markdown links and 0 unresolved local Markdown links. These are static EMS-0030 snapshot counts, not a guarantee that every computed/runtime reference or browser behavior was traced. EMS-0031 reserves a distinct report generated from the exact candidate source tree during hosted preflight.
 
-The scanner distinguishes production runtime, package/operations entrypoints and automated tests. It follows configured static JS/JSX imports, literal dynamic imports and `require`, CSS/SCSS `@import`, configured test roots, direct `node` package scripts and workflow entrypoints. It does not trace every computed/runtime reference, generated path, framework convention, remote integration or browser behavior. EMS-0029 reconciled the roadmap, source inventory, target architecture and docs index with the applied Compliance route migration. EMS-0030 updates those records for Facilities and reserves a separate candidate-generated reference audit.
+The scanner distinguishes production runtime, package/operations entrypoints and automated tests. It follows configured static JS/JSX imports, literal dynamic imports and `require`, CSS/SCSS `@import`, configured test roots, direct `node` package scripts and workflow entrypoints. It does not trace every computed/runtime reference, generated path, framework convention, remote integration or browser behavior. EMS-0029 reconciled the roadmap, source inventory, target architecture and docs index with the Compliance route migration; EMS-0030 updated those records for Facilities. EMS-0031 updates them for Inspections and reserves a distinct candidate-generated reference audit.
 
 Preserve these manual findings:
 
@@ -46,7 +47,8 @@ Preserve these manual findings:
 - The Compliance `/pcr-review` endpoint is a read-only GET guarded by `requireAuth` and `requireRole("qa_qi", "compliance_officer", "read_only_auditor")`. It reads through `withTenant(req.user.tenantId)` and calls `auditView` for the patient-care-record list. It does not approve or flag charts. EMS-0028 aggregates `pcr_completeness_check(p.pcr_id)` once per pending PCR with a `LEFT JOIN LATERAL`, preserving the `passed`, `total` and `failed` response fields. This query optimization does not change authorization, tenant context, audit behavior or route registration.
 - The Compliance implementation now lives at `backend/routes/compliance.routes.js`; the old `backend/backend_routes_compliance.js` path is a one-line compatibility re-export. EMS-0029 changes only the module path and import. Its three endpoint contracts, PCR read-only reviewer roles, `withTenant` scope and `auditView` call remain unchanged.
 - The Facilities router provides authenticated tenant-scoped facility reads and supervisor/IT-admin create/update operations. Preserve `withTenant(req.user.tenantId)` on every facilities database access, the `FACILITY_TYPES` contract, active/all filtering and bounded pagination, geocoding behavior, coordinate handling, duplicate conflict/404 responses and existing response fields. EMS-0030 changes only the module path and retains the prior path as a compatibility re-export.
-- Compatibility aliases for Incidents, Fleet, Schedule, Units and Compliance are one-line re-exports, not duplicate business logic. EMS-0030 adds Facilities to that set. Keep all aliases until manual dynamic/runtime-reference review and regression tests justify a separate checksum-verified deletion release.
+- The Inspections router exposes authenticated checklist and unit-check status reads, supervisor/IT-admin checklist editing/import and periodic vehicle inspections, and current-crew/clinical-role-gated vehicle/BLS/ALS checks. Preserve `router.use(requireAuth)`, `ADMIN = requireRole("supervisor", "it_admin")`, all existing unit/driver/clinical checks, every `withTenant(req.user.tenantId)` boundary, SQL, table writes and response fields. EMS-0031 changes only the module path; its mount remains after QA and before Facilities.
+- Compatibility aliases for Incidents, Fleet, Schedule, Units and Compliance are one-line re-exports, not duplicate business logic. EMS-0030 added Facilities to that set; EMS-0031 adds Inspections. Keep all aliases until manual dynamic/runtime-reference review and regression tests justify a separate checksum-verified deletion release.
 
 ## 3. Architecture and safety invariants
 
@@ -63,7 +65,7 @@ Preserve these manual findings:
 
 ## 4. Architecture and migration state
 
-The intended destination and route boundaries are in [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md). `backend/routes/` contains canonical Incidents, Fleet, Schedule, Units, Compliance and (after EMS-0030) Facilities modules. Other route domains remain at their current paths until reviewed individually.
+The intended destination and route boundaries are in [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md). `backend/routes/` contains canonical Incidents, Fleet, Schedule, Units, Compliance and Facilities modules; EMS-0031 adds Inspections. Other route domains remain at their current paths until reviewed individually.
 
 - EMS-0021 published the cleaned documentation foundation and target architecture; EMS CI #82 passed on its exact apply commit.
 - EMS-0022 added incident API regression coverage; hosted preflight and EMS CI #83 passed.
@@ -73,15 +75,18 @@ The intended destination and route boundaries are in [`docs/architecture/TARGET_
 - EMS-0026 published the Schedule route migration to `backend/routes/schedule.routes.js`; candidate preflight and EMS CI #89 passed on exact apply commit `46fc4f4c4b11c178f472efd5d9687b341619f25b`.
 - EMS-0027 published the Units route-path migration to `backend/routes/units.routes.js`, retaining the previous flat path as a compatibility re-export and preserving the server mount position. Its hosted candidate preflight passed backend/PostGIS, web tests and production build; the deployment receipt and EMS-0027 static audit remain immutable evidence.
 - EMS-0028 optimized the existing read-only Compliance PCR Review query using a lateral aggregate and added a source-contract regression test. Its hosted candidate preflight passed and the source release was published; EMS-0029 carried forward the resulting implementation.
-- EMS-0029 moved the unchanged Compliance router implementation into `backend/routes/compliance.routes.js`, preserved the legacy path as a one-line re-export, and retained server mount order. Its corrected hosted preflight passed, and the generated audit reports 165 files, 190 resolved relative dependencies and no unresolved imports/local links. The owner-supplied manual post-publication CI log verifies exact apply SHA `abb608d1389719f804b8ed8af7a28c0af2434e69`: 126/126 backend tests, 120 web tests across 7 files and production build passed. This does not prove the automatic post-updater CI trigger or Vercel production deployment ran.
-- EMS-0030 moves the existing Facilities router implementation into `backend/routes/facilities.routes.js`, keeps the old path as a self-identifying compatibility re-export, updates the server import without moving the registration slot after Inspections and before Schedule, adds module-identity/order regression tests, and updates repository-audit tests/config, project maps, route documentation and a distinct EMS-0030 report. No endpoint, SQL, role, tenant, audit or schema behavior changes; no database migration.
+- EMS-0029 moved the unchanged Compliance router implementation into `backend/routes/compliance.routes.js`, preserved the legacy path as a one-line re-export, and retained server mount order. Its corrected hosted preflight passed, and the generated audit reports 165 files, 190 resolved relative dependencies and no unresolved imports/local links. The owner-supplied manual EMS CI #98 log checked out `abb608d1389719f804b8ed8af7a28c0af2434e69` (the EMS-0029 apply commit and EMS-0030 package base): 126/126 backend tests, 120 web tests across 7 files and production build passed. Because the event was `workflow_dispatch`, this proves those tests passed on the EMS-0029 source, not that an automatic `workflow_run` started after EMS-0030 publication or that EMS-0030 itself was tested.
+- EMS-0030 moved the existing Facilities router implementation into `backend/routes/facilities.routes.js`, retained the former path as a self-identifying compatibility re-export, and preserved the mount after Inspections and before Schedule. It was applied at `e6ef32c93827c65a7465ac4358dbf81fc43b6b8d`; its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight. The generated audit reports 169 files, 99 source modules, 193 resolved dependencies and no unresolved imports or local Markdown links. No endpoint, SQL, role, tenant, audit or schema behavior changed; no database migration.
+
+- EMS-0030 deployment receipt: source base `abb608d1389719f804b8ed8af7a28c0af2434e69`, applied source commit `e6ef32c93827c65a7465ac4358dbf81fc43b6b8d`, published `2026-12-09T23:54:54Z`; candidate backend/PostGIS tests, web tests and production build passed. This receipt is source-publication/preflight evidence, not proof of Vercel deployment.
+- EMS-0031 Inspections path migration candidate moves the existing router to `backend/routes/inspections.routes.js`, keeps the old path as a compatibility re-export, updates only two relative imports plus the server path, and preserves QA → Inspections → Facilities mount order. It does not alter endpoints, SQL, role checks, tenant context, schema or permissions.
 
 ## 5. Known technical debt and deferred decisions
 
-- Compatibility aliases remain for Incidents, Fleet, Schedule, Units, Compliance and (after EMS-0030 applies) Facilities. Do not remove any alias based solely on static scanner output; use a separate manual runtime-reference review and exact checksum-verified deletion declaration.
+- Compatibility aliases remain for Incidents, Fleet, Schedule, Units, Compliance, Facilities and Inspections (after EMS-0031 applies). Do not remove any alias based solely on static scanner output; use a separate manual runtime-reference review and exact checksum-verified deletion declaration.
 - `backend/scripts/dev_token.js` remains local-only pending separate review.
 - Browser `localStorage` session storage, the unapproved final dispatch permission matrix, incomplete clinical encryption/key management and ePCR workflow gaps, audit anchoring/coverage, and lack of independent security/operational readiness review remain open. Do not represent EMS as ready for real patient/staff data.
-- Keep future route migrations, frontend organization, database structures, permission changes, authentication, clinical workflow changes and realtime changes separate from the EMS-0030 Facilities path-only migration. Review the automatic post-updater CI trigger in a separate workflow-only release; do not bundle workflow changes into this router move.
+- Keep future route migrations, frontend organization, database structures, permission changes, authentication, clinical workflow changes and realtime changes separate from the EMS-0031 Inspections path-only migration. Review the automatic post-updater CI trigger in a separate workflow-only release; do not bundle workflow changes into this router move.
 
 ## 6. Verification and delivery evidence
 
@@ -94,17 +99,17 @@ Record only commands actually executed and observed results. Keep these gates se
 5. Vercel deployment and live `/api/version` confirmation.
 6. Owner/browser acceptance on desktop and phone.
 
-EMS-0029 source publication and candidate receipt are verified by `releases/EMS-0029/deployment-receipt.json`; the corrected candidate passed backend/PostgreSQL 16 + PostGIS tests, web tests and production build. The owner-supplied manual EMS CI log ran on exact apply commit `abb608d1389719f804b8ed8af7a28c0af2434e69`: 126/126 backend tests passed, 7 web test files with 120 tests passed, and production build completed. The run was manually dispatched (`workflow_dispatch`); automatic post-updater trigger behavior remains unresolved. The EMS-0029 generated audit reports 165 files, 97 source modules, 190 resolved static dependencies, 0 unresolved imports and 0 broken local Markdown links. Vercel deployment/live `/api/version` and owner/browser acceptance remain unverified. For EMS-0030, local source preparation uses a reconstructed partial checkout assembled from the release chain; it is adequate to verify changed-file base hashes against EMS-0029, syntax and package metadata but is not the complete 165-file repository tree. Full audit generation, Facilities module-location test, full backend/PostGIS suite, web tests/build and candidate report must run in Protocol v3 hosted preflight. Do not claim an EMS-0030 test result until Actions completes.
+EMS-0030 is applied at exact source commit `e6ef32c93827c65a7465ac4358dbf81fc43b6b8d`. Its `releases/EMS-0030/deployment-receipt.json` records a successful candidate preflight (backend/PostgreSQL 16 + PostGIS, web tests and production build) and the EMS-0030 static audit reports 169 files / 99 source modules / 193 resolved dependencies / zero unresolved imports or local Markdown links. EMS CI #98 was separately reported as a manual `workflow_dispatch` on source base `abb608d1389719f804b8ed8af7a28c0af2434e69`; its 126 backend tests, 120 web tests and production build passed on that base, not the EMS-0030 apply commit. That run does not prove the automatic post-updater CI trigger. Vercel deployment/live `/api/version` and owner/browser acceptance remain unverified. For EMS-0031, local validation is limited to package integrity, manifest/payload hashes, JavaScript syntax and source/path invariants; the full repository backend/PostGIS suite, web tests/build, module-location test, repository-entrypoint audit and release-specific report must pass in hosted candidate preflight before publication.
 
 ## 7. Reproducible project checks
 
-From the repository root, run the Facilities migration checks and repository-wide checks:
+From the repository root, run the Inspections migration checks and repository-wide checks:
 
 ```bash
-node --check backend/routes/facilities.routes.js
-node --check backend/backend_routes_facilities.js
+node --check backend/routes/inspections.routes.js
+node --check backend/backend_routes_inspections.js
 node --check backend/server.js
-node --test backend/tests/facilities-router-module-location.test.js
+node --test backend/tests/inspections-router-module-location.test.js
 node --test backend/tests/repository-entrypoint-audit.test.js
 node scripts/check-project-map.mjs
 node scripts/check-repository-references.mjs
@@ -135,11 +140,12 @@ Never include `.github/workflows/` in an ordinary package. Never weaken base-com
 
 ## 9. Next action
 
-After EMS-0030 is uploaded, verify the Protocol v3 candidate preflight: full backend PostgreSQL 16 + PostGIS suite, web tests and production build. Confirm the Facilities router identity/order test and repository-entrypoint audit pass, and that the hosted test overwrites `docs/architecture/audits/EMS-0030-reference-audit.md` with the exact candidate report showing no unresolved imports or broken local links. Verify source publication and the generated release receipt. Then run/verify post-publication EMS CI on the exact EMS-0030 apply commit, independently verify Vercel deployment and live `/api/version`, and complete Facilities/dispatch browser acceptance on desktop and phone.
-Separately review why the manual CI run did not prove the automatic post-updater trigger ran. That investigation belongs in a separate workflow-only release; do not bundle it with route migration. Real patient/staff data remains prohibited pending explicit approval.
+EMS-0031 is the Inspections route-path migration candidate. Upload exactly one validated `EMS-0031-inspections-router-route-organization.zip` into `uploads/`. The Protocol v3 candidate preflight must run the full backend PostgreSQL 16 + PostGIS suite, web tests and production build. Confirm the Inspections module-identity/mount-order test, repository-entrypoint audit and project-map check pass, and that the hosted test overwrites `docs/architecture/audits/EMS-0031-reference-audit.md` with the exact candidate report showing no unresolved imports or broken local Markdown links. Verify source publication and its deployment receipt. Then separately verify post-publication EMS CI on the exact EMS-0031 apply commit, Vercel deployment/live `/api/version`, and owner/browser acceptance if the workflow area affects users.
+
+The automatic post-updater CI trigger remains a separate workflow-only technical-debt item; do not add protected workflow changes to this router migration. EMS CI #98 was manually dispatched on the EMS-0030 source base, not the applied EMS-0030 commit; preserve that distinction. Vercel deployment and live `/api/version` remain separate unverified gates. Real patient/staff data remains prohibited pending explicit approval.
 
 <!-- EMS-HANDOFF-RECONCILIATION:START -->
 ### HANDOFF merge reconciliation (automatically maintained)
 
-Release **EMS-0030** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
+Release **EMS-0031** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
 <!-- EMS-HANDOFF-RECONCILIATION:END -->

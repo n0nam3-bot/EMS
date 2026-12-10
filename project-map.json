@@ -132,7 +132,11 @@
     "backend/routes/facilities.routes.js",
     "backend/tests/facilities-router-module-location.test.js",
     "docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md",
-    "docs/architecture/audits/EMS-0030-reference-audit.md"
+    "docs/architecture/audits/EMS-0030-reference-audit.md",
+    "backend/routes/inspections.routes.js",
+    "backend/tests/inspections-router-module-location.test.js",
+    "docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md",
+    "docs/architecture/audits/EMS-0031-reference-audit.md"
   ],
   "features": [
     {
@@ -280,7 +284,10 @@
         "docs/architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md",
         "backend/tests/units-router-module-location.test.js",
         "docs/architecture/audits/EMS-0027-reference-audit.md",
-        "docs/architecture/audits/EMS-0029-reference-audit.md"
+        "docs/architecture/audits/EMS-0029-reference-audit.md",
+        "docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md",
+        "docs/architecture/audits/EMS-0031-reference-audit.md",
+        "backend/tests/inspections-router-module-location.test.js"
       ]
     },
     {
@@ -323,7 +330,11 @@
         "backend/tests/compliance-router-module-location.test.js",
         "backend/routes/facilities.routes.js",
         "backend/tests/facilities-router-module-location.test.js",
-        "docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md"
+        "docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md",
+        "backend/routes/inspections.routes.js",
+        "backend/tests/inspections-router-module-location.test.js",
+        "docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md",
+        "docs/architecture/audits/EMS-0031-reference-audit.md"
       ]
     },
     {
@@ -394,7 +405,11 @@
         "docs/architecture/audits/EMS-0027-reference-audit.md",
         "docs/architecture/audits/EMS-0029-reference-audit.md",
         "docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md",
-        "docs/architecture/audits/EMS-0030-reference-audit.md"
+        "docs/architecture/audits/EMS-0030-reference-audit.md",
+        "backend/routes/inspections.routes.js",
+        "backend/tests/inspections-router-module-location.test.js",
+        "docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md",
+        "docs/architecture/audits/EMS-0031-reference-audit.md"
       ]
     },
     {

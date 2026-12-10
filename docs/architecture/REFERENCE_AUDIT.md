@@ -38,7 +38,7 @@ The backend test generates the report from the exact candidate source tree. The 
 - Separate static reachability graphs for production runtime, operations and test discovery.
 - Simple direct `node <file>` commands in package scripts, plus explicitly configured workflow entrypoints.
 
-The EMS-0030 configuration adds both the canonical Facilities route and its legacy alias to the existing canonical/legacy route targets. The current configuration identifies `backend/server.js` and `web/src/main.jsx` as production roots. It separately includes the Protocol v3 workflow's upgrade/bootstrap entrypoints, repository checking scripts, backend test patterns and web Vitest test/spec patterns. `backend/migrate.js` is discovered from the backend package's `migrate` script.
+The EMS-0030 configuration adds both the canonical Facilities route and its legacy alias to the existing canonical/legacy route targets. EMS-0031 adds the canonical Inspections route and its legacy alias. The current configuration identifies `backend/server.js` and `web/src/main.jsx` as production roots. It separately includes the Protocol v3 workflow's upgrade/bootstrap entrypoints, repository checking scripts, backend test patterns and web Vitest test/spec patterns. `backend/migrate.js` is discovered from the backend package's `migrate` script.
 
 The canonical route implementations at the EMS-0029 source base are:
 
@@ -48,7 +48,7 @@ The canonical route implementations at the EMS-0029 source base are:
 - Units: `backend/routes/units.routes.js`; old path `backend/backend_routes_units.js` is a compatibility re-export.
 - Compliance: `backend/routes/compliance.routes.js`; old path `backend/backend_routes_compliance.js` is a compatibility re-export.
 
-EMS-0027 completed the Units route move; EMS-0028 optimized the read-only Compliance PCR Review query; EMS-0029 completed the Compliance route move. EMS-0030 is the Facilities path-migration candidate; it retains the legacy alias and the server mount position after Inspections and before Schedule.
+EMS-0027 completed the Units route move; EMS-0028 optimized the read-only Compliance PCR Review query; EMS-0029 completed the Compliance route move. EMS-0030 is the published Facilities path migration at `e6ef32c93827c65a7465ac4358dbf81fc43b6b8d`; it retains the legacy alias and the server mount position after Inspections and before Schedule. EMS-0031 is the Inspections path-migration candidate; it retains the legacy alias and its position after QA and before Facilities.
 
 See [`ENTRYPOINT_AUDIT_MODEL.md`](ENTRYPOINT_AUDIT_MODEL.md) for the exact group definitions and interpretation. See [`UNITS_ROUTER_MIGRATION_REVIEW.md`](UNITS_ROUTER_MIGRATION_REVIEW.md) for the EMS-0027 move and its regression/compatibility gates. Pending `uploads/` packages and historical `releases/` material are excluded from active reference scanning.
 
@@ -60,7 +60,7 @@ A module reported as not statically reachable from configured groups is a **manu
 
 ## Backend route migration status
 
-The production route implementations for Incidents, Fleet, Schedule, Units and Compliance live at their canonical paths under `backend/routes/`; EMS-0030 adds Facilities. `backend/server.js` imports each canonical module and preserves its established `/api` mount position. Each old flat path remains a one-line compatibility re-export as a precaution for opaque computed/runtime consumers that a static text/import scan cannot conclusively rule out. Aliases have no separate business logic. Remove an alias only after manual dynamic-reference review and regression tests establish that no consumer remains, then use Protocol v3's exact checksum-verified deletion process.
+The production route implementations for Incidents, Fleet, Schedule, Units, Compliance and Facilities live at their canonical paths under `backend/routes/`; EMS-0031 adds Inspections. `backend/server.js` imports each canonical module and preserves its established `/api` mount position. Each old flat path remains a one-line compatibility re-export as a precaution for opaque computed/runtime consumers that a static text/import scan cannot conclusively rule out. Aliases have no separate business logic. Remove an alias only after manual dynamic-reference review and regression tests establish that no consumer remains, then use Protocol v3's exact checksum-verified deletion process.
 
 
 

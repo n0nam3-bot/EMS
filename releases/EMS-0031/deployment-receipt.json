@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0031-inspections-router-route-organization.zip",
+  "archive_sha256": "d539782b4fe24cd55a61ddbca7b5394a5235cacdd488d3160ed49c6454118c8c",
+  "github_run_attempt": "1",
+  "github_run_id": "48452017347",
+  "handoff_revision": 31,
+  "main_head_before_apply": "afe6e2cb03078fb1eaddee40bd9a1064a0673143",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-10T01:55:21+00:00",
+  "release_id": "EMS-0031",
+  "release_sequence": 31,
+  "requires_database": false,
+  "source_base_commit": "e6ef32c93827c65a7465ac4358dbf81fc43b6b8d",
+  "title": "Inspections Router Route Organization"
+}

@@ -40,7 +40,9 @@
     "backend/backend_routes_compliance.js",
     "backend/routes/compliance.routes.js",
     "backend/routes/facilities.routes.js",
-    "backend/backend_routes_facilities.js"
+    "backend/backend_routes_facilities.js",
+    "backend/routes/inspections.routes.js",
+    "backend/backend_routes_inspections.js"
   ],
   "ignored_directories": [
     ".git",
