@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
+  arePcrEntriesPersisted,
+  getPcrSectionStatus,
+  hasPcrContent,
+  isPcrDispositionPersisted,
+  isPcrNarrativePersisted,
+  resolvePcrDestinationSelection,
+  summarizePcrProgress,
+} from "../pcr_completion.js";
+import {
   Activity, Stethoscope, Pill, ClipboardCheck, PenTool, Trash2, User, Syringe,
   AlertTriangle, CheckCircle2, Circle, FileText, Sparkles, Loader2, Search, X, Plus,
   Settings, Wifi, WifiOff,
@@ -253,13 +262,14 @@ function EpcrChart({ session, incidentId, incidentLabel, onBack, onSubmitted }) 
   const apiToken = live ? session.token : "";
   const [inFlight, setInFlight] = useState(0);
   const [failedSyncs, setFailedSyncs] = useState([]);
+  const [confirmationIssues, setConfirmationIssues] = useState([]);
   const pcrPromiseRef = useRef(null);
   const isConfigured = Boolean(live && apiBaseUrl && apiToken && incidentId);
   // Derived, not stored — and a failure can never be cleared by a later
   // success. Two syncs racing (one fails, one succeeds a moment later)
   // must not leave the badge saying "synced" while clinical data sits
   // unsaved. Failures stay until someone explicitly dismisses them.
-  const syncStatus = !isConfigured ? "demo" : failedSyncs.length > 0 ? "error" : inFlight > 0 ? "syncing" : "ready";
+  const syncStatus = !isConfigured ? "demo" : failedSyncs.length > 0 || confirmationIssues.length > 0 ? "error" : inFlight > 0 ? "syncing" : "ready";
 
   async function apiRequest(method, path, body) {
     const res = await fetch(`${apiBaseUrl}${path}`, {
@@ -295,8 +305,19 @@ function EpcrChart({ session, incidentId, incidentLabel, onBack, onSubmitted }) 
     try {
       const id = await ensurePcr();
       await apiRequest(method, `/pcr/${id}${subPath}`, body);
-      // Re-read the saved entries so each one has its server ID (what lets a mistake be removed).
-      if (["/vitals", "/procedures", "/medications"].includes(subPath)) await loadFromServer({ everything: false }).catch(() => {});
+      // Re-read the chart after every successful write. Progress is based on
+      // server-confirmed values, not the editable copy still in React state.
+      try {
+        await loadFromServer({ everything: false });
+        setConfirmationIssues((prev) => prev.filter((issue) => issue.label !== label));
+      } catch (readBackError) {
+        // The write endpoint accepted the request, but without a successful
+        // read-back we must not present the section as server-confirmed.
+        setConfirmationIssues((prev) => [
+          ...prev.filter((issue) => issue.label !== label),
+          { label, message: readBackError.message },
+        ]);
+      }
     } catch (e) {
       setFailedSyncs((prev) => [...prev, `${label}: ${e.message}`]);
     } finally {
@@ -311,6 +332,10 @@ function EpcrChart({ session, incidentId, incidentLabel, onBack, onSubmitted }) 
   // ---- Saved entries come back from the server, so a chart that was reopened for
   // correction opens with what was already recorded, and a mistaken entry can be removed.
   const [serverState, setServerState] = useState({ status: "draft", reopenNote: "" });
+  const [persistedNarrative, setPersistedNarrative] = useState("");
+  const [persistedDisposition, setPersistedDisposition] = useState(null);
+  const [persistedTimes, setPersistedTimes] = useState({ dispatchedAt: "", enRouteAt: "", onSceneAt: "", leftSceneAt: "" });
+  const [persistedDestinationText, setPersistedDestinationText] = useState("");
   const [places, setPlaces] = useState([]);
   const [hydrated, setHydrated] = useState(!live);
   const [submitting, setSubmitting] = useState(false);
@@ -322,22 +347,45 @@ function EpcrChart({ session, incidentId, incidentLabel, onBack, onSubmitted }) 
     const c = await apiRequest("GET", `/pcr/${id}`);
     setServerState({ status: c.status, reopenNote: c.reopen_note || "" });
     const n = (v) => (v === null || v === undefined ? "" : String(v));
+    const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "");
+    const serverTimes = {
+      dispatchedAt: hhmm(c.times?.dispatchedAt),
+      enRouteAt: hhmm(c.times?.enRouteAt),
+      onSceneAt: hhmm(c.times?.onSceneAt),
+      leftSceneAt: hhmm(c.times?.leftSceneAt),
+    };
+    setPersistedNarrative(c.clinical_narrative || "");
+    setPersistedDisposition(c.disposition ? {
+      type: c.disposition.disposition_type || "",
+      destinationFacilityId: c.disposition.destination_facility_id || null,
+      transferTo: c.disposition.transfer_of_care_to || "",
+      primaryImpression: c.disposition.primary_impression || "",
+      mechanismOfInjury: c.disposition.mechanism_of_injury || "",
+    } : null);
+    setPersistedTimes(serverTimes);
+    setPersistedDestinationText(c.call?.destination_facility_name || c.call?.destination_text || "");
     setVitals(c.vitals.map((v) => ({ id: v.vital_id, serverId: v.vital_id, recordedAt: new Date(v.recorded_at), bpSys: n(v.bp_systolic), bpDia: n(v.bp_diastolic), hr: n(v.heart_rate), rr: n(v.respiratory_rate), spo2: n(v.spo2_percent), gcs: n(v.gcs_total), pain: n(v.pain_scale), glucose: n(v.blood_glucose), temp: n(v.temperature_f) })));
     setProcedures(c.procedures.slice().reverse().map((p) => ({ id: p.procedure_id, serverId: p.procedure_id, name: p.procedure_name, performedAt: new Date(p.performed_at), outcome: p.outcome || "", notes: p.notes || "" })));
     setMedications(c.medications.slice().reverse().map((m) => ({ id: m.medication_id, serverId: m.medication_id, name: m.drug_name, dose: m.dose, route: m.route, administeredAt: new Date(m.administered_at), controlled: false })));
     if (everything) {
       // What dispatch already knows: the destination the call named, and when the unit was sent,
       // en route, on scene and left. Nothing here overwrites what the crew has typed.
-      const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "");
       setDispositionField((d) => ({
         ...d,
-        destinationFacility: d.destinationFacility || c.call?.destination_facility_name || "",
+        destinationFacility: d.destinationFacility || c.call?.destination_facility_name || c.call?.destination_text || "",
         destinationFacilityId: d.destinationFacilityId || c.call?.destination_facility_id || null,
-        dispatchedAt: d.dispatchedAt || hhmm(c.times?.dispatchedAt), enRouteAt: d.enRouteAt || hhmm(c.times?.enRouteAt),
-        onSceneAt: d.onSceneAt || hhmm(c.times?.onSceneAt), leftSceneAt: d.leftSceneAt || hhmm(c.times?.leftSceneAt),
+        dispatchedAt: d.dispatchedAt || serverTimes.dispatchedAt, enRouteAt: d.enRouteAt || serverTimes.enRouteAt,
+        onSceneAt: d.onSceneAt || serverTimes.onSceneAt, leftSceneAt: d.leftSceneAt || serverTimes.leftSceneAt,
       }));
       if (c.clinical_narrative) setNarrative(c.clinical_narrative);
-      if (c.disposition) setDispositionField((d) => ({ ...d, type: c.disposition.disposition_type || "", transferTo: c.disposition.transfer_of_care_to || "", primaryImpression: c.disposition.primary_impression || "", mechanismOfInjury: c.disposition.mechanism_of_injury || "" }));
+      if (c.disposition) setDispositionField((d) => ({
+        ...d,
+        type: c.disposition.disposition_type || "",
+        destinationFacilityId: c.disposition.destination_facility_id || null,
+        transferTo: c.disposition.transfer_of_care_to || "",
+        primaryImpression: c.disposition.primary_impression || "",
+        mechanismOfInjury: c.disposition.mechanism_of_injury || "",
+      }));
     }
   }
   useEffect(() => { if (live) apiRequest("GET", "/facilities?limit=200").then(setPlaces).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -412,19 +460,28 @@ function EpcrChart({ session, incidentId, incidentLabel, onBack, onSubmitted }) 
 
   function status(key) {
     switch (key) {
-      case "patient": return patient.name.trim() ? "complete" : "empty";
-      case "assessment": return assessment.chiefComplaint ? "complete" : "empty";
-      case "vitals": return vitals.length > 0 ? "complete" : "empty";
-      case "procedures": return procedures.length > 0 ? "complete" : "optional";
-      case "medications": return medications.length > 0 ? "complete" : "optional";
-      case "narrative": return narrative.trim() ? "complete" : "empty";
-      case "disposition": return disposition.type ? "complete" : "empty";
-      case "signatures": return signatures.some((s) => s.type === "crew") ? "complete" : "empty";
+      case "patient":
+        return getPcrSectionStatus({ live, hasLocalContent: hasPcrContent(patient) });
+      case "assessment":
+        return getPcrSectionStatus({ live, hasLocalContent: hasPcrContent(assessment) });
+      case "vitals":
+        return getPcrSectionStatus({ live, hasLocalContent: vitals.length > 0, isPersisted: live && arePcrEntriesPersisted(vitals) });
+      case "procedures":
+        return getPcrSectionStatus({ live, hasLocalContent: procedures.length > 0, isPersisted: live && arePcrEntriesPersisted(procedures), optional: true });
+      case "medications":
+        return getPcrSectionStatus({ live, hasLocalContent: medications.length > 0, isPersisted: live && arePcrEntriesPersisted(medications), optional: true });
+      case "narrative":
+        return getPcrSectionStatus({ live, hasLocalContent: Boolean(narrative.trim()), isPersisted: live && isPcrNarrativePersisted(narrative, persistedNarrative) });
+      case "disposition":
+        return getPcrSectionStatus({ live, hasLocalContent: hasPcrContent(disposition), isPersisted: live && isPcrDispositionPersisted(disposition, persistedDisposition, persistedTimes, persistedDestinationText) });
+      case "signatures":
+        return getPcrSectionStatus({ live, hasLocalContent: signatures.length > 0 });
       default: return "empty";
     }
   }
   const requiredSections = SECTIONS.filter((s) => s.required);
-  const completeCount = requiredSections.filter((s) => status(s.key) === "complete").length;
+  const progress = summarizePcrProgress(requiredSections.map((section) => status(section.key)));
+  const completeCount = progress.complete;
   const currentIndex = SECTIONS.findIndex((s) => s.key === tab);
   const nextSection = SECTIONS[currentIndex + 1];
   const chartData = { patient, assessment, vitals, procedures, medications, disposition };
@@ -452,7 +509,14 @@ function EpcrChart({ session, incidentId, incidentLabel, onBack, onSubmitted }) 
             {live && onBack && (
               <button onClick={onBack} className="text-xs px-2 py-1 rounded" style={{ color: TEXT_SECONDARY, border: `1px solid ${HAIRLINE}` }}>← Calls</button>
             )}
-            <span className="text-xs mono" style={{ color: completeCount === requiredSections.length ? GREEN : TEXT_SECONDARY }}>{completeCount}/{requiredSections.length} required</span>
+            {live ? (
+              <>
+                <span className="text-xs mono" style={{ color: completeCount === requiredSections.length ? GREEN : TEXT_SECONDARY }}>{completeCount}/{requiredSections.length} server-saved</span>
+                {progress.local > 0 && <span className="text-xs mono" style={{ color: AMBER }}>{progress.local} device-only</span>}
+              </>
+            ) : (
+              <span className="text-xs mono" style={{ color: completeCount === requiredSections.length ? GREEN : TEXT_SECONDARY }}>{completeCount}/{requiredSections.length} required</span>
+            )}
             <div className="mono text-xl">{formatClock(now)}</div>
           </div>
         </div>
@@ -460,8 +524,8 @@ function EpcrChart({ session, incidentId, incidentLabel, onBack, onSubmitted }) 
 
       {live && (
         <div className="mx-4 mt-3 px-3 py-2 rounded-md text-xs" style={{ color: TEXT_SECONDARY, backgroundColor: SUNKEN, border: `1px solid ${HAIRLINE}` }}>
-          <span style={{ color: GREEN }}>Saved to the server:</span> vitals, procedures, medications, narrative, disposition.{" "}
-          <span style={{ color: AMBER }}>Kept on this device only for now:</span> patient demographics (waiting on encryption), assessment and history, signatures. Those are flagged where you enter them.
+          <span style={{ color: GREEN }}>Saved to the server:</span> vitals, procedures, medications, narrative and disposition after the server confirms the save.{" "}
+          <span style={{ color: AMBER }}>Kept on this device only for now:</span> patient demographics (waiting on encryption), assessment and history, signatures, and any edits not yet confirmed by a server read-back. The live progress counter excludes these device-only values.
         </div>
       )}
 
@@ -471,6 +535,17 @@ function EpcrChart({ session, incidentId, incidentLabel, onBack, onSubmitted }) 
         </div>
       )}
       {live && !hydrated && <div className="mx-4 mt-3 text-xs" style={{ color: TEXT_FAINT }}>Loading what's already saved…</div>}
+
+      {confirmationIssues.length > 0 && (
+        <div className="mx-4 mt-3 px-3 py-2 rounded-md text-xs" style={{ backgroundColor: "rgba(245,166,35,0.08)", border: "1px solid #6A5125", color: AMBER }}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-semibold"><AlertTriangle size={13} /> Save accepted — server confirmation unavailable:</span>
+            <button onClick={() => setConfirmationIssues([])} className="px-2 py-0.5 rounded" style={{ border: "1px solid #6A5125", color: AMBER }}>Dismiss</button>
+          </div>
+          <ul className="mt-1 flex flex-col gap-0.5">{confirmationIssues.map((issue, i) => <li key={`${issue.label}-${i}`}>• {issue.label}: {issue.message}</li>)}</ul>
+          <div className="mt-1">This section remains unconfirmed until a later server read succeeds.</div>
+        </div>
+      )}
 
       {failedSyncs.length > 0 && (
         <div className="mx-4 mt-3 px-3 py-2 rounded-md text-xs" style={{ backgroundColor: "rgba(240,85,74,0.1)", border: "1px solid #593434", color: RED }}>
@@ -540,7 +615,7 @@ function SyncBadge({ status }) {
 }
 
 function ChartTab({ active, onClick, icon: Icon, label, status }) {
-  const dot = status === "complete" ? <CheckCircle2 size={12} color={GREEN} /> : status === "optional" ? <Circle size={10} color={TEXT_FAINT} /> : <Circle size={10} color={AMBER} />;
+  const dot = status === "complete" ? <CheckCircle2 size={12} color={GREEN} /> : status === "optional" ? <Circle size={10} color={TEXT_FAINT} /> : status === "local" ? <AlertTriangle size={11} color={AMBER} /> : <Circle size={10} color={AMBER} />;
   return <button onClick={onClick} className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-t-md shrink-0" style={{ color: active ? TEXT_PRIMARY : TEXT_FAINT, backgroundColor: active ? PANEL : "transparent", borderBottom: active ? `2px solid ${BLUE}` : "2px solid transparent" }}><Icon size={14} /> {label} {dot}</button>;
 }
 function Card({ children }) { return <div className="rounded-lg border p-4" style={{ backgroundColor: PANEL, borderColor: HAIRLINE }}>{children}</div>; }
@@ -852,7 +927,7 @@ function DispositionTab({ disposition, set, canSave, onSave, live = false, place
         <div className="flex flex-wrap gap-2 mb-3">{DISPOSITIONS.map((d) => <PresetButton key={d.value} label={d.label} active={disposition.type === d.value} onClick={() => upd("type", d.value)} />)}</div>
         {disposition.type === "transported" && (
           <div className="flex flex-col gap-2 mb-2">
-            <div><FieldLabel>Destination Facility</FieldLabel><TapOrType options={live ? places.map((x) => x.name) : ["Lincoln Hospital ED", "Jacobi Medical Center", "Montefiore ED"]} value={disposition.destinationFacility} onChange={(v) => { upd("destinationFacility", v); upd("destinationFacilityId", places.find((x) => x.name === v)?.facility_id || null); }} placeholder={live ? "Pick a saved place" : "Specify facility"} /></div>
+            <div><FieldLabel>Destination Facility</FieldLabel><TapOrType options={live ? places.map((x) => x.name) : ["Lincoln Hospital ED", "Jacobi Medical Center", "Montefiore ED"]} value={disposition.destinationFacility} onChange={(v) => { const next = resolvePcrDestinationSelection(v, places); upd("destinationFacility", next.destinationFacility); upd("destinationFacilityId", next.destinationFacilityId); }} placeholder={live ? "Pick a saved place" : "Specify facility"} /></div>
             <TextField label="Transfer of Care To" value={disposition.transferTo} onChange={(v) => upd("transferTo", v)} placeholder="Receiving RN/MD name" />
           </div>
         )}

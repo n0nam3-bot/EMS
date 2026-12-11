@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0043-epcr-persisted-progress-integrity-r2.zip",
+  "archive_sha256": "b6ee2ecd6e740b3fb833b1f97ba2cfdae64a46c2162cbf348ed98906098c7223",
+  "github_run_attempt": "1",
+  "github_run_id": "48777846427",
+  "handoff_revision": 43,
+  "main_head_before_apply": "15c4aeb21373fd72a86bdda953507ef09be342c8",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-11T11:59:43+00:00",
+  "release_id": "EMS-0043",
+  "release_sequence": 43,
+  "requires_database": false,
+  "source_base_commit": "0a2935902d7ddbf343aae1535bc30af2bc73dc8e",
+  "title": "ePCR Persisted Progress Integrity \u2014 Corrected Candidate"
+}
