@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0044-schedule-credential-readiness.zip",
+  "archive_sha256": "6fe1c7ff6c7cbf84bc756eeaa03418613b3d2e15b2df2a510a5effcdac000cb7",
+  "github_run_attempt": "1",
+  "github_run_id": "48895107966",
+  "handoff_revision": 44,
+  "main_head_before_apply": "845b6c575e3402efa49f07c1c3d422d23e6d1af9",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-11T23:09:33+00:00",
+  "release_id": "EMS-0044",
+  "release_sequence": 44,
+  "requires_database": false,
+  "source_base_commit": "f89e73ba798d6349c34fc4d37909855ac74058db",
+  "title": "Schedule credential readiness"
+}

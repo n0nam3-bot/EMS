@@ -14,7 +14,7 @@ import express from "express";
 import { withTenant } from "../backend_db.js";
 import { requireAuth, requireRole } from "../backend_auth.js";
 import { placeCrewMember } from "../backend_routes_admin.js";
-
+import { scheduleUnitEligibilityProblem } from "../schedule_eligibility.js";
 const router = express.Router();
 router.use(requireAuth);
 const STAFFING = requireRole("supervisor", "it_admin", "dispatcher");
@@ -37,6 +37,7 @@ async function overlapWith(c, crewMemberId, startsAt, endsAt, exceptId = null) {
     "SELECT starts_at, ends_at FROM shifts WHERE crew_member_id = $1 AND starts_at < $3 AND ends_at > $2 AND ($4::uuid IS NULL OR shift_id <> $4) LIMIT 1",
     [crewMemberId, startsAt, endsAt, exceptId])).rows[0] || null;
 }
+
 router.get("/schedule", STAFFING, handle(async (req, res) => {
   const from = when(req.query.from, "From"), to = when(req.query.to, "To");
   if (to <= from) fail(400, "The end of the range must be after its start");
@@ -67,11 +68,18 @@ router.post("/schedule", STAFFING, handle(async (req, res) => {
     const cm = (await c.query("SELECT first_name, last_name, field_level, COALESCE(can_drive, FALSE) AS can_drive FROM crew_members WHERE crew_member_id = $1 AND is_active FOR UPDATE", [b.crewMemberId])).rows[0];
     if (!cm) fail(404, "Person not found, or deactivated");
     if (!cm.field_level) fail(409, `${cm.first_name} ${cm.last_name} doesn't work in the field, so can't be scheduled on a unit.`);
-    if (b.unitId && !(await c.query("SELECT 1 FROM units WHERE unit_id = $1", [b.unitId])).rows.length) fail(404, "Unit not found");
     const seat = b.seatRole === "driver" ? "driver" : b.seatRole === "non_driver" ? "non_driver" : null;
     if (seat === "driver" && !cm.can_drive) fail(409, `${cm.first_name} ${cm.last_name} is not eligible to drive an agency vehicle. Update their driving eligibility in Team first.`);
     const ids = [];
     for (const o of occ) {
+      const unitProblem = await scheduleUnitEligibilityProblem(c, {
+        unitId: b.unitId || null,
+        crewMemberId: b.crewMemberId,
+        fieldLevel: cm.field_level,
+        fullName: `${cm.first_name} ${cm.last_name}`,
+        startsAt: o.startsAt,
+      });
+      if (unitProblem) fail(unitProblem.status, unitProblem.message);
       const clash = await overlapWith(c, b.crewMemberId, o.startsAt, o.endsAt);
       if (clash) fail(409, `${cm.first_name} ${cm.last_name} already has a shift that overlaps.`, { conflict: { startsAt: clash.starts_at, endsAt: clash.ends_at } });
       ids.push((await c.query(
@@ -99,6 +107,14 @@ router.patch("/schedule/:id", STAFFING, handle(async (req, res) => {
     if (unitId && !UUID_RE.test(String(unitId))) fail(400, "Pick a unit");
     const seat = b.seatRole !== undefined ? (b.seatRole === "driver" ? "driver" : b.seatRole === "non_driver" ? "non_driver" : null) : cur.seat_role;
     if (seat === "driver" && !cur.can_drive) fail(409, `${cur.first_name} ${cur.last_name} is not eligible to drive an agency vehicle. Update their driving eligibility in Team first.`);
+    const unitProblem = await scheduleUnitEligibilityProblem(c, {
+      unitId: unitId || null,
+      crewMemberId: cur.crew_member_id,
+      fieldLevel: cur.field_level,
+      fullName: `${cur.first_name} ${cur.last_name}`,
+      startsAt,
+    });
+    if (unitProblem) fail(unitProblem.status, unitProblem.message);
     await c.query("UPDATE shifts SET starts_at = $2, ends_at = $3, unit_id = $4, seat_role = $5, notes = $6 WHERE shift_id = $1",
       [req.params.id, startsAt, endsAt, unitId || null, seat, b.notes !== undefined ? String(b.notes ?? "").trim().slice(0, 300) || null : cur.notes]);
   });

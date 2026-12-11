@@ -1,4 +1,4 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0043","release_sequence":43,"revision":43} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0044","release_sequence":44,"revision":44} -->
 # EMS Handoff — Current Project State
 
 This is the concise operating snapshot. Follow [`AGENTS.md`](AGENTS.md), [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), and [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md) before changing source.
@@ -10,6 +10,11 @@ Resolve and record the full 40-character `main` commit before every task or rele
 3. Read the complete SHA-pinned `HANDOFF.md`, `AGENTS.md`, `PROJECT_MAP.md`, `docs/README.md`, `docs/architecture/INVARIANTS.md`, `docs/architecture/SOURCE_INVENTORY.md`, `version.json`, `.ems-project.json`, latest deployment receipt, latest release audit and `.github/workflows/update-and-setup.yml`.
 4. Reconcile the immutable commit, version, registry, receipt and post-publication CI. Candidate preflight, post-publication CI, Vercel deployment and live `/api/version` are separate evidence.
 5. If evidence disagrees, stop and resolve it against immutable commit-pinned files. Never prepare from an ambiguous baseline.
+## 0.2 Current release state — EMS-0044 preparation
+- Verified source base: `f89e73ba798d6349c34fc4d37909855ac74058db`, which applies EMS-0043. Root `version.json` and `.ems-project.json` report EMS-0043 / sequence 43; backend build marker remains 20.
+- EMS-0043 release receipt records a no-DDL publication and successful candidate backend/PostgreSQL 16 + PostGIS tests, all web tests and production build. Post-publication EMS CI and Vercel/live `/api/version` remain separate, unverified gates.
+- The older detailed operating-state table below retains pre-EMS-0043 entries and an updater-preserved overlap block. The embedded revision-43 base is the HANDOFF payload from the preserved EMS-0043 r2 archive; apply it with `git-three-way` to the current `main` document so updater-preserved material remains in the merged result. Treat the registry/version facts above as current and reconcile competing wording rather than silently deleting it.
+- EMS-0044 is a no-DDL Schedule readiness candidate: reject retired/missing assigned units and require an ALS certification covering the scheduled date for paramedics on ALS units. Revalidate edits and every repeated-shift occurrence; retain all-or-nothing transactions and allow out-of-service planning. Driver eligibility and live OPS placement rules are unchanged.
 ## 1. EMS-0042 applied source state and EMS-0043 ePCR persisted-progress integrity correction
 | Item | Verified state / evidence |
 |---|---|
@@ -216,5 +221,5 @@ INCOMING RELEASE VERSION EMS-0043 (preserved)
 <!-- EMS-HANDOFF-RECONCILIATION:START -->
 ### HANDOFF merge reconciliation (automatically maintained)
 
-The updater preserved 1 overlapping edit block(s) for **EMS-0043**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
+Release **EMS-0044** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
 <!-- EMS-HANDOFF-RECONCILIATION:END -->
