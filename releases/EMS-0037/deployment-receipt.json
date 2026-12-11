@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0037-competitive-platform-roadmap.zip",
+  "archive_sha256": "4ec27081048342b698e3d802ca9a719fbe67b320146cf2be02bd4b2f4ecd59d0",
+  "github_run_attempt": "1",
+  "github_run_id": "48698462471",
+  "handoff_revision": 37,
+  "main_head_before_apply": "54d5ca2e134b877f709ef3f51d7d28d5dd6f7b80",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-11T02:31:08+00:00",
+  "release_id": "EMS-0037",
+  "release_sequence": 37,
+  "requires_database": false,
+  "source_base_commit": "832d113e6750d20c195a044d9f253a6b950e1b72",
+  "title": "Competitive Platform Capability Roadmap Foundation"
+}
