@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0039-r17-theme-regression-contract.zip",
+  "archive_sha256": "d2d4ca671bd4db95c99c7d1f6aed7f97a719a0d9d95219d9af3f9e321c3a9e6b",
+  "github_run_attempt": "1",
+  "github_run_id": "48703732048",
+  "handoff_revision": 39,
+  "main_head_before_apply": "716a68c8d578656b620144849c55e8f87f854d7d",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-11T03:12:06+00:00",
+  "release_id": "EMS-0039",
+  "release_sequence": 39,
+  "requires_database": false,
+  "source_base_commit": "9a137bea323847c61233ae820775de9ef338090c",
+  "title": "R17 Light and Dark Theme Regression Contract"
+}
