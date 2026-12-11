@@ -19,9 +19,29 @@
   box-sizing: border-box;
 }
 
-#root .ems-map-legend-panel .flex.items-center.gap-2 > span {
+/*
+ * The shared row is marker span + description span. Only the description
+ * may grow; marker spans carry their own inline 11/12/16 px dimensions.
+ */
+#root .ems-map-legend-panel .flex.items-center.gap-2 > span:first-child {
+  flex: 0 0 auto;
+}
+#root .ems-map-legend-panel .flex.items-center.gap-2 > span:last-child {
   min-width: 0;
   flex: 1 1 auto;
+}
+
+/*
+ * appearance_light_fixes.css has a legacy [class*="map-legend"] rule that
+ * paints this wrapper white. Keep the fixed-width positioning wrapper clear;
+ * only its visible panel or collapsed toggle should paint a card.
+ */
+html[data-ems-theme="light"] #root .ems-map-legend,
+html[data-ems-theme="dark"] #root .ems-map-legend {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
 html[data-ems-theme="dark"] #root {

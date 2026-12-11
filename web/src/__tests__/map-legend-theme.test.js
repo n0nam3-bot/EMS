@@ -51,10 +51,17 @@ describe("EMS map-key theme surfaces", () => {
     }
     // The .ems-map-legend wrapper contains the panel. Styling both would stack
     // translucent backgrounds and make the card look almost opaque.
-    expect(legendSource).not.toContain('[class*="map-legend"]');
-    expect(legendSource).not.toContain('[class*="mapLegend"]');
-    expect(legendSource).not.toContain('[class*="MapLegend"]');
-    expect(legendSource).not.toContain('[aria-label*="map legend" i]');
+    // Assert against active selectors, not comments in the stylesheet source.
+    const activeSelectors = [];
+    legendCss.walkRules((rule) => activeSelectors.push(rule.selector));
+    for (const forbidden of [
+      '[class*="map-legend"]',
+      '[class*="mapLegend"]',
+      '[class*="MapLegend"]',
+      '[aria-label*="map legend" i]',
+    ]) {
+      expect(activeSelectors.some((selector) => selector.includes(forbidden))).toBe(false);
+    }
   });
 
   it("adds a restrained glass effect and explicit readable borders", () => {
@@ -74,9 +81,26 @@ describe("EMS map-key theme surfaces", () => {
     expect(hasDeclaration(legendCss, "#root .ems-map-legend-panel", "box-sizing", "border-box")).toBe(true);
   });
 
-  it("allows long map-key labels to wrap inside the shared panel width", () => {
-    expect(hasDeclaration(legendCss, ".ems-map-legend-panel .flex.items-center.gap-2 > span", "min-width", "0")).toBe(true);
-    expect(hasDeclaration(legendCss, ".ems-map-legend-panel .flex.items-center.gap-2 > span", "flex", "1 1 auto")).toBe(true);
+  it("keeps marker swatches fixed while allowing only their description text to flex", () => {
+    const markerSelector = ".ems-map-legend-panel .flex.items-center.gap-2 > span:first-child";
+    const labelSelector = ".ems-map-legend-panel .flex.items-center.gap-2 > span:last-child";
+    expect(hasDeclaration(legendCss, markerSelector, "flex", "0 0 auto")).toBe(true);
+    expect(hasDeclaration(legendCss, labelSelector, "min-width", "0")).toBe(true);
+    expect(hasDeclaration(legendCss, labelSelector, "flex", "1 1 auto")).toBe(true);
+    const broadSpanRule = legendCss.nodes.find((node) =>
+      node.type === "rule" && node.selector.trim() === "#root .ems-map-legend-panel .flex.items-center.gap-2 > span"
+    );
+    expect(broadSpanRule).toBeUndefined();
+  });
+
+  it("keeps the fixed-width wrapper transparent when the key is collapsed", () => {
+    for (const theme of ["light", "dark"]) {
+      const wrapperSelector = `html[data-ems-theme="${theme}"] #root .ems-map-legend`;
+      expect(hasDeclaration(legendCss, wrapperSelector, "background", "transparent")).toBe(true);
+      expect(hasDeclaration(legendCss, wrapperSelector, "background-color", "transparent")).toBe(true);
+      expect(hasDeclaration(legendCss, wrapperSelector, "border", "0")).toBe(true);
+      expect(hasDeclaration(legendCss, wrapperSelector, "box-shadow", "none")).toBe(true);
+    }
   });
 
 });
