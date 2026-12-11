@@ -1,4 +1,4 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0039","release_sequence":39,"revision":39} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0040","release_sequence":40,"revision":40} -->
 # EMS Handoff — Current Project State
 
 This is the concise operating snapshot. Follow [`AGENTS.md`](AGENTS.md), [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), and [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md) before changing source.
@@ -10,27 +10,27 @@ Resolve and record the full 40-character `main` commit before every task or rele
 3. Read the complete SHA-pinned `HANDOFF.md`, `AGENTS.md`, `PROJECT_MAP.md`, `docs/README.md`, `docs/architecture/INVARIANTS.md`, `docs/architecture/SOURCE_INVENTORY.md`, `version.json`, `.ems-project.json`, latest deployment receipt, latest release audit and `.github/workflows/update-and-setup.yml`.
 4. Reconcile the immutable commit, version, registry, receipt and post-publication CI. Candidate preflight, post-publication CI, Vercel deployment and live `/api/version` are separate evidence.
 5. If evidence disagrees, stop and resolve it against immutable commit-pinned files. Never prepare from an ambiguous baseline.
-## 1. EMS-0038 applied source state and EMS-0039 R17 theme regression contract
+## 1. EMS-0039 applied source state and EMS-0040 map-key theme correction
 | Item | Verified state / evidence |
 |---|---|
 | Repository | [`n0nam3-bot/EMS`](https://github.com/n0nam3-bot/EMS), branch `main` |
-| Verified `main` HEAD / apply commit | `9a137bea323847c61233ae820775de9ef338090c` — “Apply EMS-0038 (validated EMS update)”; parent/upload commit `ae8a81d405ddafa00ee6363f78a6c40fd569b1f3`. Verified from a cache-busted `main.patch`; the apply commit, not its parent, is the source base. |
-| Applied application version | **EMS-0038** · sequence 38 · backend build marker 20. Root `version.json` remains the sole application-version authority for the shared deployment. |
-| EMS-0038 package / receipt | `releases/EMS-0038/deployment-receipt.json`; archive SHA-256 `93a1e1b877ca965aa657465ac272982e9b320c310a024ae7ac8f0f780bea3af7`; state `applied`; `requires_database:false`. |
-| EMS-0038 candidate preflight | Receipt/run `48701826728` records backend/PostgreSQL 16 + PostGIS tests, all web tests and production build passed. This is candidate-preflight evidence. |
-| Post-publication EMS CI | Not independently verified on the exact EMS-0038 apply commit in this review. Candidate preflight is not post-publication CI. |
-| Latest application-source static audit | [`docs/architecture/audits/EMS-0031-reference-audit.md`](docs/architecture/audits/EMS-0031-reference-audit.md) remains a historical EMS-0031 snapshot (173 files, 101 source modules, 104 dependency files, 196 resolved dependencies, 0 unresolved imports and 0 broken local Markdown links); it is not a fresh EMS-0038 inventory. |
-| Vercel / live `/api/version` | Not independently verified after EMS-0038. Candidate preflight, post-publication CI, Vercel deployment and live `/api/version` are separate evidence gates. |
-| R18 staffing state | EMS-0038 added UI tests for the existing OPS-managed unit/seat/vehicle details and employee-level driving eligibility flow. Owner visual review of the expanded Team personnel panel on a phone remains open. |
-| NextReport decision | Candidate-only POC, pinned to upstream commit `fb79bb5c9d4fd07548cf40ff43f49e4fa2517258`. Detailed per-gate results and manual designer acceptance remain unverified. No production dependency, React upgrade, database migration or permission change is authorized. |
-| HANDOFF base for EMS-0039 | Exact current EMS-0038 revision 38, embedded as `.ems-handoff-base.md`; SHA-256 `459bb3109b84121f1fd3620aad1bf69233e0a12ac064342fb5cf305eb1f8dd0b`. Use the normal `git-three-way` merge. |
-| EMS-0039 target | Sequence 39 · HANDOFF revision 39 · backend build remains 20 · add static CSS contract tests and a manual desktop/phone acceptance checklist for R17 Light/Dark coverage; no runtime CSS, data, database, permission, role or workflow changes · `requires_database:false`. |
+| Verified `main` HEAD / apply commit | `62f9434da50f3fa5fde4a99048d87435cee9f702` — “Apply EMS-0039 (validated EMS update)”; parent/upload commit `716a68c8d578656b620144849c55e8f87f854d7d`. The apply commit, not the upload commit, is the source base for EMS-0040. |
+| Applied application version | **EMS-0039** · sequence 39 · backend build marker 20. Root `version.json` is the sole application-version authority for the shared deployment. |
+| EMS-0039 package / receipt | `releases/EMS-0039/deployment-receipt.json`; archive SHA-256 `d2d4ca671bd4db95c99c7d1f6aed7f97a719a0d9d95219d9af3f9e321c3a9e6b`; state `applied`; `requires_database:false`. |
+| EMS-0039 candidate preflight | Receipt/run `48703732048` records backend/PostgreSQL 16 + PostGIS tests, all web tests and production build passed. This is candidate-preflight evidence. |
+| Post-publication EMS CI | Not independently verified on the exact EMS-0039 apply commit in this review. Candidate preflight is not post-publication CI. |
+| Latest application-source static audit | [`docs/architecture/audits/EMS-0031-reference-audit.md`](docs/architecture/audits/EMS-0031-reference-audit.md) remains a historical EMS-0031 snapshot; it is not a fresh EMS-0039 inventory. |
+| Vercel / live `/api/version` | Not independently verified after EMS-0039. Candidate preflight, post-publication CI, Vercel deployment and live `/api/version` are separate evidence gates. |
+| R18 staffing state | EMS-0038 adds UI regression coverage for OPS-managed unit/seat/vehicle details and employee-level driving eligibility. Owner visual review of the expanded Team personnel panel on a phone remains open. |
+| R17 theme state | EMS-0039 adds static CSS-contract coverage and a manual desktop/phone checklist; actual browser/device acceptance remains open. The owner has now identified a concrete map-key surface defect in both map styles. |
+| HANDOFF base for EMS-0040 | Revision 39, embedded as `.ems-handoff-base.md` with the EMS-0039 marker. The updater performs the normal `git-three-way` merge against the current main document and preserves the EMS-0039 reconciliation note. |
+| EMS-0040 target | Sequence 40 · HANDOFF revision 40 · backend build remains 20 · add a final-loaded map-legend stylesheet and focused CSS-contract tests: Dark website theme gets a translucent dark card; Light website theme gets a slightly translucent white card; both keep high-contrast text, border and subtle blur across standard/dark map tiles. Map tile colors, routes, markers, data, database, permissions, roles and workflows are unchanged · `requires_database:false`. |
 
-EMS-0038's apply commit `9a137bea323847c61233ae820775de9ef338090c` is the immutable source base for EMS-0039. Its parent/upload commit is `ae8a81d405ddafa00ee6363f78a6c40fd569b1f3`; do not use the parent as the package base. Protocol v3 derives ordinary target-file base hashes from this full commit; do not manually copy ordinary-file `base_sha256` values.
+EMS-0039's apply commit `62f9434da50f3fa5fde4a99048d87435cee9f702` is the immutable source base for EMS-0040. Its parent/upload commit is `716a68c8d578656b620144849c55e8f87f854d7d`; do not use the parent as the package base. Protocol v3 derives ordinary target-file base hashes from this full commit; do not manually copy ordinary-file `base_sha256` values.
 
-The current source imports `appearance.css` after `index.css`, then `appearance_light_fixes.css` after the base appearance rules. The latter already contains targeted light-mode overrides for dark inline Team/OPS surfaces, common form controls, native date/time inputs, selected and focus states, Leaflet controls/map legends, the Schedule date/time control and settings dialog. EMS-0039 adds source-contract regression tests for those existing rules and a reproducible visual acceptance checklist; it does not claim that a static CSS test proves browser rendering or native OS picker appearance.
+The current source imports `appearance.css` after `index.css`, then `appearance_light_fixes.css` after the base appearance rules. EMS-0039 added source-contract regression tests for those existing rules and a reproducible visual acceptance checklist; it did not change runtime CSS. The owner then reported that the map key lacked its dark translucent card in website Dark mode and appeared fully opaque white in website Light mode. Source inspection confirmed the legend panel had Light-only overrides and a later solid-white declaration, while the Dark theme had a background token but no equivalent final panel rule. EMS-0040 adds `map_legend_theme_fix.css` after both existing appearance stylesheets so the card surface is explicitly theme-scoped and consistent over standard and dark map tiles.
 
-The R17 manual visual gate remains open for Team, OPS, Schedule, map keys/legends, date/time pickers, selected states and dialogs in both themes on desktop and phone. The R18 owner visual review of the expanded Team personnel panel on a phone also remains open. Record actual browser/device observations before marking either acceptance gate complete.
+The R17 manual visual gate remains open for Team, OPS, Schedule, map keys/legends, date/time pickers, selected states and dialogs in both themes on desktop and phone. EMS-0040 addresses the specific map-key surface defect in source and adds a regression test, but browser rendering over both standard and dark map tile layers must still be visually accepted by the owner. The R18 owner visual review of the expanded Team personnel panel on a phone also remains open. Record actual browser/device observations before marking either acceptance gate complete.
 ## 2. Audit baseline and manual findings
 
 The competitive capability target and staged acceptance model are maintained separately in [`docs/product/COMPETITIVE_CAPABILITY_ROADMAP.md`](docs/product/COMPETITIVE_CAPABILITY_ROADMAP.md); it is a forward-looking product plan, not evidence that those capabilities are complete.
@@ -152,6 +152,7 @@ Frontend checks:
 cd web
 npm ci --no-audit --no-fund
 npm test -- src/__tests__/appearance-theme-contract.test.js
+npm test -- src/__tests__/map-legend-theme.test.js
 npm test -- src/__tests__/team-staffing-acceptance.test.jsx
 npm test
 npm run build
@@ -167,12 +168,27 @@ EMS-0038 added automated UI regression coverage for the existing R18 staffing/dr
 
 EMS-0039 adds the R17 stylesheet contract test and a manual acceptance checklist. The current source already imports `appearance.css` before `appearance_light_fixes.css`, and the supplemental file includes selectors for dark inline surfaces in Team/OPS, form controls, date/time fields, selected/focus states, map legends and the settings dialog. The contract test protects those source-level rules and verifies selected text/surface pairs meet a 4.5:1 contrast threshold. It cannot prove computed browser styles, every console's visual appearance, keyboard behavior in the live app, or the browser/OS-owned native date/time picker UI.
 
-After EMS-0039 publishes, complete the documented R17 visual review using invented/demo records on desktop and phone, in both Light and Dark modes. Keep the R18 Team phone review open until it is actually observed. Only fix concrete remaining visual defects in a separately scoped follow-up; do not guess at runtime CSS changes from source inspection alone. Keep appearance work separate from ePCR expansion, billing, permissions redesign and database restructuring. Report Studio remains gated by the actual NextReport POC report and manual designer acceptance. No production dependency or real patient/staff data is authorized by this increment.
+EMS-0040 specifically corrects the map-key card surface: website Dark mode uses a translucent dark charcoal surface with light text and a subtle blur; website Light mode uses a slightly translucent white surface with dark text. The stylesheet is loaded after the previous appearance overrides so the later solid-white Light rule cannot undo the correction. It styles only the visible map legend/key panel and collapsed toggle (not their wrapper, which would stack translucency) without changing standard/dark map tiles, routes or vehicle markers. The new contract test verifies import order, both theme surface tokens, legend selectors, text colors and blur declarations. Complete actual browser review over both standard and dark map tile layers on desktop and phone before marking R17 visually accepted. Keep the remaining Team, OPS, Schedule, native date/time, selected-state and dialog checks open, as well as the R18 Team phone review. Report Studio remains gated by the actual NextReport POC report and manual designer acceptance. No production dependency or real patient/staff data is authorized by this increment.
 
 The Protocol v3 `uploads/` trigger remains the sole normal-release delivery path. Use invented/demo data only; EMS is not approved for real patient or staff information.
+<details>
+<summary>Concurrent HANDOFF edits retained — EMS-0040 (overlap 1)</summary>
+
+<pre>
+CURRENT MAIN VERSION (preserved)
+&lt;!-- EMS-HANDOFF-RECONCILIATION:START --&gt;
+### HANDOFF merge reconciliation (automatically maintained)
+
+Release **EMS-0039** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
+&lt;!-- EMS-HANDOFF-RECONCILIATION:END --&gt;
+
+INCOMING RELEASE VERSION EMS-0040 (preserved)
+EMS-0040 is a focused no-DDL map-key appearance correction prepared from the EMS-0039 apply commit. The package adds `web/src/map_legend_theme_fix.css`, imports it last in `web/src/main.jsx`, and adds `web/src/__tests__/map-legend-theme.test.js`. It does not change map layers, tile styles, GIS data, route/vehicle markers, backend behavior, database schema, permissions, roles or workflows. The exact uploaded archive hash and hosted candidate results are recorded by the release receipt after publication; no candidate test result is claimed before that workflow runs.
+</pre>
+</details>
 
 <!-- EMS-HANDOFF-RECONCILIATION:START -->
 ### HANDOFF merge reconciliation (automatically maintained)
 
-Release **EMS-0039** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
+The updater preserved 1 overlapping edit block(s) for **EMS-0040**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
 <!-- EMS-HANDOFF-RECONCILIATION:END -->

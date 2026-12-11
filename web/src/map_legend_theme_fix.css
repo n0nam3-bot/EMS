@@ -1,0 +1,62 @@
+/*
+ * EMS map-key surfaces. Loaded after appearance.css and
+ * appearance_light_fixes.css so the legend card is predictable in both themes.
+ * The overlay follows the WEBSITE theme; map tiles can remain Standard or Dark.
+ */
+html[data-ems-theme="dark"] #root {
+  --ems-map-legend-bg: rgba(10, 14, 19, 0.88);
+  --ems-map-legend-text: #E7ECF2;
+  --ems-map-legend-border: rgba(148, 163, 184, 0.58);
+}
+
+html[data-ems-theme="light"] #root {
+  --ems-map-legend-bg: rgba(255, 255, 255, 0.92);
+  --ems-map-legend-text: #172033;
+  --ems-map-legend-border: rgba(100, 116, 139, 0.55);
+}
+
+html[data-ems-theme="dark"] #root .ems-map-legend-panel,
+html[data-ems-theme="dark"] #root .ems-map-legend-toggle {
+  background: var(--ems-map-legend-bg) !important;
+  background-color: var(--ems-map-legend-bg) !important;
+  color: var(--ems-map-legend-text) !important;
+  border: 1px solid var(--ems-map-legend-border) !important;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+html[data-ems-theme="light"] #root .ems-map-legend-panel,
+html[data-ems-theme="light"] #root .ems-map-legend-toggle {
+  background: var(--ems-map-legend-bg) !important;
+  background-color: var(--ems-map-legend-bg) !important;
+  color: var(--ems-map-legend-text) !important;
+  border: 1px solid var(--ems-map-legend-border) !important;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+html[data-ems-theme="dark"] #root .ems-map-legend-panel span,
+html[data-ems-theme="dark"] #root .ems-map-legend-panel b,
+html[data-ems-theme="dark"] #root .ems-map-legend-panel strong,
+html[data-ems-theme="dark"] #root .ems-map-legend-panel label,
+html[data-ems-theme="dark"] #root .ems-map-legend-toggle,
+html[data-ems-theme="dark"] #root .ems-map-legend-hide,
+html[data-ems-theme="light"] #root .ems-map-legend-panel span,
+html[data-ems-theme="light"] #root .ems-map-legend-panel b,
+html[data-ems-theme="light"] #root .ems-map-legend-panel strong,
+html[data-ems-theme="light"] #root .ems-map-legend-panel label,
+html[data-ems-theme="light"] #root .ems-map-legend-toggle,
+html[data-ems-theme="light"] #root .ems-map-legend-hide {
+  color: var(--ems-map-legend-text) !important;
+}
+
+html[data-ems-theme="dark"] #root .ems-map-legend-hide,
+html[data-ems-theme="light"] #root .ems-map-legend-hide {
+  background: transparent !important;
+  border: 0 !important;
+  cursor: pointer;
+}

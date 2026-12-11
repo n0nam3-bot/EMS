@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0040-map-legend-theme-fix.zip",
+  "archive_sha256": "44cdb4fa2e1fdd39db527f07a447ba1cf06a7e569a00d77d5a71d9cf95d126ec",
+  "github_run_attempt": "1",
+  "github_run_id": "48707110223",
+  "handoff_revision": 40,
+  "main_head_before_apply": "75a9cab08666ed9fad557f2d8d7c1051f203922f",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-11T03:38:47+00:00",
+  "release_id": "EMS-0040",
+  "release_sequence": 40,
+  "requires_database": false,
+  "source_base_commit": "62f9434da50f3fa5fde4a99048d87435cee9f702",
+  "title": "Map Legend Theme Surface Correction"
+}
