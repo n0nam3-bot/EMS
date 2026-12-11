@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0038-r18-staffing-ui-acceptance.zip",
+  "archive_sha256": "93a1e1b877ca965aa657465ac272982e9b320c310a024ae7ac8f0f780bea3af7",
+  "github_run_attempt": "1",
+  "github_run_id": "48701826728",
+  "handoff_revision": 38,
+  "main_head_before_apply": "ae8a81d405ddafa00ee6363f78a6c40fd569b1f3",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-11T02:56:58+00:00",
+  "release_id": "EMS-0038",
+  "release_sequence": 38,
+  "requires_database": false,
+  "source_base_commit": "f62f490d27156186fd3085770c49738650736095",
+  "title": "R18 Staffing UI Acceptance Regression Coverage"
+}
