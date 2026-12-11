@@ -3,6 +3,27 @@
  * appearance_light_fixes.css so the legend card is predictable in both themes.
  * The overlay follows the WEBSITE theme; map tiles can remain Standard or Dark.
  */
+/*
+ * Keep the expanded legend's geometry identical across website themes and
+ * map tile styles. The wrapper is transparent; only the panel paints a card.
+ * Narrow map containers retain an 8px inset on each side.
+ */
+#root .ems-map-legend {
+  width: min(276px, calc(100% - 16px));
+}
+
+#root .ems-map-legend-panel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#root .ems-map-legend-panel .flex.items-center.gap-2 > span {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 html[data-ems-theme="dark"] #root {
   --ems-map-legend-bg: rgba(10, 14, 19, 0.88);
   --ems-map-legend-text: #E7ECF2;

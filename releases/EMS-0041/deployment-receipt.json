@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0041-map-legend-consistent-dimensions.zip",
+  "archive_sha256": "b425e2f730b0c685e7a9d4c337dd97cf592024984ef5091c17d94aea037e6c39",
+  "github_run_attempt": "1",
+  "github_run_id": "48708809829",
+  "handoff_revision": 41,
+  "main_head_before_apply": "1c22e08bff19aeae6ebbdf8a0cae771f1cd75615",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-11T03:52:39+00:00",
+  "release_id": "EMS-0041",
+  "release_sequence": 41,
+  "requires_database": false,
+  "source_base_commit": "bfa48c6c33d35b3f04b2bc77cadd422edeeb6ce5",
+  "title": "Consistent Map Legend Dimensions"
+}

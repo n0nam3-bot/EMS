@@ -62,4 +62,21 @@ describe("EMS map-key theme surfaces", () => {
     expect(hasDeclaration(legendCss, '.ems-map-legend-panel', "-webkit-backdrop-filter", "blur(8px)")).toBe(true);
     expect(hasDeclaration(legendCss, '.ems-map-legend-panel', "border", "1px solid var(--ems-map-legend-border)")).toBe(true);
   });
+
+  it("uses one shared compact responsive width in both website themes and map styles", () => {
+    const wrapperRule = legendCss.nodes.find((node) => node.type === "rule" && node.selector.trim() === "#root .ems-map-legend");
+    const panelRule = legendCss.nodes.find((node) => node.type === "rule" && node.selector.trim() === "#root .ems-map-legend-panel");
+    expect(wrapperRule).toBeDefined();
+    expect(panelRule).toBeDefined();
+    expect(hasDeclaration(legendCss, "#root .ems-map-legend", "width", "min(276px, calc(100% - 16px))")).toBe(true);
+    expect(hasDeclaration(legendCss, "#root .ems-map-legend-panel", "width", "100%")).toBe(true);
+    expect(hasDeclaration(legendCss, "#root .ems-map-legend-panel", "max-width", "100%")).toBe(true);
+    expect(hasDeclaration(legendCss, "#root .ems-map-legend-panel", "box-sizing", "border-box")).toBe(true);
+  });
+
+  it("allows long map-key labels to wrap inside the shared panel width", () => {
+    expect(hasDeclaration(legendCss, ".ems-map-legend-panel .flex.items-center.gap-2 > span", "min-width", "0")).toBe(true);
+    expect(hasDeclaration(legendCss, ".ems-map-legend-panel .flex.items-center.gap-2 > span", "flex", "1 1 auto")).toBe(true);
+  });
+
 });
