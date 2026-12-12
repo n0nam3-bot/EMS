@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0046-mobile-staffing-roster.zip",
+  "archive_sha256": "6fb6b033788fb926f9ca773a29dc85b6d5130599123434c19280ba6ba97c35bd",
+  "github_run_attempt": "1",
+  "github_run_id": "48915063487",
+  "handoff_revision": 46,
+  "main_head_before_apply": "935a8366a9fa6a941cf90b4f6f49534c60b66770",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-12T01:49:37+00:00",
+  "release_id": "EMS-0046",
+  "release_sequence": 46,
+  "requires_database": false,
+  "source_base_commit": "0d8b631ef96650be7a1506039f8672362e042b1a",
+  "title": "Mobile staffing roster"
+}
