@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0047-mobile-roster-accessibility.zip",
+  "archive_sha256": "743ee75794badf679644949fd53c2b1b80145367a5e28611fd17cdb77a31db7d",
+  "github_run_attempt": "1",
+  "github_run_id": "49012174775",
+  "handoff_revision": 47,
+  "main_head_before_apply": "dfa60cc73610ff879b08c8470b40565781004737",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-12T18:50:10+00:00",
+  "release_id": "EMS-0047",
+  "release_sequence": 47,
+  "requires_database": false,
+  "source_base_commit": "2393be3f5434756f6fe5d93b10e6e439552e8271",
+  "title": "Mobile roster accessibility"
+}

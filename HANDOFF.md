@@ -1,4 +1,4 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0046","release_sequence":46,"revision":46} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0047","release_sequence":47,"revision":47} -->
 # EMS Handoff — Current Project State
 
 This is the concise operating snapshot. Follow [`AGENTS.md`](AGENTS.md), [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), and [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md) before changing source.
@@ -10,27 +10,26 @@ Resolve and record the full 40-character `main` commit before every task or rele
 3. Read the complete SHA-pinned `HANDOFF.md`, `AGENTS.md`, `PROJECT_MAP.md`, `docs/README.md`, `docs/architecture/INVARIANTS.md`, `docs/architecture/SOURCE_INVENTORY.md`, `version.json`, `.ems-project.json`, latest deployment receipt, latest release audit and `.github/workflows/update-and-setup.yml`.
 4. Reconcile the immutable commit, version, registry, receipt and post-publication CI. Candidate preflight, post-publication CI, Vercel deployment and live `/api/version` are separate evidence.
 5. If evidence disagrees, stop and resolve it against immutable commit-pinned files. Never prepare from an ambiguous baseline.
-## 0.2 Current release state — EMS-0045 applied
+## 0.2 Current release state — EMS-0046 applied
 
-- Latest observed `main` HEAD before the EMS-0046 replacement: `0d8b631ef96650be7a1506039f8672362e042b1a`, commit subject “Add files via upload”; its single parent is `c6e44830b832f7144c1addb2d89b9024454e32c1` (the EMS-0045 apply commit). This upload commit adds only the failed EMS-0046 ZIP; it does not change application source or consume release sequence 46.
-- Root `version.json` and `.ems-project.json` report **EMS-0045 / sequence 45 / HANDOFF revision 45 / backend build 20**. Protocol v3 remains installed; registry state is `applied`.
-- EMS-0045 archive: `EMS-0045-full-shift-credential-coverage.zip`; SHA-256 `6a2de850cc59f90a1cb47cb83f3609748e6abb262869e689941db860ef2376b5`. Receipt: `releases/EMS-0045/deployment-receipt.json`; updater run `48913263621`; `requires_database:false`; `project_registry.mode:merge_current`.
-- The first EMS-0045 candidate attempt (#130) failed before publication because an ordinary one-hour test fixture could cross midnight. The corrected retry used a stable future UTC daytime fixture. Its deployment receipt confirms candidate backend/PostgreSQL 16 + PostGIS tests, web tests and production build passed, and EMS-0045 was published at the commit above.
-- EMS-0045 extends ALS certification validation across the whole scheduled shift, using the final occupied instant (`ends_at - 1 microsecond`) so exact-midnight and overnight behavior are correct. It applies on creation, repeated occurrences and edits. Existing rules for retired units, out-of-service non-retired units, tenant-scoped queries, driver eligibility and live OPS placement remain unchanged.
-- Post-publication EMS CI, the Vercel Production source commit and live `/api/version` were not independently verified in this review. Candidate preflight and publication are not substitutes for those checks.
+- Verified immutable EMS-0046 apply commit: `2393be3f5434756f6fe5d93b10e6e439552e8271`, subject “Apply EMS-0046 (validated EMS update)”; parent `935a8366a9fa6a941cf90b4f6f49534c60b66770`. This is the current application-source baseline for the next release; no later owner upload is present in the reviewed conversation state.
+- Root `version.json` and `.ems-project.json` agree on **EMS-0046 / sequence 46 / HANDOFF revision 46 / backend build 20**. Protocol v3 is installed and registry state is `applied`.
+- EMS-0046 archive: `EMS-0046-mobile-staffing-roster.zip`; SHA-256 `6fb6b033788fb926f9ca773a29dc85b6d5130599123434c19280ba6ba97c35bd`. Receipt: `releases/EMS-0046/deployment-receipt.json`; updater run `48915063487`; `requires_database:false`; `project_registry.mode:merge_current`.
+- EMS-0046 candidate preflight passed backend/PostgreSQL 16 + PostGIS tests, all web tests and production build. The package was published at the apply commit above. Post-publication EMS CI **#134 passed** on that exact apply commit, including backend/PostGIS and web tests/build. These checks do not establish Vercel deployment or the live API version.
+- Vercel Production source commit and live `/api/version` remain **unverified** in this review. Owner visual acceptance on an actual phone also remains open.
+- Documentation debt: `PROJECT_MAP.md` still labels EMS-0035 as the current source baseline and `docs/README.md` still labels EMS-0033 as current. Those are historical snapshots, not release authorities; reconcile their status notes in a separate documentation-only increment. EMS-0047 does not change source maps or inventory.
+- EMS-0046 adds the phone-width collapsed Team personnel assignment summary using the existing OPS-managed unit, current seat role and vehicle number. Team remains read-only for assignment; OPS remains the assignment authority. The source-level contract test protects the scoped stylesheet and existing assignment markup.
 
-## 0.3 EMS-0046 preparation — mobile staffing roster
+## 0.3 EMS-0047 preparation — mobile roster accessibility
 
-- Release target: **EMS-0046**, sequence 46, previous sequence 45, HANDOFF revision 46 (base revision 45); backend build remains 20.
-- Application source baseline: `c6e44830b832f7144c1addb2d89b9024454e32c1` (EMS-0045 apply commit). The replacement package uses `base_commit: 0d8b631ef96650be7a1506039f8672362e042b1a`, the current upload-only `main` HEAD; its parent is the application source baseline above. No source files changed in the intervening upload commit. `requires_database:false`; no DDL, migrations, backend/API, role, permission or workflow changes.
-- The current Team `PersonRow` renders the assigned unit/seat/vehicle summary in a `hidden sm:block` element, which removes that summary below the 640 px Tailwind `sm` breakpoint. Supervisors using phones therefore must expand each row to see the assignment.
-- EMS-0046 adds a narrowly scoped stylesheet, loaded from `web/index.html`, that places the existing summary as a second line in collapsed field-person rows at phone widths. It uses the existing OPS-managed unit, seat and vehicle values; Team remains read-only for assignment. Office personnel rows and expandable unit/vehicle rows are not restyled.
-- The stylesheet is scoped to the unique field-person row structure and non-empty assignment-summary span. It uses the existing theme text color and does not add API calls, duplicate data, or new permissions.
-- A focused Vitest contract protects stylesheet loading, the 640 px breakpoint, selector scope, row layout, and existing Team assignment markup. Existing R18 UI tests remain in place.
-- First candidate failure: Update and set up stopped during the web-test step because the new test used `readFileSync(new URL(..., import.meta.url))`; the hosted Vitest runner supplied a non-`file:` module URL, causing `ERR_INVALID_URL_SCHEME` during module evaluation. The other 12 web test files completed successfully (158 tests passed); the new suite did not start.
-- Corrective change: the test now resolves `index.html`, the stylesheet and `team_console.jsx` from `process.cwd()` using `node:path.resolve`. The updater invokes `npm test` with `working-directory: web`, so this is the web package root and does not depend on the module URL scheme. The mobile UI/CSS behavior is unchanged. This is a test-harness correction, not an application behavior workaround.
-- Owner acceptance is still required on an actual phone after deployment; the source-level test is not a substitute for visual, accessibility or interaction review.
-- Status: **replacement package prepared; not applied**. The failed original ZIP remains pending until deleted/replaced. The hosted backend/PostGIS suite, all web tests and production build must pass before publication; do not report EMS-0046 as current before the deployment receipt confirms it.
+- Release target: **EMS-0047**, sequence 47, previous sequence 46, HANDOFF revision 47 (base revision 46); backend build remains 20.
+- Immutable source base: `2393be3f5434756f6fe5d93b10e6e439552e8271` (EMS-0046 apply commit). `requires_database:false`; no DDL, migration, backend/API, React component, role, permission, version-marker or workflow changes.
+- Scope: update `web/public/ems-team-roster-mobile.css` and `web/src/__tests__/team-staffing-mobile-roster.test.js`. Keep a high-contrast keyboard `:focus-visible` outline within the clipped phone roster row; raise the focused row above adjacent rows; apply a subtle hover state only when the device reports hover support and a fine pointer. Preserve the existing `min-height:3.65rem` (58.4 px) phone-row target.
+- The existing field-person selector remains scoped to the field roster row with a non-empty OPS assignment summary. No DOM scripting, data duplication, new API call, or assignment control is added. Team remains read-only; OPS and existing employee settings remain the authorities for assignment and driving eligibility.
+- Regression coverage is extended for the inset focus indicator, fine-pointer-only hover selector, and preserved touch target. The existing `process.cwd()` test path resolution is retained because the hosted updater runs Vitest from `working-directory: web`; do not replace it with `import.meta.url`.
+- The separate employee-level `can_drive` indicator is still not displayed in the collapsed roster. This increment does not claim to deliver it; a later focused React/UX change should add that distinction without confusing employee eligibility with the person's current Driver/Non-driver seat.
+- Local checks for this package are limited to JavaScript syntax, explicit static contract assertions, CSS structural checks, manifest/hash/member checks and ZIP CRC. The full hosted Vitest suite, production build, real browser keyboard review and owner phone review must still pass before this release can be considered accepted.
+- Status at preparation: **prepared for upload; not applied**. Only the EMS-0047 deployment receipt and subsequent post-publication CI can establish hosted validation/publication. Vercel deployment/live `/api/version` remain separate gates.
 
 ## 1. Historical EMS-0042 applied source state and EMS-0043 ePCR persisted-progress integrity correction
 
@@ -236,11 +235,27 @@ INCOMING RELEASE VERSION EMS-0043 (preserved)
 - Safety boundary: this increment does not add patient/assessment/signature persistence, app-layer encryption, object storage, chain-of-custody, or NEMSIS validation. No real patient/staff data is authorized.
 - Local results: TypeScript JSX transpilation and generated-JavaScript syntax check passed; focused pure-helper assertions passed; ZIP/manifest/hash/member/CRC checks are recorded with the package. Full Vitest/web suite, production build, backend/PostGIS suite, and owner browser acceptance were not run locally; hosted candidate preflight and owner review remain required.
 - Status at preparation: **prepared for upload; not applied**. Only the later deployment receipt can establish validation, publication and candidate-preflight results.
+<details>
+<summary>Concurrent HANDOFF edits retained — EMS-0047 (overlap 1)</summary>
+
+<pre>
+CURRENT MAIN VERSION (preserved)
+&lt;/pre&gt;
+&lt;/details&gt;
+
+&lt;!-- EMS-HANDOFF-RECONCILIATION:START --&gt;
+### HANDOFF merge reconciliation (automatically maintained)
+
+Release **EMS-0046** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
+&lt;!-- EMS-HANDOFF-RECONCILIATION:END --&gt;
+
+INCOMING RELEASE VERSION EMS-0047 (preserved)
+EMS-0047 is a no-DDL mobile roster accessibility increment prepared from EMS-0046. It adds an inset keyboard focus indicator and fine-pointer-only hover feedback to the existing collapsed field-person roster rows, while preserving the 3.65 rem phone target. It changes only the mobile roster stylesheet, its focused Vitest contract, and root release metadata/HANDOFF. It does not change Team/OPS authority, employee `can_drive` policy, component markup, APIs, roles, permissions or the database. Hosted Vitest/build and real-device acceptance remain pending until the Protocol v3 candidate and owner review.
 </pre>
 </details>
 
 <!-- EMS-HANDOFF-RECONCILIATION:START -->
 ### HANDOFF merge reconciliation (automatically maintained)
 
-Release **EMS-0046** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
+The updater preserved 1 overlapping edit block(s) for **EMS-0047**. Each collapsible block retains the current `main` wording, the incoming release wording, and the common base where available. Nothing was silently discarded. Review these blocks when next editing the affected section; do not remove either version without reconciling it.
 <!-- EMS-HANDOFF-RECONCILIATION:END -->

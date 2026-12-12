@@ -36,4 +36,21 @@ describe("R18 mobile Team staffing roster", () => {
     expect(teamConsole).toContain("OPS manages unit and seat assignments");
     expect(teamConsole).not.toContain("Set current unit");
   });
+
+
+  it("keeps a visible keyboard focus indicator inside the clipped phone roster row", () => {
+    expect(css).toContain(":focus-visible {");
+    expect(css).toContain("outline: 3px solid #2563eb;");
+    expect(css).toContain("outline-offset: -3px;");
+    expect(css).toContain("position: relative;");
+    expect(css).toContain("z-index: 1;");
+  });
+
+  it("limits hover feedback to fine-pointer devices and preserves the phone touch target", () => {
+    expect(css).toContain("@media (max-width: 639px) and (hover: hover) and (pointer: fine)");
+    expect(css).toContain(":hover:not(:focus-visible) {");
+    expect(css).toContain("background-color: rgba(37, 99, 235, 0.10) !important;");
+    expect(css).toContain("min-height: 3.65rem;");
+  });
+
 });
