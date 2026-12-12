@@ -4,6 +4,7 @@ import DispatchConsole from "./consoles/dispatch_console.jsx";
 import FieldUnitConsole from "./consoles/field_unit_console.jsx";
 import ComplianceConsole from "./consoles/compliance_console.jsx";
 import EpcrCharting from "./consoles/epcr_charting.jsx";
+import PcrClinicalConsole from "./consoles/pcr_clinical_console.jsx";
 import TeamConsole from "./consoles/team_console.jsx";
 import QaConsole from "./consoles/qa_console.jsx";
 import PlatformConsole from "./consoles/platform_console.jsx";
@@ -14,16 +15,15 @@ import AuditConsole from "./consoles/audit_console.jsx";
 import { CallDraftTray } from "./consoles/call_form.jsx";
 import { apiRequest } from "./api.js";
 import { AboutEmsButton } from "./components/ems_version.jsx";
-
 const API_BASE = import.meta.env?.VITE_API_URL || `${window.location.origin}/api`;
 const SESSION_KEY = "ems:session";
-
 const VIEWS = {
   dispatch: { label: "Dispatch", Component: DispatchConsole },
   ops: { label: "OPS", Component: OpsConsole },
   schedule: { label: "Schedule", Component: ScheduleConsole },
   field: { label: "Field Unit", Component: FieldUnitConsole },
   epcr: { label: "ePCR", Component: EpcrCharting },
+  clinical: { label: "Patient & Assessment", Component: PcrClinicalConsole },
   qa: { label: "QA/QI", Component: QaConsole },
   reports: { label: "Reports", Component: ReportsConsole },
   audit: { label: "Audit Trail", Component: AuditConsole },
@@ -31,8 +31,8 @@ const VIEWS = {
   team: { label: "Team", Component: TeamConsole },
   platform: { label: "Platform", Component: PlatformConsole },
 };
-const DEMO_VIEWS = ["dispatch", "field", "epcr", "compliance"];
-const VIEW_ORDER = ["dispatch", "ops", "schedule", "field", "epcr", "qa", "reports", "audit", "compliance", "team", "platform"];
+const DEMO_VIEWS = ["dispatch", "field", "epcr", "clinical", "compliance"];
+const VIEW_ORDER = ["dispatch", "ops", "schedule", "field", "epcr", "clinical", "qa", "reports", "audit", "compliance", "team", "platform"];
 // Which screens each role is shown. This tidies the menu; what a role may
 // actually DO is enforced by the server, not here. A person with several
 // roles gets every screen any of them gets.
@@ -52,11 +52,13 @@ function viewsFor(session) {
   if (session.kind === "platform") return ["platform"];
   const set = new Set();
   for (const r of session.user.roles || [session.user.role]) (ROLE_VIEWS[r] || []).forEach((v) => set.add(v));
-  if (CLINICAL.includes(session.user.fieldLevel)) set.add("epcr");   // MVOs drive; they don't chart
+  if (CLINICAL.includes(session.user.fieldLevel)) {
+    set.add("epcr");
+    set.add("clinical"); // MVOs drive; only clinical-level field personnel chart.
+  }
   return VIEW_ORDER.filter((v) => set.has(v));
 }
 const ROLE_LABEL = { dispatcher: "Dispatcher", crew: "Field", supervisor: "Supervisor", qa_qi: "QA/QI", compliance_officer: "Compliance", it_admin: "IT admin", biller: "Biller", read_only_auditor: "Auditor" };
-
 // A signed-in session lives in this browser until it expires (12 hours, the
 // length of a shift) or the person signs out. The demo is never saved.
 function loadSession() {
@@ -67,7 +69,6 @@ function loadSession() {
   return null;
 }
 const keyFromHash = () => window.location.hash.replace(/^#\/?/, "");
-
 const C = { bg: "#0A0E13", panel: "#131A24", sunken: "#0D131B", line: "#232C3A", text: "#E7ECF2", sub: "#A9B6C6", faint: "#8795AB", blue: "#4EA1F0", green: "#34D399", red: "#F0554A", amber: "#F5934A" };
 
 export default function App() {
@@ -75,7 +76,6 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [view, setView] = useState(keyFromHash);
   const [showPw, setShowPw] = useState(false);
-
   const allowed = session ? viewsFor(session) : [];
   const current = allowed.includes(view) ? view : allowed[0];
 
@@ -85,13 +85,11 @@ export default function App() {
     setNotice(message);
     window.location.hash = "";
   }
-
   useEffect(() => {
     const onChange = () => setView(keyFromHash());
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
-
   // Any 401 from our own API means the session ended (expired, or the account
   // was deactivated): go back to sign-in instead of showing broken screens.
   useEffect(() => {
@@ -108,7 +106,6 @@ export default function App() {
     window.addEventListener("ems-session-ended", ended);
     return () => { window.fetch = original; window.removeEventListener("ems-session-ended", ended); };
   }, []);
-
   if (!session) {
     return (
       <SignIn
@@ -118,7 +115,6 @@ export default function App() {
       />
     );
   }
-
   const Component = VIEWS[current]?.Component;
   const demo = session.mode === "demo";
   const pill = { padding: "4px 10px", borderRadius: "6px", textDecoration: "none", fontSize: "13px" };
@@ -151,17 +147,15 @@ export default function App() {
   );
 }
 
-// Two steps. 1) email + password. 2) a 6-digit code from an authenticator app. The first
-// time, step 2 is setting that app up (scan a QR code or type a key), then the person is
-// shown recovery codes once, in case they lose their phone.
+// Two steps. 1) email + password. 2) a 6-digit code from an authenticator app.
 function SignIn({ onSignedIn, onDemo, notice }) {
-  const [step, setStep] = useState("password");     // password | mfa | setup | recovery
+  const [step, setStep] = useState("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [challenge, setChallenge] = useState("");
-  const [setup, setSetup] = useState(null);           // { secret, otpauthUrl, qr }
-  const [pending, setPending] = useState(null);       // a finished sign-in waiting for "I saved my codes"
+  const [setup, setSetup] = useState(null);
+  const [pending, setPending] = useState(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -170,13 +164,11 @@ function SignIn({ onSignedIn, onDemo, notice }) {
   const primary = { padding: "12px", fontSize: "16px", fontWeight: 600, borderRadius: "8px", backgroundColor: "#1E3A2E", border: "1px solid #2E5943", color: C.green, cursor: "pointer" };
   const link = { background: "none", border: "none", color: C.faint, fontSize: "13px", cursor: "pointer", textAlign: "left", padding: 0 };
   const sessionOf = (r) => ({ kind: r.kind, token: r.token, expiresAt: r.expiresAt, user: r.user, agency: r.agency });
-
   async function run(fn) {
     setBusy(true); setError("");
     try { await fn(); } catch (err) { setError(err.message || "Something went wrong"); } finally { setBusy(false); }
   }
   const back = () => { setStep("password"); setCode(""); setChallenge(""); setSetup(null); setError(""); };
-
   const submitPassword = (e) => { e.preventDefault(); run(async () => {
     const r = await api("/auth/login", { email, password });
     setChallenge(r.challenge); setCode("");
@@ -190,7 +182,6 @@ function SignIn({ onSignedIn, onDemo, notice }) {
     if (step === "setup") { setPending({ session: sessionOf(r), codes: r.recoveryCodes }); setStep("recovery"); }
     else onSignedIn(sessionOf(r));
   }); };
-
   const shell = (children) => (
     <div style={{ minHeight: "100vh", backgroundColor: C.bg, color: C.text, display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", fontFamily: "'Inter', system-ui, sans-serif" }}>
       <div style={{ width: "100%", maxWidth: "380px" }}>
@@ -199,7 +190,6 @@ function SignIn({ onSignedIn, onDemo, notice }) {
       </div>
     </div>
   );
-
   if (step === "recovery") {
     return shell(
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>

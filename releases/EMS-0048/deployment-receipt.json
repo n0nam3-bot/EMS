@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0048-secure-epcr-clinical-record.zip",
+  "archive_sha256": "d05447aa158a27ef5addbec72a0f221b9e056d85988fe5f95f3cae69541eb0cc",
+  "github_run_attempt": "1",
+  "github_run_id": "49027765971",
+  "handoff_revision": 48,
+  "main_head_before_apply": "bebcb154d9a55428ec418e88442216fae21c696f",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-12T21:23:20+00:00",
+  "release_id": "EMS-0048",
+  "release_sequence": 48,
+  "requires_database": true,
+  "source_base_commit": "a6ecc2b2beae42e29082858c32c873ff1f42db65",
+  "title": "Secure ePCR Clinical Record Foundation"
+}
