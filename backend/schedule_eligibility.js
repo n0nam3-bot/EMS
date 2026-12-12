@@ -1,7 +1,7 @@
 // Shared eligibility checks for future crew/unit schedule assignments.
 // Live OPS placement retains its existing current-date enforcement path.
 // All queries run on the caller's withTenant transaction/client.
-export async function scheduleUnitEligibilityProblem(c, { unitId, crewMemberId, fieldLevel, fullName, startsAt }) {
+export async function scheduleUnitEligibilityProblem(c, { unitId, crewMemberId, fieldLevel, fullName, startsAt, endsAt }) {
   if (!unitId) return null;
   const unit = (await c.query(
     `SELECT v.capability_level, v.unit_designation
@@ -19,14 +19,14 @@ export async function scheduleUnitEligibilityProblem(c, { unitId, crewMemberId, 
         WHERE ce.crew_member_id = $1
           AND ct.required_for_capability = 'ALS'
           AND ce.issued_on <= ($2::timestamptz)::date
-          AND ce.expires_on >= ($2::timestamptz)::date
+          AND ce.expires_on >= (($3::timestamptz - interval '1 microsecond')::date)
         LIMIT 1`,
-      [crewMemberId, startsAt],
+      [crewMemberId, startsAt, endsAt],
     );
     if (!certification.rows.length) {
       return {
         status: 409,
-        message: `${fullName} is a paramedic without an ALS-level certification valid on the scheduled shift date for ${unit.unit_designation}. Add or renew their certification first.`,
+        message: `${fullName} is a paramedic without an ALS-level certification valid for the full scheduled shift for ${unit.unit_designation}. Add or renew their certification first.`,
       };
     }
   }

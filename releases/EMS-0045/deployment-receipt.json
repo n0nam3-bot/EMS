@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0045-full-shift-credential-coverage.zip",
+  "archive_sha256": "6a2de850cc59f90a1cb47cb83f3609748e6abb262869e689941db860ef2376b5",
+  "github_run_attempt": "1",
+  "github_run_id": "48913263621",
+  "handoff_revision": 45,
+  "main_head_before_apply": "7d5dac2099e79a2d8e49796b78d6ee07db6be250",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-12T01:33:02+00:00",
+  "release_id": "EMS-0045",
+  "release_sequence": 45,
+  "requires_database": false,
+  "source_base_commit": "484c5a50c99fe327d05c0d056d335daec99ae82b",
+  "title": "Full-shift credential coverage"
+}

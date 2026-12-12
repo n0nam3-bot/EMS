@@ -28,7 +28,16 @@ async function call(method, route, body) {
   return { status: response.status, body: await response.json().catch(() => null) };
 }
 const query = async (sql, values = []) => (await admin.query(sql, values)).rows;
-const plusHours = (hours) => new Date(Date.now() + hours * 60 * 60 * 1000);
+// Anchor ordinary one-hour fixtures to a future UTC daytime boundary.
+// Relative instants can land near 23:xx UTC and accidentally cross midnight,
+// which would turn a simple start-date fixture into an overnight credential test.
+const futureUtcDay = (daysAhead, hour = 10) => {
+  const value = new Date();
+  value.setUTCHours(0, 0, 0, 0);
+  value.setUTCDate(value.getUTCDate() + daysAhead);
+  value.setUTCHours(hour, 0, 0, 0);
+  return value;
+};
 const shift = (startsAt) => ({ startsAt: startsAt.toISOString(), endsAt: new Date(startsAt.getTime() + 60 * 60 * 1000).toISOString() });
 const dateOnly = (value) => value.toISOString().slice(0, 10);
 
@@ -92,11 +101,13 @@ after(async () => {
   await admin?.end();
 });
 
-test("ALS shifts require a credential valid on every scheduled occurrence date and edits revalidate", async () => {
-  const firstStart = plusHours(48);
-  const laterStart = plusHours(120);
+test("ALS shifts require full-shift credential coverage, including overnight and midnight boundaries", async () => {
+  const firstStart = futureUtcDay(2);
+  const laterStart = futureUtcDay(5);
   const first = shift(firstStart);
   const later = shift(laterStart);
+  assert.equal(dateOnly(new Date(first.endsAt)), dateOnly(firstStart),
+    "baseline one-hour fixture must remain on the same UTC date");
 
   const missing = await call("POST", "/schedule", {
     crewMemberId: paramedicId, unitId, ...first,
@@ -137,8 +148,59 @@ test("ALS shifts require a credential valid on every scheduled occurrence date a
     startsAt: later.startsAt, endsAt: later.endsAt,
   });
   assert.equal(invalidEdit.status, 409, JSON.stringify(invalidEdit.body));
+  // Editing a currently valid one-hour shift into an overnight shift must
+  // re-check the credential through the edited end time, not just its start.
+  const overnightEditStart = new Date(`${dateOnly(firstStart)}T23:30:00.000Z`);
+  const overnightEditEnd = new Date(overnightEditStart.getTime() + 2 * 60 * 60 * 1000);
+  const invalidOvernightEdit = await call("PATCH", `/schedule/${shiftId}`, {
+    startsAt: overnightEditStart.toISOString(), endsAt: overnightEditEnd.toISOString(),
+  });
+  assert.equal(invalidOvernightEdit.status, 409, JSON.stringify(invalidOvernightEdit.body));
+
   const saved = (await query("SELECT starts_at FROM shifts WHERE shift_id = $1", [shiftId]))[0];
   assert.equal(new Date(saved.starts_at).toISOString(), new Date(first.startsAt).toISOString());
+
+  // A credential that expires on the shift's start date must not cover an
+  // overnight shift that occupies time on the following date.
+  const overnightStart = new Date(`${dateOnly(new Date(laterStart.getTime() + 86400000))}T23:30:00.000Z`);
+  const overnightEnd = new Date(overnightStart.getTime() + 2 * 60 * 60 * 1000);
+  const overnightIssued = new Date(overnightStart.getTime() - 10 * 86400000);
+  await admin.query(
+    `INSERT INTO certifications (tenant_id, crew_member_id, certification_type_id, issuing_body, certificate_number, issued_on, expires_on)
+     VALUES ($1,$2,$3,'Demo issuing authority','DEMO-ALS-OVERNIGHT-EXPIRES',$4,$5)`,
+    [TENANT, paramedicId, alsCertificationTypeId, dateOnly(overnightIssued), dateOnly(overnightStart)],
+  );
+  const overnightRejected = await call("POST", "/schedule", {
+    crewMemberId: paramedicId, unitId, startsAt: overnightStart.toISOString(), endsAt: overnightEnd.toISOString(),
+  });
+  assert.equal(overnightRejected.status, 409, JSON.stringify(overnightRejected.body));
+
+  // Renewed coverage through the date containing the final occupied instant permits the shift.
+  const overnightRenewalIssued = new Date(overnightStart.getTime() - 20 * 86400000);
+  await admin.query(
+    `INSERT INTO certifications (tenant_id, crew_member_id, certification_type_id, issuing_body, certificate_number, issued_on, expires_on)
+     VALUES ($1,$2,$3,'Demo issuing authority','DEMO-ALS-OVERNIGHT-RENEWED',$4,$5)`,
+    [TENANT, paramedicId, alsCertificationTypeId, dateOnly(overnightRenewalIssued), dateOnly(overnightEnd)],
+  );
+  const overnightAccepted = await call("POST", "/schedule", {
+    crewMemberId: paramedicId, unitId, startsAt: overnightStart.toISOString(), endsAt: overnightEnd.toISOString(),
+  });
+  assert.equal(overnightAccepted.status, 201, JSON.stringify(overnightAccepted.body));
+
+  // A shift ending exactly at midnight occupies only the preceding date.
+  // A credential expiring on that date remains sufficient through 23:59:59.999999.
+  const midnightStart = new Date(`${dateOnly(new Date(overnightStart.getTime() + 3 * 86400000))}T23:00:00.000Z`);
+  const midnightEnd = new Date(midnightStart.getTime() + 60 * 60 * 1000);
+  const midnightIssued = new Date(midnightStart.getTime() - 10 * 86400000);
+  await admin.query(
+    `INSERT INTO certifications (tenant_id, crew_member_id, certification_type_id, issuing_body, certificate_number, issued_on, expires_on)
+     VALUES ($1,$2,$3,'Demo issuing authority','DEMO-ALS-MIDNIGHT-BOUNDARY',$4,$5)`,
+    [TENANT, paramedicId, alsCertificationTypeId, dateOnly(midnightIssued), dateOnly(midnightStart)],
+  );
+  const midnightAccepted = await call("POST", "/schedule", {
+    crewMemberId: paramedicId, unitId, startsAt: midnightStart.toISOString(), endsAt: midnightEnd.toISOString(),
+  });
+  assert.equal(midnightAccepted.status, 201, JSON.stringify(midnightAccepted.body));
 
   await admin.query("UPDATE units SET retired_at = now(), current_status = 'out_of_service' WHERE unit_id = $1", [unitId]);
   const retiredCreate = await call("POST", "/schedule", { crewMemberId: paramedicId, unitId, ...first });

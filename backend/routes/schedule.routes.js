@@ -78,6 +78,7 @@ router.post("/schedule", STAFFING, handle(async (req, res) => {
         fieldLevel: cm.field_level,
         fullName: `${cm.first_name} ${cm.last_name}`,
         startsAt: o.startsAt,
+        endsAt: o.endsAt,
       });
       if (unitProblem) fail(unitProblem.status, unitProblem.message);
       const clash = await overlapWith(c, b.crewMemberId, o.startsAt, o.endsAt);
@@ -113,6 +114,7 @@ router.patch("/schedule/:id", STAFFING, handle(async (req, res) => {
       fieldLevel: cur.field_level,
       fullName: `${cur.first_name} ${cur.last_name}`,
       startsAt,
+      endsAt,
     });
     if (unitProblem) fail(unitProblem.status, unitProblem.message);
     await c.query("UPDATE shifts SET starts_at = $2, ends_at = $3, unit_id = $4, seat_role = $5, notes = $6 WHERE shift_id = $1",

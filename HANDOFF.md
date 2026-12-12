@@ -1,4 +1,4 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0044","release_sequence":44,"revision":44} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0045","release_sequence":45,"revision":45} -->
 # EMS Handoff — Current Project State
 
 This is the concise operating snapshot. Follow [`AGENTS.md`](AGENTS.md), [`PROJECT_MAP.md`](PROJECT_MAP.md), [`docs/README.md`](docs/README.md), and [`docs/architecture/INVARIANTS.md`](docs/architecture/INVARIANTS.md) before changing source.
@@ -10,12 +10,29 @@ Resolve and record the full 40-character `main` commit before every task or rele
 3. Read the complete SHA-pinned `HANDOFF.md`, `AGENTS.md`, `PROJECT_MAP.md`, `docs/README.md`, `docs/architecture/INVARIANTS.md`, `docs/architecture/SOURCE_INVENTORY.md`, `version.json`, `.ems-project.json`, latest deployment receipt, latest release audit and `.github/workflows/update-and-setup.yml`.
 4. Reconcile the immutable commit, version, registry, receipt and post-publication CI. Candidate preflight, post-publication CI, Vercel deployment and live `/api/version` are separate evidence.
 5. If evidence disagrees, stop and resolve it against immutable commit-pinned files. Never prepare from an ambiguous baseline.
-## 0.2 Current release state — EMS-0044 preparation
-- Verified source base: `f89e73ba798d6349c34fc4d37909855ac74058db`, which applies EMS-0043. Root `version.json` and `.ems-project.json` report EMS-0043 / sequence 43; backend build marker remains 20.
-- EMS-0043 release receipt records a no-DDL publication and successful candidate backend/PostgreSQL 16 + PostGIS tests, all web tests and production build. Post-publication EMS CI and Vercel/live `/api/version` remain separate, unverified gates.
-- The older detailed operating-state table below retains pre-EMS-0043 entries and an updater-preserved overlap block. The embedded revision-43 base is the HANDOFF payload from the preserved EMS-0043 r2 archive; apply it with `git-three-way` to the current `main` document so updater-preserved material remains in the merged result. Treat the registry/version facts above as current and reconcile competing wording rather than silently deleting it.
-- EMS-0044 is a no-DDL Schedule readiness candidate: reject retired/missing assigned units and require an ALS certification covering the scheduled date for paramedics on ALS units. Revalidate edits and every repeated-shift occurrence; retain all-or-nothing transactions and allow out-of-service planning. Driver eligibility and live OPS placement rules are unchanged.
-## 1. EMS-0042 applied source state and EMS-0043 ePCR persisted-progress integrity correction
+## 0.2 Current release state — EMS-0044 applied
+
+- Verified current source base for the next release: `484c5a50c99fe327d05c0d056d335daec99ae82b`, commit subject “Apply EMS-0044 (validated EMS update)”. Its parent is the EMS-0044 upload commit `845b6c575e3402efa49f07c1c3d422d23e6d1af9`.
+- Root `version.json` and the canonical `.ems-project.json` registry report **EMS-0044 / sequence 44 / HANDOFF revision 44 / backend build 20**. Registry state is `applied`; Protocol v3 is installed.
+- EMS-0044 archive: `EMS-0044-schedule-credential-readiness.zip`; SHA-256 `6fe1c7ff6c7cbf84bc756eeaa03418613b3d2e15b2df2a510a5effcdac000cb7`. Deployment receipt: `releases/EMS-0044/deployment-receipt.json`; updater run `48895107966`; `requires_database:false`; `project_registry.mode:merge_current`.
+- EMS-0044 candidate preflight records backend/PostgreSQL 16 + PostGIS tests, all web tests and production build passed. This is candidate preflight evidence, not proof of post-publication EMS CI. Post-publication CI, Vercel deployment and live `/api/version` remain separate gates and were not independently verified in this review.
+- EMS-0044 adds shared Schedule unit/credential readiness checks: reject missing or retired assigned units; require a paramedic assigned to an ALS unit to hold an ALS-required credential valid on the shift start date; revalidate create/edit and each repeated occurrence; preserve all-or-nothing transactions; keep non-retired out-of-service units schedulable. It does not change driver policy, live OPS placement, permissions, roles or schema.
+- The EMS-0044 HANDOFF input is revision 44. For this EMS-0045 package, `.ems-handoff-base.md` embeds that exact previously published HANDOFF payload byte-for-byte. Use `git-three-way` so the updater retains independent updater-generated content on current `main`; do not use cleanup replacement or create a redundant HANDOFF backup.
+
+## 0.3 EMS-0045 preparation — full-shift credential coverage
+
+- Release target: **EMS-0045**, sequence 45, previous sequence 44, HANDOFF revision 45 (base revision 44); backend build remains 20.
+- Immutable source base: `484c5a50c99fe327d05c0d056d335daec99ae82b` (EMS-0044 apply commit). `requires_database:false`; no DDL, migrations, workflow changes, role changes or permission changes.
+- Scope: ALS credential coverage for paramedics assigned to ALS units must include the entire scheduled shift, not only its start date. The database check uses the final occupied instant (`ends_at - 1 microsecond`) so a shift ending exactly at midnight is covered by a credential expiring on the preceding date, while an overnight shift continuing into the next date requires coverage through that next date. Apply the same rule on creation, every repeated occurrence and edits.
+- Existing boundaries remain: missing/retired units are rejected; out-of-service non-retired units remain schedulable; BLS units and non-paramedic crew do not acquire this ALS rule; existing driver eligibility and live OPS placement behavior are unchanged. Tenant-scoped queries use the existing transaction/client.
+- Tests added/updated: helper contract test asserts the end-minus-one-microsecond date expression and parameters; real HTTP/PostgreSQL regression adds an overnight-expiry rejection, renewed full-shift acceptance, and exact-midnight acceptance. All fixtures use invented `.test` identities and demo credentials. Ordinary one-hour fixtures are anchored to a future UTC daytime boundary and assert they do not cross midnight; explicit overnight and exact-midnight cases remain separate tests.
+- First hosted candidate attempt: automatic Update and set up run `48896775576` / #130 failed in the disposable PostgreSQL backend integration step before publication. The public run page exposes the failing step but not the detailed assertion output. Source review identified a deterministic fixture defect: the original `Date.now() + 48 hours` start could occur at 23:xx UTC, while its one-hour end crossed into the next UTC date. The expected-success case then had a credential expiring on the first date, correctly rejected by the new full-shift rule. The runtime rule is unchanged; the ordinary fixture now uses a stable future UTC daytime anchor and asserts its same-date property. This is a likely identified cause from source/timing analysis, not a claim that the hosted suite has been rerun successfully.
+- Local validation for the corrected retry: `node --check backend/routes/schedule.routes.js`, `node --check backend/schedule_eligibility.js`, and `node --check` for both focused test files all passed; `node --test backend/tests/schedule-readiness.test.js` passed 5/5. A fixed-time simulation confirmed the old 23:18 UTC fixture crossed midnight, while the future UTC daytime anchor stays within one date. The real HTTP/PostgreSQL integration test requires the hosted disposable PostgreSQL 16 + PostGIS service and cannot be run in this local environment. The corrected package must pass hosted candidate backend/PostGIS tests, web tests and production build before publication. Post-publication EMS CI, Vercel deployment and live `/api/version` remain separate gates.
+- Status: **corrected retry package prepared; not applied**. The failed original archive remains pending until replaced. Do not report EMS-0045 as current until a successful Protocol v3 deployment receipt confirms validation and publication.
+
+## 1. Historical EMS-0042 applied source state and EMS-0043 ePCR persisted-progress integrity correction
+
+This section and its table are retained as historical evidence. The current applied version, release evidence and next candidate are recorded in sections 0.2 and 0.3 above.
 | Item | Verified state / evidence |
 |---|---|
 | Repository | [`n0nam3-bot/EMS`](https://github.com/n0nam3-bot/EMS), branch `main` |
@@ -221,5 +238,5 @@ INCOMING RELEASE VERSION EMS-0043 (preserved)
 <!-- EMS-HANDOFF-RECONCILIATION:START -->
 ### HANDOFF merge reconciliation (automatically maintained)
 
-Release **EMS-0044** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
+Release **EMS-0045** merged cleanly with the current `main` handoff. The updater strips and regenerates the machine metadata marker separately from human text.
 <!-- EMS-HANDOFF-RECONCILIATION:END -->
