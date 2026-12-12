@@ -1,7 +1,7 @@
 # Secure ePCR Clinical Record Foundation
 
 **Release target:** EMS-0048  
-**Status:** Candidate implementation; not published, not migrated, and not approved for live patient information.
+**Status:** Applied in EMS-0048; production schema upgrade completed and post-publication EMS CI #139 passed. Not approved for live patient information.
 
 ## Purpose and boundary
 

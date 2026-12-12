@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0049-operating-state-reconciliation.zip",
+  "archive_sha256": "c306db9cb45ca53b79c7decbcaf948459427547834611b8606844303ac8cc80d",
+  "github_run_attempt": "1",
+  "github_run_id": "49035226644",
+  "handoff_revision": 49,
+  "main_head_before_apply": "3a1d92ba1dbdd5b72a51460f6b4bcda5faf2e503",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-12T22:37:56+00:00",
+  "release_id": "EMS-0049",
+  "release_sequence": 49,
+  "requires_database": false,
+  "source_base_commit": "09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc",
+  "title": "Operating State Reconciliation"
+}

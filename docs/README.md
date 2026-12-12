@@ -1,7 +1,6 @@
 # EMS Documentation
 
 Use this page to find the right document. Each document should have one clear responsibility; avoid copying the same instructions into several places.
-
 ## Start by role
 | You are… | Read this first |
 |---|---|
@@ -15,16 +14,14 @@ Use this page to find the right document. Each document should have one clear re
 | Running or reviewing tests | [`quality/TESTING_AND_ACCEPTANCE.md`](quality/TESTING_AND_ACCEPTANCE.md) |
 | Reviewing deployment/configuration | [`../DEPLOYMENT.md`](../DEPLOYMENT.md) |
 | Planning the next work | [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) |
-
 ## Document catalogue
-
 ### Product
 - [`product/PRODUCT_OVERVIEW.md`](product/PRODUCT_OVERVIEW.md) — audiences, application areas, current implementation boundary and product principles.
-
+- [`product/COMPETITIVE_CAPABILITY_ROADMAP.md`](product/COMPETITIVE_CAPABILITY_ROADMAP.md) — target workflows and observable acceptance standards for an integrated EMS platform.
+- [`product/PCR_CLINICAL_RECORD_FOUNDATION.md`](product/PCR_CLINICAL_RECORD_FOUNDATION.md) — published EMS-0048 encrypted clinical-details design, API behavior, limitations and go-live gates.
 ### Current source status
-
-EMS-0033 is the applied source release at `45b5041e86ffacd7e3a6ff66764f428bbef6cb9a` (sequence 33, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight; it changed operating documentation/release metadata only. EMS-0031 remains the latest generated application-source audit. Post-publication CI for EMS-0033 and Vercel/live `/api/version` are not independently verified. Every company uses the one version from `main`; the old Release Manager/deploy-release historical selector is abandoned/dormant. EMS-0034 records a gated NextReport Report Studio candidate evaluation; it does not add a production engine dependency or change application code.
-
+EMS-0048 is the applied source release at `09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc` (sequence 48, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight and a completed production database upgrade. Post-publication EMS CI #139 passed on that exact apply commit. Vercel Production source alignment and live `/api/version` remain independently unverified.
+Every company uses the one version from `main`; the old Release Manager/deploy-release historical selector is abandoned/dormant. EMS-0048 added the encrypted clinical-details foundation to existing PCRs but did not complete the ePCR, add signatures/private object storage, complete KMS/key rotation, or validate NEMSIS submissions. EMS-0031 remains the latest generated application-source audit and is historical.
 ### Architecture
 - [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) — browser/API/database flow, hosting and version/release boundaries.
 - [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md) — rules every change must preserve.
@@ -39,27 +36,24 @@ EMS-0033 is the applied source release at `45b5041e86ffacd7e3a6ff66764f428bbef6c
 - [`architecture/audits/EMS-0027-reference-audit.md`](architecture/audits/EMS-0027-reference-audit.md) — published post-Units-migration static audit (EMS-0027).
 - [`architecture/audits/EMS-0029-reference-audit.md`](architecture/audits/EMS-0029-reference-audit.md) — published post-Compliance route-migration audit.
 - [`architecture/audits/EMS-0030-reference-audit.md`](architecture/audits/EMS-0030-reference-audit.md) — published post-Facilities report.
-- [`architecture/audits/EMS-0031-reference-audit.md`](architecture/audits/EMS-0031-reference-audit.md) — published post-Inspections report from the exact EMS-0031 candidate tree (173 files, 101 source modules, 196 resolved dependencies, zero unresolved imports/local links).
+- [`architecture/audits/EMS-0031-reference-audit.md`](architecture/audits/EMS-0031-reference-audit.md) — published post-Inspections report from the exact EMS-0031 candidate tree (173 files, 101 source modules, 196 resolved dependencies, zero unresolved imports/local links). This remains an immutable historical snapshot, not an EMS-0048 scan.
 - [`architecture/UNITS_ROUTER_MIGRATION_REVIEW.md`](architecture/UNITS_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0027 Units route-path migration and compatibility-alias review.
 - [`architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md`](architecture/COMPLIANCE_ROUTER_MIGRATION_REVIEW.md) — completed EMS-0029 Compliance route-path migration and read-only PCR Review invariants.
-- [`architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md`](architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md) — EMS-0030 Facilities route-path migration and preserved tenant/role/geocoding contract.
-- [`architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md`](architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md) — EMS-0031 Inspections route-path migration and preserved authentication/role/tenant contract.
+- [`architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md`](architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md) — EMS-0030 Facilities path migration and preserved tenant/role/geocoding contract.
+- [`architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md`](architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md) — EMS-0031 Inspections path migration and preserved authentication/role/tenant contract.
 - [`architecture/audits/EMS-0025-reference-audit.md`](architecture/audits/EMS-0025-reference-audit.md) — immutable pre-Schedule-migration report with the API regression test root.
 - [`architecture/audits/EMS-0023-reference-audit.md`](architecture/audits/EMS-0023-reference-audit.md) — immutable post-incident migration audit.
 - [`architecture/audits/EMS-0020-reference-audit.md`](architecture/audits/EMS-0020-reference-audit.md) — preserved historical expanded audit baseline; do not treat its counts as current.
-
 ### Operations
 - [`operations/OWNER_GUIDE.md`](operations/OWNER_GUIDE.md) — the normal mobile upload flow and what to inspect after it.
 - [`operations/UPDATE_PROCESS.md`](operations/UPDATE_PROCESS.md) — short entry point to the canonical update instructions.
 - [`../DEPLOYMENT.md`](../DEPLOYMENT.md) — technical configuration, database and CI reference.
-
 ### Quality and planning
 - [`quality/TESTING_AND_ACCEPTANCE.md`](quality/TESTING_AND_ACCEPTANCE.md) — exact commands and acceptance evidence.
 - [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) — prioritized work and closure criteria.
 - [`decisions/`](decisions/README.md) — accepted architecture decisions.
 - [`features/`](features/README.md) — detailed feature specifications as they are created.
 - [`history/`](history/README.md) — preserved historical material, not current operating instructions.
-
 ## Which source wins?
 - `version.json` owns the application version.
 - `.ems-project.json` owns Protocol v3 release/HANDOFF registry state.
@@ -70,5 +64,4 @@ EMS-0033 is the applied source release at `45b5041e86ffacd7e3a6ff66764f428bbef6c
 - `SOURCE_INVENTORY.md` records detailed wiring at its stated source baseline; the newest versioned audit report owns current static scan measurements.
 - `DEPLOYMENT.md` owns technical hosting/configuration; `OWNER_GUIDE.md` owns the phone-friendly owner workflow.
 - `INVARIANTS.md` owns durable safety/architecture constraints.
-
 When evidence disagrees, verify the repository, release receipt, Actions run and live deployment. Do not silently choose the newest-looking paragraph.
