@@ -4,7 +4,7 @@
 
 This is the shared visual contract for every EMS console, dialog, map overlay, report, table, form, tab and selection. A component must not create its own dark or light palette. It must consume semantic tokens so the selected theme resolves consistently across the application.
 
-The tokens are implemented in `web/src/appearance_tokens.css`, loaded after the legacy compatibility styles from `web/src/main.jsx`. Existing `--ems-*` variables in `appearance.css` remain supported as compatibility inputs; `--ems-ui-*` is the preferred contract for all new and migrated components.
+The complete dark and light palettes are owned by `web/src/appearance_tokens.css`, loaded after `appearance.css` from `web/src/main.jsx`. The older `--ems-*` variables are compatibility aliases derived from `--ems-ui-*`; they are not a second palette or a valid API for new components. `appearance.css` contains layout and settings-dialog structure only; all of its visual colors reference canonical semantic tokens.
 
 ## Semantic tokens
 
@@ -29,7 +29,13 @@ Use the role, not a literal color name, in component styles.
 | Success foreground/background/border | `--ems-ui-success`, `--ems-ui-success-bg`, `--ems-ui-success-border` |
 | Danger foreground/background/border | `--ems-ui-danger`, `--ems-ui-danger-bg`, `--ems-ui-danger-border` |
 | Warning foreground/background/border | `--ems-ui-warning`, `--ems-ui-warning-bg`, `--ems-ui-warning-border` |
-| Informational surface | `--ems-ui-info-bg` |
+| Informational foreground/background/border | `--ems-ui-info`, `--ems-ui-info-bg`, `--ems-ui-info-border` |
+| Accent-soft surface | `--ems-ui-accent-soft` |
+| Link foreground/hover | `--ems-ui-link`, `--ems-ui-link-hover` |
+| Map legend and marker-label surfaces/text/borders | `--ems-ui-map-legend-*`, `--ems-ui-map-marker-label-*` |
+| Calendar today highlight | `--ems-ui-calendar-today` |
+| Native control palette | `--ems-ui-placeholder`, `--ems-ui-color-scheme` |
+| Dialog scrim and elevation | `--ems-ui-scrim`, `--ems-ui-shadow` |
 | Selected/pressed background/text/border | `--ems-ui-selection-bg`, `--ems-ui-selection-fg`, `--ems-ui-selection-border` |
 | Hover surface | `--ems-ui-hover-bg` |
 | Keyboard focus ring | `--ems-ui-focus-ring` |
@@ -56,7 +62,7 @@ Use the role, not a literal color name, in component styles.
 | Selected control border | `#7DD3FC` | `#2563EB` |
 | Focus ring | `#7DD3FC` | `#1D4ED8` |
 
-Status colors are semantic rather than decorative: success, danger, warning and informational states must remain distinguishable from selection and primary actions. Their exact light/dark values are inherited from the existing theme palettes in `appearance.css` and its compatibility layer; use the `--ems-ui-*` status tokens rather than copying hex values into a component.
+Status colors are semantic rather than decorative: success, danger, warning and informational states must remain distinguishable from selection and primary actions. Their complete light/dark values are defined centrally in `appearance_tokens.css`; use the `--ems-ui-*` status tokens rather than copying hex values into a component.
 
 ## Contrast and interaction rules
 
@@ -75,14 +81,34 @@ Status colors are semantic rather than decorative: success, danger, warning and 
 4. Use `:focus-visible` with `--ems-ui-focus-ring`. Do not remove keyboard focus to obtain a cleaner visual treatment.
 5. Set `color-scheme` appropriately for native date/time/input controls. Keep disabled, error, success and warning colors distinct from selected/active state.
 6. Map tiles and route/vehicle markers may retain geographic/status colors. Map panels, popups, controls and legends are application surfaces and must follow the active EMS theme.
-7. If a legacy inline color prevents migration, add a narrowly scoped compatibility mapping to a semantic token and document the exact target. Do not add broad selectors that can silently recolor unrelated controls.
-8. When introducing a new component, use shared utility classes such as `.ems-ui-surface`, `.ems-ui-surface-sunken`, `.ems-ui-primary-action`, or `.ems-ui-selected` where appropriate. Do not redefine their palette locally.
+7. The only permitted legacy exception is the central compatibility bridge in `appearance_tokens.css`; its outputs must reference semantic tokens, not duplicate literal colors. Do not add per-console palette overrides or broad rules that recolor operational map data.
+8. When introducing or migrating a component, use shared utility classes such as `.ems-ui-surface`, `.ems-ui-surface-sunken`, `.ems-ui-primary-action`, `.ems-ui-control`, or `.ems-ui-selected`, or the corresponding `data-ems-surface`, `data-ems-tone` and `data-ems-variant` attributes. Do not redefine their palette locally.
 
-## Compatibility bridges
+## Universal palette ownership and compatibility bridge
 
-- Dispatch > New Call > Map's pin-picker shell still emits the legacy inline surface `#0F161F`. `appearance_tokens.css` maps only that exact surface (and its browser CSSOM `rgb(15, 22, 31)` serialization) to the standard theme panel token. This preserves the existing map tiles and route/vehicle marker colors.
-- Reports date-range controls already expose `aria-pressed`. The shared selected-state rule loads after the older Light-mode compatibility stylesheet, whose broad primary-action color rule previously overrode the selected foreground. The shared state now wins and provides a readable foreground/background pair in both themes.
+`web/src/appearance_tokens.css` is the single source of truth for both complete palettes. It owns surface, text, border, action, status, selection, map-label/legend, calendar, focus and native-control roles. The older `--ems-*` names are assigned as compatibility aliases from `--ems-ui-*` in both theme scopes; they must never define a separate palette. EMS-0054 removes the duplicate dark/light palette declarations and hard-coded light-mode color bridge from `appearance.css`; that file now supplies layout and settings-dialog structure while consuming semantic tokens.
+
+The token stylesheet also bridges known legacy dark inline values and common slate utility classes to semantic roles. That bridge is centralized, references tokens instead of repeating light/dark hex values, and is deliberately limited to application chrome. Map tiles, route/vehicle markers, GPS/incident overlays and other geographic or operational status encodings must retain their meaning and are not recolored as generic surfaces.
+
+Dispatch > New Call > Map's pin-picker shell still emits the legacy inline surface `#0F161F`; `appearance_tokens.css` maps that exact surface (and its browser CSSOM `rgb(15, 22, 31)` serialization) to the standard panel token. Reports date-range controls expose `aria-pressed`; the shared selected-state rule supplies the same readable foreground/background pair as tabs and other selected controls in both themes.
+
+Legacy aliases are a migration aid for existing components only. New and touched components should use `.ems-ui-*` utilities or the `data-ems-surface`, `data-ems-tone` and `data-ems-variant` attributes, and should not introduce literal palette values in component stylesheets.
 
 ## Acceptance
 
 For any visual change, check the affected workflow in both themes at phone and desktop widths. Include normal, hover, selected/pressed, disabled, keyboard-focus, error, loading and empty states where they exist. Automated contrast/source tests are regression evidence; they do not replace owner/browser acceptance.
+
+
+## EMS-0054 — Universal palette ownership and application primitives
+
+EMS-0054 makes the semantic token file the actual source of truth rather than a layer that reads the previous palette. It defines the complete dark and light application palettes directly, including core surfaces, text hierarchy, borders, actions, status feedback, selection, hover, focus, native-control color scheme, map labels/legends and calendar context.
+
+The legacy variables used by existing screens (`--ems-page`, `--ems-panel`, `--ems-text`, `--ems-accent`, status variables and related aliases) are now mapped back to the canonical `--ems-ui-*` values in both themes. This preserves existing components while preventing the legacy palette from owning separate colors. Known inline dark-palette surfaces and existing slate utility classes are bridged to semantic roles. New components should use the semantic classes or `data-ems-*` attributes described above.
+
+Shared controls (text inputs, selects, textareas, options, checkbox/radio/range accent, tables, placeholders, disabled states, links and focus indicators) use the same semantic roles. The Settings/Appearance dialog is also token-driven. Map tile content, route colors, vehicle markers and other geographic/status encodings are deliberately not normalized as generic UI chrome.
+
+The `universal_theme_contract.test.js` suite guards palette completeness in both themes, legacy alias direction, absence of a second palette in `appearance.css`, shared primitives, native controls, known legacy bridges, selected states and map-marker separation. The canonical system now owns the app palette and shared primitives; isolated component-specific literal colors that carry operational meaning or remain outside the known compatibility bridge require focused review and migration. Automated source checks do not replace desktop/tablet/phone browser acceptance.
+
+
+## Selected controls
+Settings/Appearance options using `.is-selected`, Reports range buttons using `aria-pressed`, tabs using `aria-selected`, and other selected controls share the same `--ems-ui-selection-bg`, `--ems-ui-selection-fg` and `--ems-ui-selection-border` treatment. Do not add a console-specific selected palette.

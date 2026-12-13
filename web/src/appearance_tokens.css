@@ -1,87 +1,505 @@
 /*
- * EMS unified theme contract.
- * Keep application surfaces, text, borders, actions, feedback, selections and
- * focus states on semantic tokens so every console resolves the same roles.
+ * EMS canonical visual system.
+ * This stylesheet is the single source of truth for theme palettes. Legacy
+ * --ems-* variables below are compatibility aliases, never palette owners.
+ * Keep operational map/vehicle status colors distinct from application chrome.
  */
 :root {
-  --ems-ui-page: var(--ems-page, #0A0E13);
-  --ems-ui-surface: var(--ems-panel, #131A24);
-  --ems-ui-surface-sunken: var(--ems-sunken, #0D131B);
-  --ems-ui-surface-raised: var(--ems-row-raised, #111823);
-  --ems-ui-surface-row-selected: var(--ems-row-selected, #17202C);
+  color-scheme: dark;
 
-  --ems-ui-text-primary: var(--ems-text, #E7ECF2);
-  --ems-ui-text-secondary: var(--ems-muted, #A9B6C6);
-  --ems-ui-text-subtle: var(--ems-subtle, #8795AB);
-  --ems-ui-text-disabled: var(--ems-subtle, #8795AB);
-
-  --ems-ui-border: var(--ems-border, #232C3A);
-  --ems-ui-border-muted: var(--ems-border-muted, #1B2330);
-
-  --ems-ui-accent: var(--ems-accent, #4EA1F0);
-  --ems-ui-accent-text: var(--ems-accent-contrast, #06090D);
-  --ems-ui-action-bg: var(--ems-accent, #4EA1F0);
-  --ems-ui-action-fg: var(--ems-accent-contrast, #06090D);
-  --ems-ui-action-border: var(--ems-accent-border, #2F4A66);
-
-  --ems-ui-success: var(--ems-success, #34D399);
-  --ems-ui-success-bg: var(--ems-success-bg, #1E3A2E);
-  --ems-ui-success-border: var(--ems-success-border, #2E5943);
-  --ems-ui-danger: var(--ems-danger, #F0554A);
-  --ems-ui-danger-bg: var(--ems-danger-bg, rgba(240, 85, 74, 0.12));
-  --ems-ui-danger-border: var(--ems-danger-border, #593434);
-  --ems-ui-warning: var(--ems-warning, #F5934A);
-  --ems-ui-warning-bg: var(--ems-warning-soft, rgba(245, 147, 74, 0.08));
-  --ems-ui-warning-border: var(--ems-warning-border, #4A3A1E);
-  --ems-ui-info-bg: var(--ems-info-bg, rgba(78, 161, 240, 0.10));
-
+  /* Canonical dark palette (also the safe pre-theme fallback). */
+  --ems-ui-page: #0A0E13;
+  --ems-ui-surface: #131A24;
+  --ems-ui-surface-sunken: #0D131B;
+  --ems-ui-surface-raised: #111823;
+  --ems-ui-surface-row-selected: #17202C;
+  --ems-ui-text-primary: #E7ECF2;
+  --ems-ui-text-secondary: #A9B6C6;
+  --ems-ui-text-subtle: #8795AB;
+  --ems-ui-text-disabled: #8795AB;
+  --ems-ui-border: #232C3A;
+  --ems-ui-border-muted: #1B2330;
+  --ems-ui-accent: #4EA1F0;
+  --ems-ui-accent-text: #06090D;
+  --ems-ui-accent-soft: rgba(78, 161, 240, 0.14);
+  --ems-ui-action-bg: #4EA1F0;
+  --ems-ui-action-fg: #06090D;
+  --ems-ui-action-border: #2F4A66;
+  --ems-ui-success: #34D399;
+  --ems-ui-success-bg: #1E3A2E;
+  --ems-ui-success-border: #2E5943;
+  --ems-ui-danger: #F0554A;
+  --ems-ui-danger-bg: rgba(240, 85, 74, 0.12);
+  --ems-ui-danger-border: #593434;
+  --ems-ui-warning: #F5934A;
+  --ems-ui-warning-bg: rgba(245, 147, 74, 0.08);
+  --ems-ui-warning-border: #4A3A1E;
+  --ems-ui-info: #7DD3FC;
+  --ems-ui-info-bg: rgba(78, 161, 240, 0.10);
+  --ems-ui-info-border: #2F4A66;
   --ems-ui-selection-bg: #1E4770;
   --ems-ui-selection-fg: #F8FAFC;
   --ems-ui-selection-border: #7DD3FC;
   --ems-ui-hover-bg: #202B3A;
   --ems-ui-focus-ring: #7DD3FC;
   --ems-ui-disabled-opacity: 0.58;
+  --ems-ui-link: #7DBAF5;
+  --ems-ui-link-hover: #A9D3FF;
+  --ems-ui-placeholder: #8795AB;
+  --ems-ui-map-picker-surface: #131A24;
+  --ems-ui-map-picker-border: #232C3A;
+  --ems-ui-map-legend-surface: rgba(10, 14, 19, 0.96);
+  --ems-ui-map-legend-text: #E7ECF2;
+  --ems-ui-map-marker-label-surface: rgba(10, 14, 19, 0.92);
+  --ems-ui-map-marker-label-text: #FFFFFF;
+  --ems-ui-map-marker-label-border: #64748B;
+  --ems-ui-level-aemt: #7DD3FC;
+  --ems-ui-calendar-today: rgba(78, 161, 240, 0.06);
+  --ems-ui-scrim: rgba(3, 8, 14, 0.66);
+  --ems-ui-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  --ems-ui-color-scheme: dark;
 
-  --ems-ui-map-picker-surface: var(--ems-panel, #131A24);
-  --ems-ui-map-picker-border: var(--ems-border, #232C3A);
+  /* Backward-compatible aliases for existing EMS components. */
+  --ems-page: var(--ems-ui-page);
+  --ems-panel: var(--ems-ui-surface);
+  --ems-sunken: var(--ems-ui-surface-sunken);
+  --ems-border: var(--ems-ui-border);
+  --ems-border-muted: var(--ems-ui-border-muted);
+  --ems-text: var(--ems-ui-text-primary);
+  --ems-muted: var(--ems-ui-text-secondary);
+  --ems-subtle: var(--ems-ui-text-subtle);
+  --ems-row-raised: var(--ems-ui-surface-raised);
+  --ems-row-selected: var(--ems-ui-surface-row-selected);
+  --ems-map-legend-bg: var(--ems-ui-map-legend-surface);
+  --ems-map-legend-text: var(--ems-ui-map-legend-text);
+  --ems-map-marker-label-bg: var(--ems-ui-map-marker-label-surface);
+  --ems-map-marker-label-text: var(--ems-ui-map-marker-label-text);
+  --ems-map-marker-label-border: var(--ems-ui-map-marker-label-border);
+  --ems-accent: var(--ems-ui-accent);
+  --ems-accent-border: var(--ems-ui-action-border);
+  --ems-accent-contrast: var(--ems-ui-accent-text);
+  --ems-level-aemt: var(--ems-ui-level-aemt);
+  --ems-success: var(--ems-ui-success);
+  --ems-success-bg: var(--ems-ui-success-bg);
+  --ems-success-border: var(--ems-ui-success-border);
+  --ems-success-soft: var(--ems-ui-success-bg);
+  --ems-danger: var(--ems-ui-danger);
+  --ems-danger-bg: var(--ems-ui-danger-bg);
+  --ems-danger-border: var(--ems-ui-danger-border);
+  --ems-danger-soft: var(--ems-ui-danger-bg);
+  --ems-warning: var(--ems-ui-warning);
+  --ems-warning-border: var(--ems-ui-warning-border);
+  --ems-warning-soft: var(--ems-ui-warning-bg);
+  --ems-accent-soft: var(--ems-ui-accent-soft);
+  --ems-info-bg: var(--ems-ui-info-bg);
+  --ems-calendar-today: var(--ems-ui-calendar-today);
+  --ems-call-title: var(--ems-ui-text-primary);
+  --ems-control-text: var(--ems-ui-text-secondary);
 }
 
 html[data-ems-theme="dark"],
 body[data-ems-theme="dark"] {
+  color-scheme: dark;
+  --ems-ui-page: #0A0E13;
+  --ems-ui-surface: #131A24;
+  --ems-ui-surface-sunken: #0D131B;
+  --ems-ui-surface-raised: #111823;
+  --ems-ui-surface-row-selected: #17202C;
+  --ems-ui-text-primary: #E7ECF2;
+  --ems-ui-text-secondary: #A9B6C6;
+  --ems-ui-text-subtle: #8795AB;
+  --ems-ui-text-disabled: #8795AB;
+  --ems-ui-border: #232C3A;
+  --ems-ui-border-muted: #1B2330;
+  --ems-ui-accent: #4EA1F0;
+  --ems-ui-accent-text: #06090D;
+  --ems-ui-accent-soft: rgba(78, 161, 240, 0.14);
+  --ems-ui-action-bg: #4EA1F0;
+  --ems-ui-action-fg: #06090D;
+  --ems-ui-action-border: #2F4A66;
+  --ems-ui-success: #34D399;
+  --ems-ui-success-bg: #1E3A2E;
+  --ems-ui-success-border: #2E5943;
+  --ems-ui-danger: #F0554A;
+  --ems-ui-danger-bg: rgba(240, 85, 74, 0.12);
+  --ems-ui-danger-border: #593434;
+  --ems-ui-warning: #F5934A;
+  --ems-ui-warning-bg: rgba(245, 147, 74, 0.08);
+  --ems-ui-warning-border: #4A3A1E;
+  --ems-ui-info: #7DD3FC;
+  --ems-ui-info-bg: rgba(78, 161, 240, 0.10);
+  --ems-ui-info-border: #2F4A66;
   --ems-ui-selection-bg: #1E4770;
   --ems-ui-selection-fg: #F8FAFC;
   --ems-ui-selection-border: #7DD3FC;
   --ems-ui-hover-bg: #202B3A;
   --ems-ui-focus-ring: #7DD3FC;
+  --ems-ui-disabled-opacity: 0.58;
+  --ems-ui-link: #7DBAF5;
+  --ems-ui-link-hover: #A9D3FF;
+  --ems-ui-placeholder: #8795AB;
+  --ems-ui-map-picker-surface: #131A24;
+  --ems-ui-map-picker-border: #232C3A;
+  --ems-ui-map-legend-surface: rgba(10, 14, 19, 0.96);
+  --ems-ui-map-legend-text: #E7ECF2;
+  --ems-ui-map-marker-label-surface: rgba(10, 14, 19, 0.92);
+  --ems-ui-map-marker-label-text: #FFFFFF;
+  --ems-ui-map-marker-label-border: #64748B;
+  --ems-ui-level-aemt: #7DD3FC;
+  --ems-ui-calendar-today: rgba(78, 161, 240, 0.06);
+  --ems-ui-scrim: rgba(3, 8, 14, 0.66);
+  --ems-ui-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  --ems-ui-color-scheme: dark;
+
+  --ems-page: var(--ems-ui-page);
+  --ems-panel: var(--ems-ui-surface);
+  --ems-sunken: var(--ems-ui-surface-sunken);
+  --ems-border: var(--ems-ui-border);
+  --ems-border-muted: var(--ems-ui-border-muted);
+  --ems-text: var(--ems-ui-text-primary);
+  --ems-muted: var(--ems-ui-text-secondary);
+  --ems-subtle: var(--ems-ui-text-subtle);
+  --ems-row-raised: var(--ems-ui-surface-raised);
+  --ems-row-selected: var(--ems-ui-surface-row-selected);
+  --ems-map-legend-bg: var(--ems-ui-map-legend-surface);
+  --ems-map-legend-text: var(--ems-ui-map-legend-text);
+  --ems-map-marker-label-bg: var(--ems-ui-map-marker-label-surface);
+  --ems-map-marker-label-text: var(--ems-ui-map-marker-label-text);
+  --ems-map-marker-label-border: var(--ems-ui-map-marker-label-border);
+  --ems-accent: var(--ems-ui-accent);
+  --ems-accent-border: var(--ems-ui-action-border);
+  --ems-accent-contrast: var(--ems-ui-accent-text);
+  --ems-level-aemt: var(--ems-ui-level-aemt);
+  --ems-success: var(--ems-ui-success);
+  --ems-success-bg: var(--ems-ui-success-bg);
+  --ems-success-border: var(--ems-ui-success-border);
+  --ems-success-soft: var(--ems-ui-success-bg);
+  --ems-danger: var(--ems-ui-danger);
+  --ems-danger-bg: var(--ems-ui-danger-bg);
+  --ems-danger-border: var(--ems-ui-danger-border);
+  --ems-danger-soft: var(--ems-ui-danger-bg);
+  --ems-warning: var(--ems-ui-warning);
+  --ems-warning-border: var(--ems-ui-warning-border);
+  --ems-warning-soft: var(--ems-ui-warning-bg);
+  --ems-accent-soft: var(--ems-ui-accent-soft);
+  --ems-info-bg: var(--ems-ui-info-bg);
+  --ems-calendar-today: var(--ems-ui-calendar-today);
+  --ems-call-title: var(--ems-ui-text-primary);
+  --ems-control-text: var(--ems-ui-text-secondary);
 }
 
 html[data-ems-theme="light"],
 body[data-ems-theme="light"] {
+  color-scheme: light;
+  --ems-ui-page: #F3F6FA;
+  --ems-ui-surface: #FFFFFF;
+  --ems-ui-surface-sunken: #F8FAFC;
+  --ems-ui-surface-raised: #FFFFFF;
+  --ems-ui-surface-row-selected: #EFF6FF;
+  --ems-ui-text-primary: #172033;
+  --ems-ui-text-secondary: #475569;
+  --ems-ui-text-subtle: #64748B;
+  --ems-ui-text-disabled: #64748B;
+  --ems-ui-border: #CBD5E1;
+  --ems-ui-border-muted: #E2E8F0;
+  --ems-ui-accent: #1D4ED8;
+  --ems-ui-accent-text: #FFFFFF;
+  --ems-ui-accent-soft: #EFF6FF;
+  --ems-ui-action-bg: #1D4ED8;
+  --ems-ui-action-fg: #FFFFFF;
+  --ems-ui-action-border: #1E40AF;
+  --ems-ui-success: #047857;
+  --ems-ui-success-bg: #DCFCE7;
+  --ems-ui-success-border: #86EFAC;
+  --ems-ui-danger: #B91C1C;
+  --ems-ui-danger-bg: #FEF2F2;
+  --ems-ui-danger-border: #FECACA;
+  --ems-ui-warning: #B45309;
+  --ems-ui-warning-bg: #FFFBEB;
+  --ems-ui-warning-border: #FCD34D;
+  --ems-ui-info: #1D4ED8;
+  --ems-ui-info-bg: #EFF6FF;
+  --ems-ui-info-border: #BFDBFE;
   --ems-ui-selection-bg: #DBEAFE;
   --ems-ui-selection-fg: #1E3A8A;
   --ems-ui-selection-border: #2563EB;
   --ems-ui-hover-bg: #EFF6FF;
   --ems-ui-focus-ring: #1D4ED8;
+  --ems-ui-disabled-opacity: 0.58;
+  --ems-ui-link: #1D4ED8;
+  --ems-ui-link-hover: #1E40AF;
+  --ems-ui-placeholder: #64748B;
+  --ems-ui-map-picker-surface: #FFFFFF;
+  --ems-ui-map-picker-border: #CBD5E1;
+  --ems-ui-map-legend-surface: rgba(255, 255, 255, 0.98);
+  --ems-ui-map-legend-text: #172033;
+  --ems-ui-map-marker-label-surface: rgba(255, 255, 255, 0.98);
+  --ems-ui-map-marker-label-text: #172033;
+  --ems-ui-map-marker-label-border: #64748B;
+  --ems-ui-level-aemt: #0369A1;
+  --ems-ui-calendar-today: #EFF6FF;
+  --ems-ui-scrim: rgba(15, 23, 42, 0.36);
+  --ems-ui-shadow: 0 24px 70px rgba(15, 23, 42, 0.18);
+  --ems-ui-color-scheme: light;
+
+  --ems-page: var(--ems-ui-page);
+  --ems-panel: var(--ems-ui-surface);
+  --ems-sunken: var(--ems-ui-surface-sunken);
+  --ems-border: var(--ems-ui-border);
+  --ems-border-muted: var(--ems-ui-border-muted);
+  --ems-text: var(--ems-ui-text-primary);
+  --ems-muted: var(--ems-ui-text-secondary);
+  --ems-subtle: var(--ems-ui-text-subtle);
+  --ems-row-raised: var(--ems-ui-surface-raised);
+  --ems-row-selected: var(--ems-ui-surface-row-selected);
+  --ems-map-legend-bg: var(--ems-ui-map-legend-surface);
+  --ems-map-legend-text: var(--ems-ui-map-legend-text);
+  --ems-map-marker-label-bg: var(--ems-ui-map-marker-label-surface);
+  --ems-map-marker-label-text: var(--ems-ui-map-marker-label-text);
+  --ems-map-marker-label-border: var(--ems-ui-map-marker-label-border);
+  --ems-accent: var(--ems-ui-accent);
+  --ems-accent-border: var(--ems-ui-action-border);
+  --ems-accent-contrast: var(--ems-ui-accent-text);
+  --ems-level-aemt: var(--ems-ui-level-aemt);
+  --ems-success: var(--ems-ui-success);
+  --ems-success-bg: var(--ems-ui-success-bg);
+  --ems-success-border: var(--ems-ui-success-border);
+  --ems-success-soft: var(--ems-ui-success-bg);
+  --ems-danger: var(--ems-ui-danger);
+  --ems-danger-bg: var(--ems-ui-danger-bg);
+  --ems-danger-border: var(--ems-ui-danger-border);
+  --ems-danger-soft: var(--ems-ui-danger-bg);
+  --ems-warning: var(--ems-ui-warning);
+  --ems-warning-border: var(--ems-ui-warning-border);
+  --ems-warning-soft: var(--ems-ui-warning-bg);
+  --ems-accent-soft: var(--ems-ui-accent-soft);
+  --ems-info-bg: var(--ems-ui-info-bg);
+  --ems-calendar-today: var(--ems-ui-calendar-today);
+  --ems-call-title: var(--ems-ui-text-primary);
+  --ems-control-text: var(--ems-ui-text-secondary);
 }
 
-/* Reusable semantic surface and action hooks for new and migrated components. */
-#root .ems-ui-surface {
+/*
+ * Shared primitives. New and migrated components should use these semantic
+ * classes or data attributes instead of defining a local palette.
+ */
+#root { color: var(--ems-ui-text-primary); }
+#root .ems-ui-page,
+#root [data-ems-surface="page"] {
+  background-color: var(--ems-ui-page);
+  color: var(--ems-ui-text-primary);
+}
+#root .ems-ui-surface,
+#root [data-ems-surface="panel"] {
   background-color: var(--ems-ui-surface);
   border-color: var(--ems-ui-border);
   color: var(--ems-ui-text-primary);
 }
-#root .ems-ui-surface-sunken {
+#root .ems-ui-surface-sunken,
+#root [data-ems-surface="sunken"] {
   background-color: var(--ems-ui-surface-sunken);
   border-color: var(--ems-ui-border-muted);
   color: var(--ems-ui-text-primary);
 }
-#root .ems-ui-primary-action {
+#root .ems-ui-surface-raised,
+#root [data-ems-surface="raised"] {
+  background-color: var(--ems-ui-surface-raised);
+  border-color: var(--ems-ui-border);
+  color: var(--ems-ui-text-primary);
+}
+#root .ems-ui-text-primary { color: var(--ems-ui-text-primary); }
+#root .ems-ui-text-secondary { color: var(--ems-ui-text-secondary); }
+#root .ems-ui-text-subtle { color: var(--ems-ui-text-subtle); }
+#root .ems-ui-border { border-color: var(--ems-ui-border); }
+#root .ems-ui-border-muted { border-color: var(--ems-ui-border-muted); }
+#root .ems-ui-primary-action,
+#root [data-ems-variant="primary"] {
   background-color: var(--ems-ui-action-bg);
   border-color: var(--ems-ui-action-border);
   color: var(--ems-ui-action-fg);
 }
+#root .ems-ui-success-state,
+#root [data-ems-tone="success"] {
+  background-color: var(--ems-ui-success-bg);
+  border-color: var(--ems-ui-success-border);
+  color: var(--ems-ui-success);
+}
+#root .ems-ui-danger-state,
+#root [data-ems-tone="danger"] {
+  background-color: var(--ems-ui-danger-bg);
+  border-color: var(--ems-ui-danger-border);
+  color: var(--ems-ui-danger);
+}
+#root .ems-ui-warning-state,
+#root [data-ems-tone="warning"] {
+  background-color: var(--ems-ui-warning-bg);
+  border-color: var(--ems-ui-warning-border);
+  color: var(--ems-ui-warning);
+}
+#root .ems-ui-info-state,
+#root [data-ems-tone="info"] {
+  background-color: var(--ems-ui-info-bg);
+  border-color: var(--ems-ui-info-border);
+  color: var(--ems-ui-info);
+}
+#root .ems-ui-control,
+#root [data-ems-control] {
+  background-color: var(--ems-ui-surface-sunken);
+  border: 1px solid var(--ems-ui-border);
+  color: var(--ems-ui-text-primary);
+}
+
+/* Default native controls use the same surface, border and foreground in all consoles. */
+html[data-ems-theme] #root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+html[data-ems-theme] #root textarea,
+html[data-ems-theme] #root select {
+  background-color: var(--ems-ui-surface-sunken) !important;
+  border-color: var(--ems-ui-border) !important;
+  color: var(--ems-ui-text-primary) !important;
+  color-scheme: var(--ems-ui-color-scheme) !important;
+}
+html[data-ems-theme] #root input::placeholder,
+html[data-ems-theme] #root textarea::placeholder {
+  color: var(--ems-ui-placeholder);
+  opacity: 1;
+}
+html[data-ems-theme] #root option {
+  background-color: var(--ems-ui-surface);
+  color: var(--ems-ui-text-primary);
+}
+html[data-ems-theme] #root input[type="checkbox"],
+html[data-ems-theme] #root input[type="radio"],
+html[data-ems-theme] #root input[type="range"] {
+  accent-color: var(--ems-ui-accent);
+}
+html[data-ems-theme] #root input:disabled,
+html[data-ems-theme] #root textarea:disabled,
+html[data-ems-theme] #root select:disabled,
+html[data-ems-theme] #root button:disabled {
+  opacity: var(--ems-ui-disabled-opacity);
+}
+#root table { color: var(--ems-ui-text-primary); border-color: var(--ems-ui-border-muted); }
+#root th { background-color: var(--ems-ui-surface-raised); color: var(--ems-ui-text-secondary); }
+#root td { border-color: var(--ems-ui-border-muted); }
+#root a { color: var(--ems-ui-link); }
+#root a:hover { color: var(--ems-ui-link-hover); }
+#root hr { border-color: var(--ems-ui-border-muted); }
+#root ::selection { background-color: var(--ems-ui-selection-bg); color: var(--ems-ui-selection-fg); }
+
+/* Legacy utility classes become semantic aliases across every theme. */
+#root .text-slate-100,
+#root .text-slate-200,
+body[data-ems-theme] #root .text-slate-100,
+body[data-ems-theme] #root .text-slate-200 { color: var(--ems-ui-text-primary) !important; }
+#root .text-slate-300,
+#root .text-slate-400,
+body[data-ems-theme] #root .text-slate-300,
+body[data-ems-theme] #root .text-slate-400 { color: var(--ems-ui-text-secondary) !important; }
+#root .bg-slate-950,
+body[data-ems-theme] #root .bg-slate-950 { background-color: var(--ems-ui-page) !important; }
+#root .bg-slate-900,
+body[data-ems-theme] #root .bg-slate-900 { background-color: var(--ems-ui-surface) !important; }
+#root .bg-slate-800,
+body[data-ems-theme] #root .bg-slate-800 { background-color: var(--ems-ui-surface-raised) !important; }
+#root .border-slate-800,
+#root .border-slate-700,
+body[data-ems-theme] #root .border-slate-800,
+body[data-ems-theme] #root .border-slate-700 { border-color: var(--ems-ui-border) !important; }
+body[data-ems-theme] #root nav {
+  background-color: var(--ems-ui-surface) !important;
+  border-bottom-color: var(--ems-ui-border-muted) !important;
+}
+
+/* Legacy inline palette bridge: only known app-chrome colors are remapped. */
+html[data-ems-theme] #root [style*="background-color: rgb(10, 14, 19)"],
+html[data-ems-theme] #root [style*="background-color: rgb(6, 9, 13)"],
+html[data-ems-theme] #root [style*="background: rgb(10, 14, 19)"],
+html[data-ems-theme] #root [style*="background: rgb(6, 9, 13)"] {
+  background-color: var(--ems-ui-page) !important;
+  background: var(--ems-ui-page) !important;
+}
+html[data-ems-theme] #root [style*="background-color: rgb(19, 26, 36)"],
+html[data-ems-theme] #root [style*="background: rgb(19, 26, 36)"] {
+  background-color: var(--ems-ui-surface) !important;
+  background: var(--ems-ui-surface) !important;
+}
+html[data-ems-theme] #root [style*="background-color: rgb(13, 19, 27)"],
+html[data-ems-theme] #root [style*="background: rgb(13, 19, 27)"] {
+  background-color: var(--ems-ui-surface-sunken) !important;
+  background: var(--ems-ui-surface-sunken) !important;
+}
+html[data-ems-theme] #root [style*="background-color: rgb(27, 39, 54)"],
+html[data-ems-theme] #root [style*="background: rgb(27, 39, 54)"] {
+  background-color: var(--ems-ui-surface-raised) !important;
+  background: var(--ems-ui-surface-raised) !important;
+}
+html[data-ems-theme] #root [style*="background-color: rgb(30, 58, 46)"],
+html[data-ems-theme] #root [style*="background: rgb(30, 58, 46)"] {
+  background-color: var(--ems-ui-success-bg) !important;
+  background: var(--ems-ui-success-bg) !important;
+}
+html[data-ems-theme] #root [style*="color: rgb(231, 236, 242)"] { color: var(--ems-ui-text-primary) !important; }
+html[data-ems-theme] #root [style*="color: rgb(169, 182, 198)"] { color: var(--ems-ui-text-secondary) !important; }
+html[data-ems-theme] #root [style*="color: rgb(135, 149, 171)"],
+html[data-ems-theme] #root [style*="color: rgb(133, 147, 163)"],
+html[data-ems-theme] #root [style*="color: rgb(87, 100, 122)"] { color: var(--ems-ui-text-subtle) !important; }
+html[data-ems-theme] #root [style*="rgb(35, 44, 58)"] { border-color: var(--ems-ui-border) !important; }
+html[data-ems-theme] #root [style*="rgb(46, 89, 67)"] { border-color: var(--ems-ui-success-border) !important; }
+html[data-ems-theme] #root [style*="color: rgb(52, 211, 153)"],
+html[data-ems-theme] #root [style*="color: rgb(134, 239, 172)"],
+html[data-ems-theme] #root [style*="color: rgb(94, 234, 212)"] { color: var(--ems-ui-success) !important; }
+html[data-ems-theme] #root [style*="color: rgb(78, 161, 240)"],
+html[data-ems-theme] #root [style*="color: rgb(108, 127, 240)"] { color: var(--ems-ui-accent) !important; }
+html[data-ems-theme] #root [style*="color: rgb(245, 147, 74)"],
+html[data-ems-theme] #root [style*="color: rgb(245, 166, 35)"],
+html[data-ems-theme] #root [style*="color: rgb(245, 197, 66)"] { color: var(--ems-ui-warning) !important; }
+html[data-ems-theme] #root [style*="color: rgb(240, 85, 74)"] { color: var(--ems-ui-danger) !important; }
+
+/* Appearance settings are part of the same visual system, not a separate theme. */
+#root .ems-settings-launcher {
+  border-color: var(--ems-ui-border);
+  color: var(--ems-ui-text-primary);
+}
+#root .ems-settings-launcher:hover,
+#root .ems-call-size-button:hover,
+#root .ems-settings-close:hover { background-color: var(--ems-ui-hover-bg); }
+#root .ems-call-size-button { color: var(--ems-ui-text-secondary); }
+#root .ems-settings-backdrop { background: var(--ems-ui-scrim); }
+#root .ems-settings-dialog {
+  border-color: var(--ems-ui-border);
+  background-color: var(--ems-ui-surface);
+  color: var(--ems-ui-text-primary);
+  box-shadow: var(--ems-ui-shadow);
+}
+#root .ems-settings-header { border-bottom-color: var(--ems-ui-border-muted); }
+#root .ems-settings-header p,
+#root .ems-settings-description,
+#root .ems-appearance-option small,
+#root .ems-settings-storage-note { color: var(--ems-ui-text-secondary); }
+#root .ems-appearance-option {
+  border-color: var(--ems-ui-border);
+  background-color: var(--ems-ui-surface-sunken);
+  color: var(--ems-ui-text-primary);
+}
+#root .ems-appearance-option.is-selected {
+  border-color: var(--ems-ui-selection-border);
+  background-color: var(--ems-ui-selection-bg);
+  color: var(--ems-ui-selection-fg);
+  box-shadow: inset 0 0 0 1px var(--ems-ui-selection-border);
+}
+#root .ems-appearance-check { color: var(--ems-ui-accent); }
+#root .ems-settings-storage-warning { color: var(--ems-ui-warning); }
+#root .ems-settings-done {
+  border-color: var(--ems-ui-success-border);
+  background-color: var(--ems-ui-success-bg);
+  color: var(--ems-ui-success);
+}
+
+/* Every selected tab/filter/option uses the same foreground and surface pair. */
 html[data-ems-theme] #root .ems-ui-selected,
+html[data-ems-theme] #root .ems-appearance-option.is-selected,
 html[data-ems-theme] #root button[aria-pressed="true"],
+html[data-ems-theme] #root [role="tab"][aria-selected="true"],
 html[data-ems-theme] #root [aria-selected="true"],
 html[data-ems-theme] #root [data-selected="true"],
 html[data-ems-theme] #root [data-state="active"] {
@@ -97,16 +515,13 @@ html[data-ems-theme] #root input:focus-visible,
 html[data-ems-theme] #root textarea:focus-visible,
 html[data-ems-theme] #root select:focus-visible,
 html[data-ems-theme] #root [role="button"]:focus-visible,
-html[data-ems-theme] #root [role="option"]:focus-visible {
+html[data-ems-theme] #root [role="option"]:focus-visible,
+html[data-ems-theme] #root [role="tab"]:focus-visible {
   outline: 3px solid var(--ems-ui-focus-ring) !important;
   outline-offset: 2px;
 }
 
-/*
- * Dispatch > New Call > Map's legacy pin-picker shell uses #0F161F rather
- * than a theme variable. Map only that exact shell surface to the shared panel
- * token; map tiles and route/vehicle marker colors remain untouched.
- */
+/* Keep the New Call map shell theme-aware; never recolor map data markers. */
 html[data-ems-theme] #root [style*="#0F161F"],
 html[data-ems-theme] #root [style*="#0f161f"],
 html[data-ems-theme] #root [style*="rgb(15, 22, 31)"] {

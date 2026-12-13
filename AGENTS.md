@@ -25,6 +25,7 @@ These are permanent working rules. The current project state is in [`HANDOFF.md`
 - Add regression tests for bugs. A green build is not proof of good UX or complete workflow behaviour.
 - Do not refactor working application code merely for cosmetic naming. Use the staged roadmap and dependency audit.
 - Theme-aware frontend UI must use the semantic color, surface, text, border, action, status, selection and focus tokens in [`docs/architecture/DESIGN_SYSTEM.md`](docs/architecture/DESIGN_SYSTEM.md); do not introduce per-console palettes or one-off theme overrides.
+- `web/src/appearance_tokens.css` is the sole owner of dark/light palette values. Legacy `--ems-*` names are compatibility aliases only; new or migrated components must use `--ems-ui-*` tokens or the documented semantic classes/data attributes. Do not add literal palette values, local light-mode overrides or selected-state colors to console/component stylesheets.
 
 ## 4. Version and release rules
 - Root `version.json` is the sole application-version authority: `version`, matching integer `sequence`, and independent positive `backend_build`.
