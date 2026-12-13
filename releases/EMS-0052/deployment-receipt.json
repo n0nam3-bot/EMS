@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0052-staffing-assignment-audit.zip",
+  "archive_sha256": "f7e446b898ecb5118c9735889c85ce3bb2d7001244c321b0b929afdf4f8932ab",
+  "github_run_attempt": "1",
+  "github_run_id": "49074307743",
+  "handoff_revision": 52,
+  "main_head_before_apply": "45f496522c5b62c182de974c4009db26aef0f80e",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-13T06:01:39+00:00",
+  "release_id": "EMS-0052",
+  "release_sequence": 52,
+  "requires_database": true,
+  "source_base_commit": "8bf023ed463606d4982598acc45cd477d40fd22d",
+  "title": "Staffing Assignment Audit Trail"
+}

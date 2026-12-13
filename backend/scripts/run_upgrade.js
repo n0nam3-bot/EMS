@@ -6,7 +6,7 @@ import { UPGRADE_SQL } from "./upgrade.js";
 import { UPGRADE_DISPATCH_SQL } from "./upgrade_dispatch.js";
 import { UPGRADE_PCR_CLINICAL_SQL } from "./upgrade_pcr_clinical.js";
 import { UPGRADE_PCR_KMS_SQL } from "./upgrade_pcr_kms.js";
-
+import { UPGRADE_STAFFING_AUDIT_SQL } from "./upgrade_staffing_audit.js";
 function getMigrationConnectionString() {
   const value = process.env.MIGRATION_DATABASE_URL;
   if (!value) throw new Error("MIGRATION_DATABASE_URL is required for a database upgrade.");
@@ -17,7 +17,6 @@ function getMigrationConnectionString() {
   }
   return value;
 }
-
 let client;
 let connected = false;
 let transactionOpen = false;
@@ -36,9 +35,10 @@ try {
   await client.query(UPGRADE_DISPATCH_SQL);
   await client.query(UPGRADE_PCR_CLINICAL_SQL);
   await client.query(UPGRADE_PCR_KMS_SQL);
+  await client.query(UPGRADE_STAFFING_AUDIT_SQL);
   await client.query("COMMIT");
   transactionOpen = false;
-  console.log("Database upgrade completed: core, dispatch, encrypted PCR clinical details and tenant-managed KMS committed together.");
+  console.log("Database upgrade completed: core, dispatch, encrypted PCR clinical details, tenant-managed KMS and staffing assignment audit committed together.");
 } catch (error) {
   if (connected && transactionOpen) {
     try {

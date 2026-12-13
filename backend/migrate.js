@@ -9,7 +9,7 @@ import { UPGRADE_SQL } from "./scripts/upgrade.js";
 import { UPGRADE_DISPATCH_SQL } from "./scripts/upgrade_dispatch.js";
 import { UPGRADE_PCR_CLINICAL_SQL } from "./scripts/upgrade_pcr_clinical.js";
 import { UPGRADE_PCR_KMS_SQL } from "./scripts/upgrade_pcr_kms.js";
-
+import { UPGRADE_STAFFING_AUDIT_SQL } from "./scripts/upgrade_staffing_audit.js";
 const MIGRATION_ORDER = [
   "ems_dispatch_core_schema.sql",
   "epcr_clinical_schema.sql",
@@ -20,7 +20,6 @@ const MIGRATION_ORDER = [
   "pcr_finalization_schema.sql",
   "audit_schema.sql",
 ];
-
 export async function applyMigrations(client, migrationsDir = "./migrations") {
   for (const file of MIGRATION_ORDER) {
     const filePath = path.join(migrationsDir, file);
@@ -42,6 +41,7 @@ export async function applyMigrations(client, migrationsDir = "./migrations") {
     ["upgrade (dispatch timeline)", UPGRADE_DISPATCH_SQL],
     ["upgrade (encrypted PCR clinical details)", UPGRADE_PCR_CLINICAL_SQL],
     ["upgrade (tenant-managed clinical KMS)", UPGRADE_PCR_KMS_SQL],
+    ["upgrade (staffing assignment audit)", UPGRADE_STAFFING_AUDIT_SQL],
   ];
   for (const [label, sql] of upgrades) {
     try {
@@ -55,7 +55,6 @@ export async function applyMigrations(client, migrationsDir = "./migrations") {
     }
   }
 }
-
 export async function ensureRuntimeRole(client, password) {
   if (!password) return { created: false, reason: "no password supplied" };
   const escaped = password.replace(/'/g, "''");
@@ -84,7 +83,6 @@ export async function ensureRuntimeRole(client, password) {
   END $$`);
   return { created: true };
 }
-
 async function migrate() {
   const client = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL || process.env.DATABASE_URL });
   await client.connect();
@@ -108,7 +106,6 @@ async function migrate() {
   }
   await client.end();
 }
-
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   migrate().catch((err) => {
     console.error("Unexpected migration error:", err);
