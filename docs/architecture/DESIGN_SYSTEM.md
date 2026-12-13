@@ -112,3 +112,17 @@ The `universal_theme_contract.test.js` suite guards palette completeness in both
 
 ## Selected controls
 Settings/Appearance options using `.is-selected`, Reports range buttons using `aria-pressed`, tabs using `aria-selected`, and other selected controls share the same `--ems-ui-selection-bg`, `--ems-ui-selection-fg` and `--ems-ui-selection-border` treatment. Do not add a console-specific selected palette.
+
+
+## EMS-0055 — Legacy selected controls and outline actions
+
+EMS-0054 made `appearance_tokens.css` the canonical palette owner, but three existing controls still bypassed the universal state contract. Dispatch map-style buttons and QA/QI status tabs rendered a legacy bright-blue fill with near-black inline text and did not expose a selected-state attribute. Dispatch Unit Board status options supplied an inline black text color that overrode the normal native-option rule. OPS `Switch vehicle` used legacy accent/border variables without an explicit surface.
+
+EMS-0055 closes those paths in the same canonical stylesheet rather than adding a second palette or per-console stylesheet:
+
+- The known legacy blue/near-black selected-button pair is mapped to `--ems-ui-selection-bg`, `--ems-ui-selection-fg` and `--ems-ui-selection-border`, so both themes use their accessible selected pair.
+- Native options enforce `--ems-ui-surface` and `--ems-ui-text-primary`, even when an old component has an inline `color` value.
+- The existing legacy accent-outline action pattern receives an explicit `--ems-ui-surface`, `--ems-ui-border` and `--ems-ui-link` treatment, with shared hover tokens.
+- `universal_theme_contract.test.js` reads the real Dispatch, QA/QI and OPS source and asserts those legacy patterns stay covered by the central rules.
+
+This is a narrowly scoped compatibility fix for confirmed legacy controls, not a claim that every old inline style in every console has been migrated. All new or touched selectable components must provide ARIA/data state and semantic token classes directly. New native options must not set inline foreground/background colors. Future source migrations should remove the compatibility selectors only after the component markup itself meets this contract. Route/vehicle/map data colors remain outside the application-chrome palette.

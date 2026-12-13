@@ -26,6 +26,7 @@ These are permanent working rules. The current project state is in [`HANDOFF.md`
 - Do not refactor working application code merely for cosmetic naming. Use the staged roadmap and dependency audit.
 - Theme-aware frontend UI must use the semantic color, surface, text, border, action, status, selection and focus tokens in [`docs/architecture/DESIGN_SYSTEM.md`](docs/architecture/DESIGN_SYSTEM.md); do not introduce per-console palettes or one-off theme overrides.
 - `web/src/appearance_tokens.css` is the sole owner of dark/light palette values. Legacy `--ems-*` names are compatibility aliases only; new or migrated components must use `--ems-ui-*` tokens or the documented semantic classes/data attributes. Do not add literal palette values, local light-mode overrides or selected-state colors to console/component stylesheets.
+- Every selectable tab, toggle, filter and map-style choice must expose its state with `aria-pressed`, `aria-selected`, or an equivalent documented semantic attribute; do not rely on inline fill/text colors alone. Native `<option>` elements must not set their own text color. Outline actions must declare both a semantic surface and a semantic foreground. The central compatibility rules in `appearance_tokens.css` are temporary bridges for existing legacy markup, not a pattern for new components.
 
 ## 4. Version and release rules
 - Root `version.json` is the sole application-version authority: `version`, matching integer `sequence`, and independent positive `backend_build`.

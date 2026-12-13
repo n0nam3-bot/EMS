@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0055-shared-control-state-fixes.zip",
+  "archive_sha256": "b1231bab1bb0fca6d2f5b0fe1da67eda19392b43ee001ec79f560316e1082b52",
+  "github_run_attempt": "1",
+  "github_run_id": "49139970998",
+  "handoff_revision": 55,
+  "main_head_before_apply": "4d4a1925026059c7c077765fb9fdbddd22da0734",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-13T17:24:19+00:00",
+  "release_id": "EMS-0055",
+  "release_sequence": 55,
+  "requires_database": false,
+  "source_base_commit": "b4896a1b8ab238cdebd79520299d15ac6fcf2690",
+  "title": "Shared Control State Fixes"
+}

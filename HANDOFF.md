@@ -1,4 +1,4 @@
-<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0054","release_sequence":54,"revision":54} -->
+<!-- EMS-HANDOFF-META {"format_version":1,"project_id":"n0nam3-bot/EMS","release_id":"EMS-0055","release_sequence":55,"revision":55} -->
 # EMS Handoff — Current Project State
 
 ## 0.1 Mandatory source verification
@@ -11,12 +11,11 @@ Before every task or release:
 
 The public repository is the source of truth. A failed Git clone is not a reason to request a ZIP, local Git, a plugin or repository access from the owner. The owner works through the GitHub web UI on a phone: provide one validated Protocol v3 ZIP for `uploads/`; do not require local Git, extraction or individual-file uploads. Do not commit to the repository on the owner's behalf.
 
-## 0.2 Applied baseline entering EMS-0054
-- EMS-0053 is the applied baseline at immutable `main` commit `3a937f0743883792c96eb3b5fe85c9bfa9e1b1b9`, subject `Apply EMS-0053 (validated EMS update)`, dated 2026-12-13 15:47:56 UTC.
-- Root `version.json` is EMS-0053, sequence 53, backend build 23. `.ems-project.json` records Protocol v3, HANDOFF revision 53, release state `applied`, and `requires_database: false`.
-- The current `main` HEAD at the time of this correction is upload-only commit `278d9a2805337904d8b2f32cadc5333639ff112d`; its parent `007994755f84518a83389d7cfb4ab3b3d9d7659f` also changes only the pending EMS-0054 ZIP. Neither upload commit changed application source; the applied source base remains `3a937f0743883792c96eb3b5fe85c9bfa9e1b1b9`.
-- EMS-0053 receipt: `releases/EMS-0053/deployment-receipt.json`; archive `EMS-0053-unified-theme-tokens.zip`, SHA-256 `722c5851c1e8a427bb5227a2bb261632e609416e4e5ba83df80ad364b2339ed5`.
-- The receipt records successful hosted backend/PostgreSQL 16 + PostGIS tests, web tests and production build. It does not alone prove the post-publication EMS CI run, Vercel Production alignment or live `/api/version`; these remain separate evidence states unless independently observed.
+## 0.2 Applied baseline entering EMS-0055
+- EMS-0054 is the applied baseline at immutable `main` commit `b4896a1b8ab238cdebd79520299d15ac6fcf2690`, subject `Apply EMS-0054 (validated EMS update)`, dated 2026-12-13 16:47:39 UTC.
+- Root `version.json` is EMS-0054, sequence 54, backend build 23. `.ems-project.json` records HANDOFF revision 54, Protocol v3 `merge_current`, release state `applied`, and `requires_database: false`.
+- EMS-0054 receipt: `releases/EMS-0054/deployment-receipt.json`; archive `EMS-0054-universal-theme-palette.zip`, SHA-256 `603e2334e24a3da017653eb16df013e0330e5870c647a44c809615e9f311b3a3`.
+- The receipt records successful hosted backend/PostgreSQL 16 + PostGIS tests, web tests and production build. It does not alone prove Vercel Production alignment, live `/api/version` or owner/browser acceptance; these remain separate evidence states unless independently observed.
 
 ## 0.3 EMS-0053 — Theme token foundation
 - EMS-0053 created `web/src/appearance_tokens.css`, `docs/architecture/DESIGN_SYSTEM.md`, and theme-token regression coverage. It fixed the New Call pin-picker panel and Reports response-time selected-state contrast.
@@ -32,9 +31,12 @@ The public repository is the source of truth. A failed Git clone is not a reason
 - This release changes no backend source, database schema, API, tenant policy, permission, account lifecycle or production data. `requires_database` is `false`; backend build remains 23. The hosted workflow must still run backend/PostGIS tests, all web tests and the production build before publication.
 
 ## 0.5 Visual acceptance and next work
-- R17 remains open until the owner rechecks all major consoles in Light and Dark modes at desktop and phone widths after EMS-0054 is published. Focus on Dispatch/New Call/map, Reports/date-range controls, Team, Units, Vehicles, Places, OPS, Schedule, PCR and shared dialogs/forms.
-- Acceptance should include normal, hover, selected/pressed, disabled, keyboard focus, error, loading and empty states where present. Confirm map geographic/status colors remain meaningful and are not flattened into generic UI colors.
-- Once the universal theme is accepted, continue dispatch lifecycle reliability, offline/retry/reconciliation and incident-to-field workflow as separate operational increments.
+- The owner checked EMS-0054 at desktop and phone widths and reported three concrete theme defects: (1) Dispatch map Standard/Dark selection and QA/QI selected tabs showed blue fill with unreadable/near-invisible text in Dark mode; (2) Dispatch Unit Board status dropdown options forced black text; (3) OPS `Switch vehicle` text was not distinguishable from its surface in Light mode.
+- Source inspection at EMS-0054 immutable HEAD confirmed the root patterns: Dispatch map and QA/QI selected buttons use inline `BLUE` fill plus `#06090D` foreground without semantic selected attributes; Dispatch UnitCard options set `style={{ color: "#000" }}`; OPS `Switch vehicle` uses legacy accent/border variable styling without an explicit theme surface.
+- EMS-0055 addresses those confirmed controls in the existing canonical `appearance_tokens.css`: legacy selected button pair -> semantic selection tokens; all native options -> semantic surface/text with `!important`; legacy accent-outline button -> explicit semantic surface, border, link and hover colors. The bridge creates no second palette and avoids operational map/vehicle markers.
+- R17 visual acceptance remains open until the owner rechecks Dispatch map Standard/Dark, QA/QI tabs, Dispatch Unit Board status options and OPS Switch vehicle in both themes at phone and desktop widths. Include normal, hover, selected, disabled and keyboard-focus states. Automated source tests do not replace visual browser acceptance.
+- Continue component-by-component migration only after confirmed issues; new tabs/toggles/filters must expose `aria-pressed`, `aria-selected` or equivalent state and use semantic token classes directly. Do not claim every historical component is migrated solely because a central palette exists.
+- After the theme acceptance gate, continue dispatch lifecycle reliability, offline/retry/reconciliation and incident-to-field workflow as separate operational increments.
 
 ## 0.6 Clinical, security and operational limits
 - EMS remains in development and is not approved for real patient or staff information. Use invented/demo data only. Do not claim live clinical readiness because a migration or CI succeeds.
@@ -54,14 +56,14 @@ The public repository is the source of truth. A failed Git clone is not a reason
 ## 1. Source navigation and known technical debt
 - Canonical design tokens and compatibility bridge: `web/src/appearance_tokens.css`, imported after the structural-only `web/src/appearance.css` from `web/src/main.jsx`.
 - Theme rules and semantic roles: `docs/architecture/DESIGN_SYSTEM.md`; permanent engineering constraint: `AGENTS.md` §3.
-- Theme regressions: `web/src/__tests__/appearance-theme-contract.test.js`, `web/src/__tests__/appearance_tokens.test.js` and `web/src/__tests__/universal_theme_contract.test.js`.
+- Theme regressions: `web/src/__tests__/appearance_tokens.test.js` and `web/src/__tests__/universal_theme_contract.test.js`; EMS-0055 checks Dispatch, QA/QI and OPS legacy control patterns in the latter.
 - `appearance.css` is now structural-only: it owns settings/shell layout, not a palette. All color declarations in it consume canonical `--ems-ui-*` tokens. `appearance_tokens.css` owns the palette and the centralized compatibility bridge.
 - `PROJECT_MAP.md`, `project-map.json`, `docs/README.md`, `docs/architecture/SOURCE_INVENTORY.md` and historical generated reference audits have older baselines. Treat them as navigation/history, not proof of a current whole-repository source audit. Refresh source navigation separately; do not delete or move paths based on old snapshots.
 
-## 2. EMS-0054 release package and verification
+## 2. Release packages and verification
 - Release: `EMS-0054-universal-theme-palette.zip`; schema v3; sequence 54; previous sequence 53; HANDOFF revision 54; `project_registry.mode: merge_current`; `requires_database: false`.
 - Source base: `3a937f0743883792c96eb3b5fe85c9bfa9e1b1b9`. `.ems-handoff-base.md` contains the exact current EMS-0053 HANDOFF metadata marker. The updater must preserve the full old HANDOFF at `releases/EMS-0054/HANDOFF-BEFORE-CLEANUP.md` before clean replacement.
-- Payload scope: update `web/src/appearance_tokens.css`, structural-only `web/src/appearance.css`, and the existing `web/src/__tests__/appearance-theme-contract.test.js`; create `web/src/__tests__/universal_theme_contract.test.js`; update `docs/architecture/DESIGN_SYSTEM.md`, `AGENTS.md`, `version.json`, `.ems-project.json` and `HANDOFF.md`. No deletions, migrations or workflow changes.
+- Payload scope: update `web/src/appearance_tokens.css` and structural-only `web/src/appearance.css`; create `web/src/__tests__/universal_theme_contract.test.js`; update `docs/architecture/DESIGN_SYSTEM.md`, `AGENTS.md`, `version.json`, `.ems-project.json` and `HANDOFF.md`. No deletions, migrations or workflow changes.
 - Local package checks include ZIP integrity, exact root member membership, schema-v3 fields, single-release sequence, manifest-to-payload SHA-256 checks and HANDOFF base-marker hash. Full Vitest, hosted PostgreSQL/PostGIS tests, production build, post-publication CI, Vercel Production and live `/api/version` remain to be verified by their respective gates.
 - No production DDL, permission changes, account resets or real-data operations are included.
 - Next action: upload the single ZIP directly to `uploads/` on `main`; do not manually dispatch the updater for this ordinary no-DDL release. Review the automatic candidate test/build results and publication before requesting visual acceptance.
@@ -78,3 +80,20 @@ The public repository is the source of truth. A failed Git clone is not a reason
 - Corrected the existing suite to inspect canonical dark/light palette and status values in `appearance_tokens.css`, while retaining its legacy bridge, form, map, Schedule and mobile checks.
 - Added `.ems-appearance-option.is-selected` to the shared token-driven selected-state selector so the Settings dialog uses the same selected fill, foreground and border as Reports and tabs.
 - This correction preserves the EMS-0054 release ID/sequence, EMS-0053 source base, no-DDL scope and HANDOFF revision 54. It does not weaken or delete the failed assertions. Hosted full-suite/build verification must be rerun before publication.
+
+
+### EMS-0055 — Shared control state fixes
+- Release: `EMS-0055-shared-control-state-fixes.zip`; schema v3; sequence 55; previous sequence 54; HANDOFF revision 55; `project_registry.mode: merge_current`; `requires_database: false`.
+- Source base is immutable `main` commit `b4896a1b8ab238cdebd79520299d15ac6fcf2690`. `.ems-handoff-base.md` contains the exact EMS-0054 metadata marker from the current HANDOFF. The updater must preserve the complete pre-cleanup HANDOFF at `releases/EMS-0055/HANDOFF-BEFORE-CLEANUP.md` before clean replacement.
+- Payload: update `web/src/appearance_tokens.css` and `web/src/__tests__/universal_theme_contract.test.js`; update `docs/architecture/DESIGN_SYSTEM.md`, `AGENTS.md`, `version.json`, `.ems-project.json` and `HANDOFF.md`. No new palette, per-console stylesheet, database migration, workflow change, permission change or backend build change.
+- Regression coverage inspects actual current source in `dispatch_console.jsx`, `qa_console.jsx` and `ops_console.jsx`; checks semantic selected-state mapping for Dispatch map/QA/QI, tokenized native option foreground/background for Unit Board options, and the explicit surface/foreground bridge for OPS Switch vehicle.
+- Package-local checks: manifest schema/sequence/base SHA, exact root ZIP members, payload SHA-256 values, HANDOFF base member/manifest digests, ZIP integrity and semantic-token-only declarations in the new compatibility rules. Full hosted Vitest, backend/PostGIS suite and production build must be observed in the automatic candidate preflight before publication. This no-DDL release does not require database approval.
+- No production patient/staff data, permission changes or real operational data are included. Continue using invented/demo data only.
+- Next action: upload the one ZIP directly to `uploads/` on `main`; let the normal upload-triggered Protocol v3 updater validate it. Do not manually dispatch the workflow for this ordinary no-DDL release.
+
+
+### EMS-0055 hosted test correction — CSS selector false positive
+- The first hosted EMS-0055 web-test run passed 197 of 198 tests. The sole failure was `universal_theme_contract.test.js`'s token-only bridge assertion.
+- The assertion searched raw CSS text, so it incorrectly interpreted legacy color text inside attribute selectors such as `[style*="color: #06090D"]` as a CSS property declaration. The CSS bridge declarations themselves use semantic `var(--ems-ui-*)` tokens.
+- Corrected the test to parse the bridge with the already-declared `postcss` development dependency and inspect CSS Declaration nodes only. It rejects literal hex/rgb/hsl color values in color-bearing declaration properties, while ignoring selector text. This strengthens the contract and does not weaken or remove assertions.
+- No application CSS, component behavior, release sequence, base commit, backend build, database scope, permission or account setting changed in this correction. The updated HANDOFF records this correction; the hosted full web suite and production build must be rerun before publication.

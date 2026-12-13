@@ -364,8 +364,9 @@ html[data-ems-theme] #root textarea::placeholder {
   opacity: 1;
 }
 html[data-ems-theme] #root option {
-  background-color: var(--ems-ui-surface);
-  color: var(--ems-ui-text-primary);
+  /* Inline legacy option colors must not defeat the active theme's contrast. */
+  background-color: var(--ems-ui-surface) !important;
+  color: var(--ems-ui-text-primary) !important;
 }
 html[data-ems-theme] #root input[type="checkbox"],
 html[data-ems-theme] #root input[type="radio"],
@@ -506,6 +507,33 @@ html[data-ems-theme] #root [data-state="active"] {
   background-color: var(--ems-ui-selection-bg) !important;
   border-color: var(--ems-ui-selection-border) !important;
   color: var(--ems-ui-selection-fg) !important;
+}
+
+/* EMS-0055: bridge known legacy controls into the universal semantic state system.
+ * Dispatch map-style and QA/QI tabs currently emit the same inline blue/near-black
+ * pair without aria-pressed. Normalize that legacy selected pair to the canonical
+ * theme-specific selection tokens until those components expose semantic state.
+ */
+html[data-ems-theme] #root button[style*="background-color: rgb(78, 161, 240)"][style*="color: rgb(6, 9, 13)"],
+html[data-ems-theme] #root button[style*="background-color: rgb(78, 161, 240)"][style*="color: #06090D"],
+html[data-ems-theme] #root button[style*="background-color: #4EA1F0"][style*="color: #06090D"] {
+  background-color: var(--ems-ui-selection-bg) !important;
+  border-color: var(--ems-ui-selection-border) !important;
+  color: var(--ems-ui-selection-fg) !important;
+}
+
+/* The OPS Switch vehicle action uses legacy accent/border variables but no
+ * explicit surface. Give that outline-action pattern a theme-aware surface and
+ * a foreground chosen for normal application chrome, not primary-action fill.
+ */
+html[data-ems-theme] #root button[style*="color: var(--ems-accent"][style*="1px solid var(--ems-border"] {
+  background-color: var(--ems-ui-surface) !important;
+  border-color: var(--ems-ui-border) !important;
+  color: var(--ems-ui-link) !important;
+}
+html[data-ems-theme] #root button[style*="color: var(--ems-accent"][style*="1px solid var(--ems-border"]:hover:not(:disabled) {
+  background-color: var(--ems-ui-hover-bg) !important;
+  color: var(--ems-ui-link-hover) !important;
 }
 
 /* High-visibility keyboard focus in both themes. */

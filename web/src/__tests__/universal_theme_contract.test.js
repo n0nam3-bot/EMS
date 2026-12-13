@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(resolve(process.cwd(), "src", "appearance_tokens.css"), "utf8");
 const appearanceCss = readFileSync(resolve(process.cwd(), "src", "appearance.css"), "utf8");
+const dispatchSource = readFileSync(resolve(process.cwd(), "src", "consoles", "dispatch_console.jsx"), "utf8");
+const qaSource = readFileSync(resolve(process.cwd(), "src", "consoles", "qa_console.jsx"), "utf8");
+const opsSource = readFileSync(resolve(process.cwd(), "src", "consoles", "ops_console.jsx"), "utf8");
 
 function themeBlock(theme) {
   const found = css.match(new RegExp(
@@ -114,5 +118,51 @@ describe("EMS universal theme contract", () => {
     expect(css).toContain('[role="tab"][aria-selected="true"]');
     expect(css).toContain("color: var(--ems-ui-selection-fg) !important;");
     expect(css).toContain("outline: 3px solid var(--ems-ui-focus-ring) !important;");
+  });
+
+
+  it("normalizes Dispatch map-style and QA/QI selected tabs to the shared selected pair", () => {
+    // These two legacy components currently render the same inline blue/near-black
+    // pair. The central bridge must replace it with the correct pair for each theme.
+    expect(dispatchSource).toContain('mapStyle === key ? BLUE : SUNKEN');
+    expect(qaSource).toContain('tab === k ? BLUE : SUNKEN');
+    expect(css).toContain('[style*="background-color: rgb(78, 161, 240)"]');
+    expect(css).toContain('background-color: var(--ems-ui-selection-bg) !important;');
+    expect(css).toContain('border-color: var(--ems-ui-selection-border) !important;');
+    expect(css).toContain('color: var(--ems-ui-selection-fg) !important;');
+  });
+
+  it("keeps Dispatch Unit Board dropdown options readable despite legacy inline black", () => {
+    expect(dispatchSource).toContain('style={{ color: "#000" }}');
+    expect(css).toContain('html[data-ems-theme] #root option {');
+    expect(css).toContain('background-color: var(--ems-ui-surface) !important;');
+    expect(css).toContain('color: var(--ems-ui-text-primary) !important;');
+  });
+
+  it("gives OPS Switch vehicle a theme-aware outline surface and readable foreground", () => {
+    expect(opsSource).toContain('Switch vehicle');
+    expect(opsSource).toContain('color: BLUE, border: `1px solid ${HAIRLINE}`');
+    expect(css).toContain('[style*="color: var(--ems-accent"][style*="1px solid var(--ems-border"]');
+    expect(css).toContain('color: var(--ems-ui-link) !important;');
+    expect(css).toContain('background-color: var(--ems-ui-surface) !important;');
+  });
+
+  it("keeps the EMS-0055 compatibility bridge token-only", () => {
+    const bridge = css.slice(css.indexOf("/* EMS-0055:"));
+    expect(bridge).toBeTruthy();
+
+    // Parse CSS declarations instead of searching raw source text. Legacy
+    // inline-style values may appear inside attribute selectors (for example,
+    // [style*="color: #06090D"]); those selector strings are not palette
+    // declarations and must not trigger this contract.
+    const colorProperties = /^(?:color|background|background-color|border(?:-(?:top|right|bottom|left))?(?:-color)?|outline(?:-color)?|box-shadow|text-shadow|fill|stroke|accent-color|caret-color)$/i;
+    const literalColor = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\(/i;
+    const literalColorDeclarations = [];
+    postcss.parse(bridge).walkDecls((declaration) => {
+      if (colorProperties.test(declaration.prop) && literalColor.test(declaration.value)) {
+        literalColorDeclarations.push(`${declaration.prop}: ${declaration.value}`);
+      }
+    });
+    expect(literalColorDeclarations).toEqual([]);
   });
 });
