@@ -4,24 +4,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DispatchReliability from "../DispatchReliability.jsx";
 
 const { getSnapshot } = vi.hoisted(() => ({ getSnapshot: vi.fn() }));
-
-vi.mock("../dispatch_reliability.js", () => ({
-  DISPATCH_RELIABILITY_EVENT: "ems:dispatch-reliability-test",
-  DISPATCH_STALE_AFTER_MS: 60_000,
-  getDispatchReliabilitySnapshot: getSnapshot,
-}));
+vi.mock("../dispatch_reliability.js", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    DISPATCH_RELIABILITY_EVENT: "ems:dispatch-reliability-test",
+    DISPATCH_STALE_AFTER_MS: 60_000,
+    getDispatchReliabilitySnapshot: getSnapshot,
+  };
+});
 
 function makeSnapshot() {
   const now = Date.now();
   return {
     pendingActions: 2,
+    lastActionStatus: null,
     reads: {
       incidents: { lastAttemptAt: now, lastSuccessAt: now, serverTime: new Date(now).toISOString() },
       units: { lastAttemptAt: now, lastSuccessAt: now, serverTime: new Date(now).toISOString() },
     },
   };
 }
-
 function dispatchMarkup() {
   return `
     <div class="dispatch-root">
@@ -34,7 +37,6 @@ function dispatchMarkup() {
     </div>
   `;
 }
-
 function mountDispatchShell() {
   const root = document.createElement("div");
   root.id = "root";
@@ -61,7 +63,6 @@ describe("Dispatch freshness status layout", () => {
 
     const status = await screen.findByRole("status", { name: /Dispatch data freshness/ });
     const controls = root.querySelector('[data-testid="dispatch-header-controls"]');
-
     expect(controls.contains(status)).toBe(true);
     expect(status.style.position).not.toBe("fixed");
     // This fixture has two pending writes, so the component must remain in
@@ -105,6 +106,20 @@ describe("Dispatch freshness status layout", () => {
     expect(status.textContent).toContain(label);
   });
 
+  it.each([
+    [{ kind: "connection", at: Date.now() }, "Action outcome uncertain"],
+    [{ kind: "reconciled", at: Date.now() }, "Action needs verification"],
+  ])("renders the explicit operational write outcome %s", async (lastActionStatus, expectedLabel) => {
+    const snapshot = makeSnapshot();
+    snapshot.pendingActions = 0;
+    snapshot.lastActionStatus = lastActionStatus;
+    getSnapshot.mockReturnValue(snapshot);
+    mountDispatchShell();
+    render(<DispatchReliability />);
+    const status = await screen.findByRole("status", { name: /Dispatch data freshness/ });
+    expect(status.textContent).toContain(expectedLabel);
+  });
+
   it("waits for the Dispatch header when the console mounts after the shell", async () => {
     const root = document.createElement("div");
     root.id = "root";
@@ -127,7 +142,6 @@ describe("Dispatch freshness status layout", () => {
     const replacement = document.createElement("div");
     replacement.dataset.testid = "dispatch-header-controls";
     replacement.className = "flex items-center gap-3 flex-wrap";
-
     act(() => {
       oldControls.replaceWith(replacement);
     });

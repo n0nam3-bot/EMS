@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import {
   DISPATCH_RELIABILITY_EVENT,
   DISPATCH_STALE_AFTER_MS,
+  getDispatchActionOutcomeMessage,
   getDispatchReliabilitySnapshot,
 } from "./dispatch_reliability.js";
 
@@ -61,19 +62,15 @@ export default function DispatchReliability() {
       setHeaderTarget(null);
       return undefined;
     }
-
     const root = document.getElementById("root") || document.body;
     const refreshTarget = () => {
       const nextTarget = findDispatchHeaderControls();
       setHeaderTarget((current) => (current === nextTarget ? current : nextTarget));
     };
-
     refreshTarget();
     const observer = new MutationObserver(refreshTarget);
     observer.observe(root, { childList: true, subtree: true });
-    return () => {
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, [active]);
 
   if (!active) return null;
@@ -81,43 +78,49 @@ export default function DispatchReliability() {
   const values = [reads.incidents, reads.units];
   const hasStarted = values.some((item) => Number.isFinite(item?.lastAttemptAt));
   if (!hasStarted || !headerTarget) return null; // Demo data has no server polling.
-
   const lastSuccesses = values.map((item) => item?.lastSuccessAt).filter(Number.isFinite);
   const allLoaded = lastSuccesses.length === 2;
   const oldestAt = allLoaded ? Math.min(...lastSuccesses) : null;
   const stale = oldestAt == null || now - oldestAt > DISPATCH_STALE_AFTER_MS;
   const hasRecentError = values.some((item) => item?.lastErrorAt && (!item.lastSuccessAt || item.lastErrorAt > item.lastSuccessAt));
+  const actionOutcome = getDispatchActionOutcomeMessage(snapshot.lastActionStatus, hasRecentError);
   let label = "Live data syncing";
   let detail = formatSyncTime(reads);
-  let background = "#203247";
-  let border = "#466581";
-  if (hasRecentError) {
+  let background = "var(--ems-ui-info-bg)";
+  let border = "var(--ems-ui-info-border)";
+  let indicator = "var(--ems-ui-info)";
+
+  if (actionOutcome) {
+    label = actionOutcome.label;
+    detail = actionOutcome.detail;
+    background = "var(--ems-ui-warning-bg)";
+    border = "var(--ems-ui-warning-border)";
+    indicator = "var(--ems-ui-warning)";
+  } else if (hasRecentError) {
     label = "Connection issue";
     detail = allLoaded ? `Showing last successful data · ${detail}` : "Waiting for the Dispatch API to respond";
-    background = "#4a2b20";
-    border = "#9b6245";
+    background = "var(--ems-ui-warning-bg)";
+    border = "var(--ems-ui-warning-border)";
+    indicator = "var(--ems-ui-warning)";
   } else if (stale) {
     label = "Dispatch data may be stale";
     detail = allLoaded ? detail : "Waiting for initial incident and unit data";
-    background = "#4a3b1c";
-    border = "#9c8248";
+    background = "var(--ems-ui-warning-bg)";
+    border = "var(--ems-ui-warning-border)";
+    indicator = "var(--ems-ui-warning)";
   } else if (Number.isFinite(snapshot.pendingActions) && snapshot.pendingActions > 0) {
-    // Fresh reads do not mean writes have finished. Keep the status in the
-    // syncing state until every in-flight Dispatch write has settled.
     label = "Live data syncing";
-    background = "#203247";
-    border = "#466581";
   } else {
     label = "Dispatch data live";
-    background = "#193a31";
-    border = "#397b66";
+    background = "var(--ems-ui-success-bg)";
+    border = "var(--ems-ui-success-border)";
+    indicator = "var(--ems-ui-success)";
   }
 
   const accessibleDetail = detail;
   const compactDetail = detail.startsWith("Last server sync ")
     ? `Last sync ${detail.slice("Last server sync ".length)}`
     : detail;
-
   return createPortal(
     <aside
       role="status"
@@ -137,7 +140,7 @@ export default function DispatchReliability() {
         border: `1px solid ${border}`,
         borderRadius: 8,
         background,
-        color: "#f3f6fa",
+        color: "var(--ems-ui-text-primary)",
         font: "11px/1.3 system-ui, sans-serif",
         verticalAlign: "middle",
       }}
@@ -150,11 +153,11 @@ export default function DispatchReliability() {
           width: 7,
           height: 7,
           borderRadius: "50%",
-          background: stale || hasRecentError ? "#f2bd62" : "#65d6a7",
+          background: indicator,
         }}
       />
       <span style={{ minWidth: 0, fontWeight: 700, overflowWrap: "anywhere" }}>{label}</span>
-      <span style={{ minWidth: 0, color: "#d7e0e9", overflowWrap: "anywhere" }}>{compactDetail}</span>
+      <span style={{ minWidth: 0, color: "var(--ems-ui-text-secondary)", overflowWrap: "anywhere" }}>{compactDetail}</span>
       {snapshot.pendingActions > 0 && (
         <span style={{ flex: "0 0 auto", fontWeight: 600 }}>
           Saving {snapshot.pendingActions}…

@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0056-dispatch-outcome-reconciliation.zip",
+  "archive_sha256": "37ac5e58cae2b281c93a88ecee1bd5b7da90cfdb19ec01a7ba0c4d5779e90893",
+  "github_run_attempt": "1",
+  "github_run_id": "49146471971",
+  "handoff_revision": 56,
+  "main_head_before_apply": "f18435a097e96d5e5d140fada5b2422696bea2ea",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-13T18:25:15+00:00",
+  "release_id": "EMS-0056",
+  "release_sequence": 56,
+  "requires_database": false,
+  "source_base_commit": "a4d21ef09705ec92dc0dd9e568a6e4f6f637b74a",
+  "title": "Dispatch Outcome Reconciliation"
+}
