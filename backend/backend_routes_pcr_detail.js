@@ -8,10 +8,8 @@ import { requireAuth, requireRole } from "./backend_auth.js";
 import { chartAccess } from "./backend_pcr_access.js";
 import { auditView } from "./backend_audit.js";
 import { getTenantClinicalKeyRotationStatus, rotateTenantClinicalKeyBatch, DEFAULT_ROTATION_BATCH_SIZE, MAX_ROTATION_BATCH_SIZE } from "./backend_pcr_key_rotation.js";
+import { configureTenantClinicalKms, getTenantClinicalEncryptionStatus, rotateTenantKmsDataKey, decryptTenantPcrClinicalDetails, encryptTenantPcrClinicalDetails } from "./backend_pcr_kms.js";
 import {
-  decryptPcrClinicalDetails,
-  encryptPcrClinicalDetails,
-  encryptionStatus,
   PcrClinicalIntegrityError,
   PcrEncryptionConfigurationError,
 } from "./backend_pcr_crypto.js";
@@ -43,8 +41,7 @@ const ASSESSMENT_FIELDS = Object.freeze({
 });
 
 function featureEnabled() {
-  const status = encryptionStatus();
-  return status.enabled && status.configured;
+  return process.env.EMS_PCR_CLINICAL_ENABLED === "true";
 }
 
 function normalizeSection(value, allowedFields, name) {
@@ -86,8 +83,8 @@ function normalizePayload(body) {
 
 function sendClinicalError(res, error) {
   if (error?.status) return res.status(error.status).json({ error: error.message });
-  if (error instanceof PcrEncryptionConfigurationError) {
-    return res.status(503).json({ error: "Encrypted clinical records are not enabled or their key configuration is unavailable." });
+  if (error instanceof PcrEncryptionConfigurationError || error?.code === "AWS_KMS_CONFIG" || error?.code === "AWS_KMS_REQUEST") {
+    return res.status(503).json({ error: "Encrypted clinical records are not enabled or the managed key service is unavailable." });
   }
   if (error instanceof PcrClinicalIntegrityError) {
     return res.status(503).json({ error: "The stored clinical record failed its integrity check. Access has been blocked; contact an administrator." });
@@ -194,6 +191,50 @@ router.post("/pcr/clinical-encryption/rotate", requireRole("it_admin"), async (r
   } catch (error) { sendClinicalError(res, error); }
 });
 
+// Tenant-managed KMS provisioning never accepts credentials from the browser.
+// The server uses deployment credentials; the request carries only a canonical
+// customer-managed key ARN and a separate explicit confirmation.
+router.get("/pcr/clinical-encryption/kms-status", requireRole("it_admin"), async (req, res) => {
+  if (!requireClinicalFeature(res)) return;
+  try {
+    const status = await withTenant(req.user.tenantId, async (client) => {
+      const result = await getTenantClinicalEncryptionStatus(client, req.user.tenantId);
+      await auditView(client, req.user, "tenant_clinical_kms_config", req.user.tenantId, {
+        resource: "clinical_kms_status", provider: result.provider, kmsConfigured: result.kmsConfigured,
+        activeVersion: result.activeVersion,
+      });
+      return result;
+    });
+    res.json({
+      provider: status.provider,
+      kmsConfigured: status.kmsConfigured,
+      kmsRegion: status.kmsRegion,
+      activeVersion: status.activeVersion,
+      configuredVersions: status.configuredVersions,
+      configured: status.configured,
+    });
+  } catch (error) { sendClinicalError(res, error); }
+});
+
+router.post("/pcr/clinical-encryption/kms/configure", requireRole("it_admin"), async (req, res) => {
+  if (!requireClinicalFeature(res)) return;
+  if (req.body?.confirm !== true) return res.status(400).json({ error: "Explicit confirmation is required to configure the tenant KMS key." });
+  if (typeof req.body?.keyArn !== "string" || req.body.keyArn.length > 256) return res.status(400).json({ error: "A valid AWS KMS customer-managed key ARN is required." });
+  try {
+    const result = await withTenant(req.user.tenantId, (client) => configureTenantClinicalKms(client, req.user.tenantId, req.user, req.body.keyArn));
+    res.status(201).json(result);
+  } catch (error) { sendClinicalError(res, error); }
+});
+
+router.post("/pcr/clinical-encryption/kms/rotate", requireRole("it_admin"), async (req, res) => {
+  if (!requireClinicalFeature(res)) return;
+  if (req.body?.confirm !== true) return res.status(400).json({ error: "Explicit confirmation is required to rotate the tenant KMS data key." });
+  try {
+    const result = await withTenant(req.user.tenantId, (client) => rotateTenantKmsDataKey(client, req.user.tenantId, req.user));
+    res.json(result);
+  } catch (error) { sendClinicalError(res, error); }
+});
+
 // The protected details resource is attached to the existing PCR id. Values
 // are decrypted only inside this crew-authorized, tenant-scoped request.
 router.get("/pcr/:id/clinical-details", chartAccess("edit"), async (req, res) => {
@@ -209,19 +250,21 @@ router.get("/pcr/:id/clinical-details", chartAccess("edit"), async (req, res) =>
         resource: "encrypted_clinical_details",
         revision: row?.revision ?? 0,
       });
+      const encryption = await getTenantClinicalEncryptionStatus(client, req.user.tenantId);
       if (!row) {
-        return { ...EMPTY_DETAILS, revision: 0, persisted: false, updatedAt: null };
+        return { ...EMPTY_DETAILS, revision: 0, persisted: false, updatedAt: null, encryptionConfigured: encryption.configured };
       }
-      const value = decryptPcrClinicalDetails(row.encrypted_payload, row.key_version, req.user.tenantId, req.params.id);
+      const value = await decryptTenantPcrClinicalDetails(client, row.encrypted_payload, row.key_version, req.user.tenantId, req.params.id);
       return {
         patient: value.patient,
         assessment: value.assessment,
         revision: row.revision,
         persisted: true,
         updatedAt: row.updated_at,
+        encryptionConfigured: encryption.configured,
       };
     });
-    res.json({ ...result, encryptionConfigured: true });
+    res.json(result);
   } catch (error) { sendClinicalError(res, error); }
 });
 
@@ -229,8 +272,6 @@ router.put("/pcr/:id/clinical-details", chartAccess("edit"), async (req, res) =>
   if (!requireClinicalFeature(res)) return;
   try {
     const { expectedRevision, value } = normalizePayload(req.body);
-    const { encryptedPayload, keyVersion } = encryptPcrClinicalDetails(value, req.user.tenantId, req.params.id);
-    const payloadHash = createHash("sha256").update(encryptedPayload).digest("hex");
     const result = await withTenant(req.user.tenantId, async (client) => {
       const current = (await client.query(
         `SELECT revision FROM pcr_clinical_details
@@ -240,6 +281,8 @@ router.put("/pcr/:id/clinical-details", chartAccess("edit"), async (req, res) =>
       if ((current?.revision ?? 0) !== expectedRevision) {
         return { conflict: true, currentRevision: current?.revision ?? 0 };
       }
+      const { encryptedPayload, keyVersion } = await encryptTenantPcrClinicalDetails(client, value, req.user.tenantId, req.params.id);
+      const payloadHash = createHash("sha256").update(encryptedPayload).digest("hex");
       const nextRevision = expectedRevision + 1;
       let updated;
       if (current) {

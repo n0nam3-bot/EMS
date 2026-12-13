@@ -6,6 +6,8 @@ import {
   encryptionStatus,
   PcrClinicalIntegrityError,
   PcrEncryptionConfigurationError,
+  encryptPcrClinicalDetailsWithMasterKey,
+  decryptPcrClinicalDetailsWithMasterKey,
 } from "../backend_pcr_crypto.js";
 
 const ENV_KEYS = [
@@ -108,4 +110,13 @@ test("missing, malformed or inactive encryption configuration fails closed", () 
   process.env.EMS_PCR_ENCRYPTION_KEY_V1 = "11".repeat(32);
   process.env.EMS_PCR_ENCRYPTION_ACTIVE_VERSION = "100";
   assert.throws(() => encryptPcrClinicalDetails(sample, tenantId, pcrId), PcrEncryptionConfigurationError);
+});
+
+test("KMS-unwrapped AES-256 data keys preserve the EMS-0048 clinical ciphertext contract", () => {
+  const masterKey = Buffer.alloc(32, 0x6b);
+  const encrypted = encryptPcrClinicalDetailsWithMasterKey(sample, tenantId, pcrId, 17, masterKey);
+  assert.equal(encrypted.keyVersion, 17);
+  assert.deepEqual(decryptPcrClinicalDetailsWithMasterKey(encrypted.encryptedPayload, 17, tenantId, pcrId, masterKey), sample);
+  assert.throws(() => decryptPcrClinicalDetailsWithMasterKey(encrypted.encryptedPayload, 17, tenantId, "another-pcr-id", masterKey), PcrClinicalIntegrityError);
+  masterKey.fill(0);
 });

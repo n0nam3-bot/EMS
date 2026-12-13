@@ -19,6 +19,8 @@ export default function PcrKeyManagementConsole({ session }) {
   const [rotating, setRotating] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [kmsKeyArn, setKmsKeyArn] = useState("");
+  const [kmsBusy, setKmsBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!live) return;
@@ -40,7 +42,7 @@ export default function PcrKeyManagementConsole({ session }) {
   async function rotateNextBatch() {
     if (!status || rotating || status.eligibleRecords < 1 || status.missingKeyVersions?.length) return;
     const approved = window.confirm(
-      `Re-encrypt up to ${status.batchSizeDefault || 25} non-finalized clinical records from older key versions to active key version ${status.activeVersion}? Finalized charts will not be changed. Keep every older key configured until status confirms retirement is safe.`
+      `Re-encrypt up to ${status.batchSizeDefault || 5} non-finalized clinical records from older key versions to active key version ${status.activeVersion}? Finalized charts will not be changed. Keep every older key configured until status confirms retirement is safe.`
     );
     if (!approved) return;
     setRotating(true);
@@ -49,7 +51,7 @@ export default function PcrKeyManagementConsole({ session }) {
     try {
       const result = await apiRequest(session, "POST", "/pcr/clinical-encryption/rotate", {
         confirm: true,
-        batchSize: status.batchSizeDefault || 25,
+        batchSize: status.batchSizeDefault || 5,
       });
       setStatus(result.status);
       setNotice(`${result.rotatedCount} record(s) re-encrypted in this batch. ${result.eligibleWorkComplete ? "No eligible non-finalized records remain." : "Additional eligible batches remain."} ${result.retirementSafe ? "No stored records reference an older key version." : "Older key versions must remain available."}`);
@@ -59,6 +61,36 @@ export default function PcrKeyManagementConsole({ session }) {
     } finally {
       setRotating(false);
     }
+  }
+
+  async function configureManagedKms() {
+    const keyArn = kmsKeyArn.trim();
+    if (!keyArn || kmsBusy) return;
+    const approved = window.confirm("Configure this tenant to use the selected immutable AWS KMS customer-managed key ARN? EMS will use server-side AWS credentials. Existing clinical records remain readable with their legacy key versions. This key assignment cannot be changed in this release.");
+    if (!approved) return;
+    setKmsBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest(session, "POST", "/pcr/clinical-encryption/kms/configure", { keyArn, confirm: true });
+      setKmsKeyArn("");
+      setNotice(`Tenant-managed AWS KMS is configured in ${result.region || "the configured AWS region"} at clinical key version V${result.activeVersion}. New clinical records will use the managed key.`);
+      await refresh();
+    } catch (requestError) {
+      setError(requestError.message || "Tenant KMS configuration failed. Existing encryption settings were not replaced.");
+    } finally { setKmsBusy(false); }
+  }
+
+  async function rotateManagedDataKey() {
+    if (!status?.kmsConfigured || kmsBusy) return;
+    const approved = window.confirm("Create the next tenant AES-256 clinical data-key version, wrapped by the existing AWS KMS customer-managed key? Older versions remain available for decryption. Existing non-finalized charts can then be re-encrypted in separate bounded batches. Finalized charts will not be changed.");
+    if (!approved) return;
+    setKmsBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest(session, "POST", "/pcr/clinical-encryption/kms/rotate", { confirm: true });
+      setNotice(`Managed data-key version V${result.activeVersion} is now active. Run the separate bounded chart-rotation batches to re-encrypt eligible records.`);
+      await refresh();
+    } catch (requestError) {
+      setError(requestError.message || "Managed data-key rotation failed. The previous version remains active.");
+    } finally { setKmsBusy(false); }
   }
 
   if (!live) {
@@ -97,7 +129,7 @@ export default function PcrKeyManagementConsole({ session }) {
             <div className="pcr-key-panel-heading">
               <div>
                 <h2>Key provider</h2>
-                <p>Current provider: environment-managed versioned keyring. No key material is displayed or sent to this browser.</p>
+                <p>Current provider: {status.provider}. No key material or AWS credentials are displayed or sent to this browser.</p>
               </div>
               <button type="button" onClick={refresh} disabled={loading || rotating}>Refresh</button>
             </div>
@@ -105,6 +137,7 @@ export default function PcrKeyManagementConsole({ session }) {
               <div><dt>Active write version</dt><dd>V{status.activeVersion}</dd></div>
               <div><dt>Configured versions</dt><dd>{status.configuredVersions?.length ? status.configuredVersions.map((v) => `V${v}`).join(", ") : "None"}</dd></div>
               <div><dt>Provider boundary</dt><dd>{status.provider}</dd></div>
+              <div><dt>Managed KMS</dt><dd>{status.kmsConfigured ? `Configured · ${status.kmsRegion || "AWS region"}` : "Not configured"}</dd></div>
             </dl>
           </section>
 
@@ -137,6 +170,23 @@ export default function PcrKeyManagementConsole({ session }) {
               </div>
             ) : <p className="pcr-key-muted">No encrypted clinical-detail records are stored for this tenant.</p>}
           </section>
+
+          {!status.kmsConfigured ? (
+            <section className="pcr-key-panel pcr-key-kms-panel">
+              <h2>Configure tenant-managed AWS KMS</h2>
+              <p>Provide an immutable ARN for an enabled, customer-managed symmetric AWS KMS key in the configured server AWS region. Aliases are not accepted. AWS credentials must be supplied to the EMS server environment; never enter them here.</p>
+              <label htmlFor="pcr-kms-key-arn">AWS KMS key ARN</label>
+              <input id="pcr-kms-key-arn" type="text" inputMode="text" autoComplete="off" spellCheck="false" maxLength={256} value={kmsKeyArn} onChange={(event) => setKmsKeyArn(event.target.value)} placeholder="arn:aws:kms:us-east-1:123456789012:key/…" disabled={kmsBusy || loading} />
+              <button className="pcr-key-primary" type="button" onClick={configureManagedKms} disabled={!kmsKeyArn.trim() || kmsBusy || loading}> {kmsBusy ? "Configuring…" : "Configure tenant KMS"} </button>
+              <p className="pcr-key-muted">The tenant KMS key assignment is immutable in this release. Key replacement requires a separately reviewed migration and backup plan.</p>
+            </section>
+          ) : (
+            <section className="pcr-key-panel pcr-key-rotation-panel">
+              <h2>Managed data-key lifecycle</h2>
+              <p>Create a new AES-256 data key wrapped by the tenant's existing AWS KMS customer-managed key. The old data-key envelopes are retained so existing records remain decryptable.</p>
+              <button className="pcr-key-primary" type="button" onClick={rotateManagedDataKey} disabled={kmsBusy || loading}>{kmsBusy ? "Working…" : "Create next managed data-key version"}</button>
+            </section>
+          )}
 
           <section className="pcr-key-panel pcr-key-rotation-panel">
             <div>

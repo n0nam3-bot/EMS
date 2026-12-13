@@ -1,4 +1,4 @@
-# PCR Clinical Encryption — Key Provider and Rotation (EMS-0050)
+# PCR Clinical Encryption — Key Provider, KMS and Rotation (EMS-0050/0051)
 
 ## Purpose
 
@@ -8,7 +8,7 @@ EMS-0050 adds a controlled key-provider boundary and a tenant-scoped, resumable 
 
 `backend/backend_pcr_key_provider.js` is the provider boundary. The provider shipped in EMS-0050 remains an environment-backed versioned keyring using `EMS_PCR_ENCRYPTION_KEY_V<n>` and `EMS_PCR_ENCRYPTION_ACTIVE_VERSION`. It validates 256-bit hexadecimal master-key material and exposes status containing version numbers only. Key bytes are returned only to the backend crypto module and are never returned by an API or sent to the browser.
 
-This is not a cloud KMS integration, HSM, key escrow, automated backup, or disaster-recovery service. `tenants.encryption_key_ref` remains unused. The provider boundary is intended to allow a separately reviewed KMS adapter to use that tenant alias in a later release without changing the existing ciphertext format. Do not describe EMS-0050 as managed cloud KMS.
+EMS-0050 alone is not a cloud KMS integration, HSM, key escrow, automated backup, or disaster-recovery service. The EMS-0051 candidate adds the separate AWS KMS envelope path documented in `PCR_CLINICAL_KMS.md`; it uses `tenants.encryption_key_ref` only after a tenant IT administrator configures a customer-managed key. EMS-0051 remains a candidate until hosted tests, approval and publication are complete. Do not describe EMS-0050 as managed cloud KMS or EMS-0051 as an operationally complete enterprise key-management/recovery service.
 
 The EMS-0048 ciphertext contract is preserved: AES-256-GCM, fresh 96-bit nonce, 128-bit authentication tag, tenant-derived HKDF-SHA256 key and tenant/PCR associated data. Existing V1 and V2 records remain readable; the versioned provider supports the existing schema's key-version range 1–99.
 
@@ -21,7 +21,9 @@ The IT-admin-only endpoints are:
 
 The tenant comes exclusively from the authenticated session and is enforced through `withTenant()` and existing forced RLS. The API returns version/count metadata only; it never returns patient data, ciphertext or key material. The UI is visible only to a tenant `it_admin`; the backend enforces the role independently.
 
-A rotation request is one atomic database transaction. It locks at most 50 eligible rows (`SKIP LOCKED`), decrypts each row using its recorded `key_version`, re-encrypts it under the active key version with a fresh nonce, updates only `encrypted_payload` and `key_version`, and writes a hash-chained metadata-only `audit_log` entry. It does not change the clinical `revision`, `updated_at`, `updated_by_user_id`, or clinical-detail event history. If decryption, re-encryption, audit insertion or the row update fails, the whole batch rolls back. Repeating a successful batch is safe; already-active rows are not selected again.
+An EMS-0050 environment-key rotation request was one atomic database transaction and locked at most 50 eligible rows (`SKIP LOCKED`), decrypts each row using its recorded `key_version`, re-encrypts it under the active key version with a fresh nonce, updates only `encrypted_payload` and `key_version`, and writes a hash-chained metadata-only `audit_log` entry. It does not change the clinical `revision`, `updated_at`, `updated_by_user_id`, or clinical-detail event history. If decryption, re-encryption, audit insertion or the row update fails, the whole batch rolls back. Repeating a successful batch is safe; already-active rows are not selected again.
+
+EMS-0051 KMS-aware data-key rotation uses smaller batches (default 5, maximum 10) to bound remote KMS calls. The KMS provider persists only KMS-encrypted data-key envelopes and uses an encryption context bound to EMS, purpose, tenant ID and key version. See `PCR_CLINICAL_KMS.md` for its separate migration and credential prerequisites.
 
 ## Finalized chart protection and retirement
 
@@ -41,8 +43,8 @@ If status reports a referenced old version as missing, rotation is blocked. Rest
 
 ## Limits and safety gates
 
-- No schema change or production DDL is required. The workflow uses the existing `pcr_clinical_details` table, RLS policies, runtime grants and audit log.
+- EMS-0050 itself required no schema change or production DDL. EMS-0051 is a separate database migration candidate that adds tenant KMS key-version storage, forced RLS, guarded functions and restricted runtime grants; it requires `requires_database:true` and separate explicit production approval after candidate tests.
 - This release does not encrypt the existing vitals, procedures, medications, disposition or narrative resources. Those need a separate data-model and migration plan.
-- No managed KMS/HSM, external escrow, automatic key provisioning, backup verification or disaster-recovery test is implemented.
+- EMS-0050 has no KMS. EMS-0051 proposes AWS KMS envelopes but has no workload identity, external escrow, independent envelope recovery, verified backup or disaster-recovery test; no real AWS smoke test has been run.
 - No signature/object-storage, NEMSIS validation/submission, billing, or clinical decision-support change is included.
 - The feature is not approval for real patient data or live clinical use. Security/privacy/regulatory review, managed KMS and tested recovery, end-to-end coverage of every clinical resource, operational acceptance and a separate go-live decision remain required.

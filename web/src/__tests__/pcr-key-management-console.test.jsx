@@ -13,16 +13,26 @@ describe("tenant clinical encryption key management", () => {
     expect(source).toContain("configuredVersions");
     expect(source).toContain("missingKeyVersions");
     expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|encryptedPayload|patientName|clinicalNarrative/);
-    expect(source).toContain("No key material is displayed or sent to this browser");
+    expect(source).toContain("No key material or AWS credentials are displayed or sent to this browser");
   });
 
   it("requires a deliberate confirmation before starting a bounded rotation batch", () => {
     expect(source).toContain("window.confirm(");
     expect(source).toContain('apiRequest(session, "POST", "/pcr/clinical-encryption/rotate"');
     expect(source).toContain("confirm: true");
-    expect(source).toContain("batchSize: status.batchSizeDefault || 25");
+    expect(source).toContain("batchSize: status.batchSizeDefault || 5");
     expect(route).toContain('req.body?.confirm !== true');
     expect(route).toContain("MAX_ROTATION_BATCH_SIZE");
+  });
+
+  it("provisions tenant KMS without collecting or persisting AWS credentials in the browser", () => {
+    expect(source).toContain("/pcr/clinical-encryption/kms/configure");
+    expect(source).toContain("/pcr/clinical-encryption/kms/rotate");
+    expect(source).toContain('id="pcr-kms-key-arn"');
+    expect(source).toContain("AWS credentials must be supplied to the EMS server environment");
+    expect(source).not.toMatch(/AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|secretAccessKey|accessKeyId/);
+    expect(route).toContain('req.body?.confirm !== true');
+    expect(route).toContain('requireRole("it_admin")');
   });
 
   it("keeps finalized records visible as protected old-key references", () => {

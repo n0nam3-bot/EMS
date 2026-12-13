@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0051-tenant-clinical-aws-kms-retry2.zip",
+  "archive_sha256": "c887b301f4bc3a09723f3e79a8113ecc3b9964467071d5ac25f5b46ebe13569f",
+  "github_run_attempt": "1",
+  "github_run_id": "49072796605",
+  "handoff_revision": 51,
+  "main_head_before_apply": "306ca9d62e2476c1c50e9f421d4f5ca4f5778bdc",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-13T05:42:52+00:00",
+  "release_id": "EMS-0051",
+  "release_sequence": 51,
+  "requires_database": true,
+  "source_base_commit": "15420245884b969b2beebbd84a4c1c96d6f605ae",
+  "title": "Tenant Clinical AWS KMS Envelope Encryption"
+}

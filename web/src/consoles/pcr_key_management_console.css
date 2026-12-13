@@ -49,3 +49,11 @@
 @media (max-width: 760px) { .pcr-key-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pcr-key-facts { grid-template-columns: 1fr; } }
 @media (max-width: 460px) { .pcr-key-counts { grid-template-columns: 1fr 1fr; gap: 8px; } .pcr-key-card { padding: 12px; } .pcr-key-panel { padding: 14px; } .pcr-key-panel-heading { flex-direction: column; } .pcr-key-primary { width: 100%; } }
 body[data-ems-theme="light"] .pcr-key-shell { --key-bg: var(--ems-page, #f5f7fa); --key-panel: var(--ems-panel, #ffffff); --key-border: var(--ems-border, #cbd5e1); --key-text: var(--ems-text, #162033); --key-muted: var(--ems-muted, #526174); }
+
+.pcr-key-kms-panel { display: grid; gap: 10px; }
+.pcr-key-kms-panel label { color: var(--key-muted); font-size: 13px; font-weight: 700; }
+.pcr-key-kms-panel input { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--key-border); border-radius: 8px; background: var(--key-bg); color: var(--key-text); font: inherit; }
+.pcr-key-kms-panel input:focus-visible { outline: 3px solid var(--key-accent); outline-offset: 2px; }
+.pcr-key-kms-panel input:disabled { opacity: .6; }
+.pcr-key-kms-panel .pcr-key-primary { margin-top: 2px; }
+.pcr-key-kms-panel .pcr-key-muted { margin: 0; }

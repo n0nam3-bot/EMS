@@ -1,6 +1,7 @@
 # EMS Source Inventory and Dependency Guide
-> **Current applied release state (verified 2026-12-12):** EMS-0049 is current at `98b2c515ba2c8f57c669fe3db09d4ce6a686eaf0` (sequence 49, HANDOFF revision 49, backend build 20). EMS-0049 is a documentation/navigation reconciliation with no application-code or database change; the runtime application-source baseline therefore remains the EMS-0048 apply commit `09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc`, whose receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight and a completed production database upgrade. Post-publication EMS CI #139 passed on that exact runtime-source apply commit.
-EMS-0048 added `backend/backend_pcr_crypto.js`, the idempotent `backend/scripts/upgrade_pcr_clinical.js` upgrade, encrypted clinical-details endpoints in `backend/backend_routes_pcr_detail.js`, and the clinical-details console `web/src/consoles/pcr_clinical_console.jsx`. Vercel Production/live `/api/version` remain independently unverified. The detailed wiring below retains its EMS-0018 baseline and EMS-0031 audit history; it is not a complete post-EMS-0048 dependency scan.
+> **Current applied source state (verified against immutable main patch):** EMS-0050 is applied at `a458ce5b113ad46084affcf9c8ffd232772680e1` (sequence 50, HANDOFF revision 50, backend build 21).
+Its receipt records successful candidate backend/PostgreSQL 16 + PostGIS tests, all web tests and production build; `requires_database:false`. Post-publication EMS CI on that exact commit, Vercel Production alignment and live `/api/version` remain separately unverified.
+EMS-0048 added the encrypted clinical-details resource and migration; EMS-0050 added the environment-backed key-provider and bounded rotation. EMS-0051 is a **candidate only** for tenant-specific AWS KMS envelope encryption and its production migration has not run. The detailed wiring below retains its EMS-0018 snapshot and EMS-0031 audit history; it is not a current whole-repository source scan.
 
 **Detailed wiring snapshot:** [`5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b`](https://github.com/n0nam3-bot/EMS/commit/5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b) — EMS-0018 apply commit (historical wiring only).
 
@@ -129,7 +130,7 @@ EMS-0027 published the Units path-only migration, preserving its location betwee
 - **Verified detailed wiring snapshot:** `server.js` imports/mounts 16 routers; `main.jsx` imports the browser shell/reliability helpers; `App.jsx` registers 11 consoles. This inventory is anchored to EMS-0018 and must be refreshed when source paths or registrations change.
 - **Latest published application-source audit:** EMS-0031 distinguishes production runtime, operations and tests, includes CSS/SCSS `@import` edges, verifies the canonical Inspections route and compatibility alias, and reports 173 files / 101 source modules / 104 dependency files / 196 resolved dependencies / 0 unresolved imports / 0 broken local Markdown links in [`audits/EMS-0031-reference-audit.md`](audits/EMS-0031-reference-audit.md). Earlier release reports remain immutable historical snapshots; these measurements predate EMS-0048.
 - **Manual review remains required:** computed/dynamic imports, runtime reflection, command wrappers, generated assets, SQL references and browser behavior.
-- **Next ePCR priorities after the EMS-0050 candidate:** a separately reviewed cloud KMS/HSM adapter using tenant key references, escrow/recovery and verified backup/restore; a governed approach for immutable finalized ciphertext; and a separate design for encrypting existing vitals, procedures, medications, disposition and narrative resources. EMS-0050 adds bounded rotation only for the existing encrypted clinical-details payload. Keep signatures/private storage, NEMSIS schema validation/submission and billing separate. Use invented data only.
+- **Next ePCR priorities after EMS-0051:** operational KMS workload identity/IAM, key custody and independent recovery/backup-restore drills; separately design encryption for existing vitals, procedures, medications, disposition and narrative resources; keep finalized ciphertext immutable. Keep signatures/private storage, NEMSIS schema validation/submission and billing separate. Use invented data only.
 
 
 ## EMS-0050 current source additions
@@ -150,3 +151,23 @@ The following files were added or extended by the EMS-0050 tenant clinical-key l
 | Shared version/health marker | `backend/server.js` | Serves `/version` from `publicEmsVersion()` and `/health` from `EMS_VERSION.backendBuild`; both use the validated root `version.json` backend build marker. |
 
 EMS-0050 reuses existing schema, forced RLS, runtime grants and audit_log. It has no database migration. Finalized PCR ciphertext remains on its original key version because the database trigger prohibits updates; all referenced old keys must remain available. `retirementSafe` covers live database rows only, not backups, exports, replicas or disaster-recovery copies.
+
+
+## EMS-0051 current candidate source additions
+
+This addendum describes paths in the EMS-0051 candidate tree; they are not yet part of the applied main source.
+
+| Area | Candidate path | Responsibility |
+|---|---|---|
+| AWS KMS protocol client | `backend/backend_aws_kms.js` | Server-only SigV4 JSON protocol calls, immutable CMK validation, tenant tag check, GenerateDataKey/Decrypt and fail-closed errors. Static AWS credentials only. |
+| Tenant envelope provider | `backend/backend_pcr_kms.js` | Tenant key reference, wrapped data-key lookup, encryption context, legacy-key compatibility, KMS provisioning and data-key activation. |
+| Version/legacy key checks | `backend/backend_pcr_key_provider.js`, `backend/backend_pcr_crypto.js` | Preserve EMS-0050 environment keys and AES-GCM/HKDF ciphertext format; reject setup when any referenced legacy version is unavailable. |
+| KMS-aware PCR detail routes | `backend/backend_routes_pcr_detail.js` | Existing chart-access read/write path plus IT-admin-only KMS status/configuration/rotation actions. |
+| KMS-aware batch rotation | `backend/backend_pcr_key_rotation.js` | Tenant-scoped bounded `SKIP LOCKED` batches; default 5/max 10 for KMS; finalized rows remain immutable. |
+| Database migration | `backend/scripts/upgrade_pcr_kms.js` | Idempotent tenant key-version schema, forced RLS, unique key assignment, immutable envelopes and guarded SECURITY DEFINER functions. |
+| Migration entrypoints | `backend/migrate.js`, `backend/scripts/run_upgrade.js` | Apply the migration after the EMS-0048 clinical schema in fresh and existing databases. |
+| Candidate tests | `backend/tests/aws-kms-client.test.js`, `backend/tests/pcr-kms-contract.test.js`, `backend/tests/pcr-clinical-kms-integration.test.js` | Mocked AWS protocol and disposable Postgres/PostGIS tenant/RLS/grant/rotation tests. Hosted PostGIS test remains required. |
+| Clinical Keys UI | `web/src/consoles/pcr_key_management_console.jsx`, `web/src/consoles/pcr_key_management_console.css`, `web/src/__tests__/pcr-key-management-console.test.jsx` | Tenant IT-admin-only KMS setup and key lifecycle controls; browser never receives AWS credentials or key material. |
+| KMS architecture | `docs/product/PCR_CLINICAL_KMS.md` | Candidate architecture, operating prerequisites, limits and acceptance gates. |
+
+EMS-0051 declares `requires_database:true`. Its candidate migration has not run in production; full hosted Postgres 16 + PostGIS tests, web tests and production build must pass before separate owner approval.

@@ -38,3 +38,10 @@ export function clinicalKeyProviderStatus(env = process.env) {
     activeKeyConfigured: Boolean(activeVersion && readClinicalMasterKey(activeVersion, env)),
   };
 }
+
+export function findMissingLegacyClinicalKeyVersions(recordVersions, configuredVersions) {
+  const configured = new Set((configuredVersions || []).map(Number));
+  return [...new Set((recordVersions || []).map(Number))]
+    .filter((version) => Number.isInteger(version) && version >= MIN_CLINICAL_KEY_VERSION && version <= MAX_CLINICAL_KEY_VERSION && !configured.has(version))
+    .sort((a, b) => a - b);
+}

@@ -5,6 +5,7 @@ import pg from "pg";
 import { UPGRADE_SQL } from "./upgrade.js";
 import { UPGRADE_DISPATCH_SQL } from "./upgrade_dispatch.js";
 import { UPGRADE_PCR_CLINICAL_SQL } from "./upgrade_pcr_clinical.js";
+import { UPGRADE_PCR_KMS_SQL } from "./upgrade_pcr_kms.js";
 
 function getMigrationConnectionString() {
   const value = process.env.MIGRATION_DATABASE_URL;
@@ -34,9 +35,10 @@ try {
   await client.query(UPGRADE_SQL);
   await client.query(UPGRADE_DISPATCH_SQL);
   await client.query(UPGRADE_PCR_CLINICAL_SQL);
+  await client.query(UPGRADE_PCR_KMS_SQL);
   await client.query("COMMIT");
   transactionOpen = false;
-  console.log("Database upgrade completed: core, dispatch and encrypted PCR clinical details committed together.");
+  console.log("Database upgrade completed: core, dispatch, encrypted PCR clinical details and tenant-managed KMS committed together.");
 } catch (error) {
   if (connected && transactionOpen) {
     try {

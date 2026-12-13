@@ -66,10 +66,9 @@ function associatedData(tenantId, pcrId) {
   return Buffer.from(`EMS-PCR-CLINICAL\u0000v1\u0000${tenantId}\u0000${pcrId}`, "utf8");
 }
 
-export function encryptPcrClinicalDetails(value, tenantId, pcrId) {
-  const version = activeVersion();
+function encryptWithMasterKey(value, tenantId, pcrId, version, masterKey) {
   const aad = associatedData(tenantId, pcrId);
-  const key = deriveTenantKey(requireKey(version), tenantId);
+  const key = deriveTenantKey(masterKey, tenantId);
   const nonce = randomBytes(NONCE_BYTES);
   const cipher = createCipheriv(ALGORITHM, key, nonce);
   cipher.setAAD(aad);
@@ -78,17 +77,16 @@ export function encryptPcrClinicalDetails(value, tenantId, pcrId) {
     cipher.final(),
   ]);
   const tag = cipher.getAuthTag();
+  key.fill(0);
   return { encryptedPayload: Buffer.concat([nonce, tag, ciphertext]), keyVersion: version };
 }
 
-export function decryptPcrClinicalDetails(encryptedPayload, keyVersion, tenantId, pcrId) {
+function decryptWithMasterKey(encryptedPayload, version, tenantId, pcrId, masterKey) {
   if (!Buffer.isBuffer(encryptedPayload) || encryptedPayload.length <= NONCE_BYTES + TAG_BYTES) {
     throw new PcrClinicalIntegrityError();
   }
-  const version = Number(keyVersion);
-  if (!Number.isInteger(version) || version < 1 || version > 99) throw new PcrClinicalIntegrityError();
+  const key = deriveTenantKey(masterKey, tenantId);
   const aad = associatedData(tenantId, pcrId);
-  const key = deriveTenantKey(requireKey(version), tenantId);
   const nonce = encryptedPayload.subarray(0, NONCE_BYTES);
   const tag = encryptedPayload.subarray(NONCE_BYTES, NONCE_BYTES + TAG_BYTES);
   const ciphertext = encryptedPayload.subarray(NONCE_BYTES + TAG_BYTES);
@@ -103,5 +101,36 @@ export function decryptPcrClinicalDetails(encryptedPayload, keyVersion, tenantId
   } catch (error) {
     if (error instanceof PcrEncryptionConfigurationError) throw error;
     throw new PcrClinicalIntegrityError();
+  } finally {
+    key.fill(0);
   }
+}
+
+export function encryptPcrClinicalDetailsWithMasterKey(value, tenantId, pcrId, version, masterKey) {
+  if (!Buffer.isBuffer(masterKey) || masterKey.length !== 32 || !Number.isInteger(version) || version < 1 || version > 99) {
+    throw new PcrEncryptionConfigurationError("The clinical encryption key is unavailable.");
+  }
+  return encryptWithMasterKey(value, tenantId, pcrId, version, masterKey);
+}
+
+export function decryptPcrClinicalDetailsWithMasterKey(encryptedPayload, version, tenantId, pcrId, masterKey) {
+  if (!Buffer.isBuffer(masterKey) || masterKey.length !== 32 || !Number.isInteger(Number(version)) || Number(version) < 1 || Number(version) > 99) {
+    throw new PcrEncryptionConfigurationError("The clinical encryption key is unavailable.");
+  }
+  return decryptWithMasterKey(encryptedPayload, Number(version), tenantId, pcrId, masterKey);
+}
+
+export function encryptPcrClinicalDetails(value, tenantId, pcrId) {
+  const version = activeVersion();
+  const masterKey = requireKey(version);
+  try { return encryptWithMasterKey(value, tenantId, pcrId, version, masterKey); }
+  finally { masterKey.fill(0); }
+}
+
+export function decryptPcrClinicalDetails(encryptedPayload, keyVersion, tenantId, pcrId) {
+  const version = Number(keyVersion);
+  if (!Number.isInteger(version) || version < 1 || version > 99) throw new PcrClinicalIntegrityError();
+  const masterKey = requireKey(version);
+  try { return decryptWithMasterKey(encryptedPayload, version, tenantId, pcrId, masterKey); }
+  finally { masterKey.fill(0); }
 }

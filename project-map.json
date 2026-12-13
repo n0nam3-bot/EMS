@@ -136,7 +136,27 @@
     "backend/routes/inspections.routes.js",
     "backend/tests/inspections-router-module-location.test.js",
     "docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md",
-    "docs/architecture/audits/EMS-0031-reference-audit.md"
+    "docs/architecture/audits/EMS-0031-reference-audit.md",
+    "backend/backend_pcr_crypto.js",
+    "backend/backend_pcr_key_provider.js",
+    "backend/backend_pcr_key_rotation.js",
+    "backend/backend_aws_kms.js",
+    "backend/backend_pcr_kms.js",
+    "backend/scripts/upgrade_pcr_clinical.js",
+    "backend/scripts/upgrade_pcr_kms.js",
+    "backend/tests/pcr-clinical-crypto.test.js",
+    "backend/tests/pcr-clinical-key-rotation.test.js",
+    "backend/tests/aws-kms-client.test.js",
+    "backend/tests/pcr-clinical-kms-integration.test.js",
+    "backend/tests/pcr-kms-contract.test.js",
+    "web/src/consoles/pcr_clinical_console.jsx",
+    "web/src/consoles/pcr_clinical_console.css",
+    "web/src/consoles/pcr_key_management_console.jsx",
+    "web/src/consoles/pcr_key_management_console.css",
+    "web/src/__tests__/pcr-key-management-console.test.jsx",
+    "docs/product/PCR_CLINICAL_RECORD_FOUNDATION.md",
+    "docs/product/PCR_CLINICAL_KEY_ROTATION.md",
+    "docs/product/PCR_CLINICAL_KMS.md"
   ],
   "features": [
     {
@@ -236,6 +256,8 @@
         "backend/scripts/upgrade.js",
         "backend/scripts/upgrade_dispatch.js",
         "backend/scripts/run_upgrade.js",
+        "backend/scripts/upgrade_pcr_clinical.js",
+        "backend/scripts/upgrade_pcr_kms.js",
         ".github/workflows/update-and-setup.yml",
         ".github/workflows/ci.yml",
         "vercel.json"
@@ -252,6 +274,10 @@
         "DEPLOYMENT.md",
         "docs/README.md",
         "docs/product/PRODUCT_OVERVIEW.md",
+        "docs/product/COMPETITIVE_CAPABILITY_ROADMAP.md",
+        "docs/product/PCR_CLINICAL_RECORD_FOUNDATION.md",
+        "docs/product/PCR_CLINICAL_KEY_ROTATION.md",
+        "docs/product/PCR_CLINICAL_KMS.md",
         "docs/architecture/SYSTEM_OVERVIEW.md",
         "docs/architecture/INVARIANTS.md",
         "docs/architecture/TARGET_ARCHITECTURE.md",
@@ -285,9 +311,13 @@
         "backend/tests/units-router-module-location.test.js",
         "docs/architecture/audits/EMS-0027-reference-audit.md",
         "docs/architecture/audits/EMS-0029-reference-audit.md",
+        "docs/architecture/FACILITIES_ROUTER_MIGRATION_REVIEW.md",
+        "docs/architecture/audits/EMS-0030-reference-audit.md",
+        "backend/routes/inspections.routes.js",
+        "backend/tests/inspections-router-module-location.test.js",
         "docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md",
         "docs/architecture/audits/EMS-0031-reference-audit.md",
-        "backend/tests/inspections-router-module-location.test.js"
+        "docs/architecture/SOURCE_INVENTORY.md"
       ]
     },
     {
@@ -321,6 +351,11 @@
         "backend/backend_routes_pcr.js",
         "backend/backend_routes_pcr_detail.js",
         "backend/backend_routes_audit.js",
+        "backend/backend_pcr_crypto.js",
+        "backend/backend_pcr_key_provider.js",
+        "backend/backend_pcr_key_rotation.js",
+        "backend/backend_aws_kms.js",
+        "backend/backend_pcr_kms.js",
         "backend/tests/incident-router-module-location.test.js",
         "backend/routes/fleet.routes.js",
         "backend/tests/schedule-api.test.js",
@@ -334,7 +369,11 @@
         "backend/routes/inspections.routes.js",
         "backend/tests/inspections-router-module-location.test.js",
         "docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md",
-        "docs/architecture/audits/EMS-0031-reference-audit.md"
+        "docs/architecture/audits/EMS-0031-reference-audit.md",
+        "backend/scripts/upgrade_pcr_kms.js",
+        "backend/tests/aws-kms-client.test.js",
+        "backend/tests/pcr-clinical-kms-integration.test.js",
+        "backend/tests/pcr-kms-contract.test.js"
       ]
     },
     {
@@ -357,6 +396,8 @@
         "web/src/consoles/schedule_console.jsx",
         "web/src/consoles/field_unit_console.jsx",
         "web/src/consoles/epcr_charting.jsx",
+        "web/src/consoles/pcr_clinical_console.jsx",
+        "web/src/consoles/pcr_key_management_console.jsx",
         "web/src/consoles/qa_console.jsx",
         "web/src/consoles/reports_console.jsx",
         "web/src/consoles/audit_console.jsx",
@@ -366,7 +407,9 @@
         "web/src/consoles/call_form.jsx",
         "web/src/consoles/map_kit.jsx",
         "web/src/components/ems_version.jsx",
-        "web/src/components/release_manager.jsx"
+        "web/src/components/release_manager.jsx",
+        "web/src/__tests__/pcr-key-management-console.test.jsx",
+        "web/src/consoles/pcr_key_management_console.css"
       ]
     },
     {
@@ -409,7 +452,8 @@
         "backend/routes/inspections.routes.js",
         "backend/tests/inspections-router-module-location.test.js",
         "docs/architecture/INSPECTIONS_ROUTER_MIGRATION_REVIEW.md",
-        "docs/architecture/audits/EMS-0031-reference-audit.md"
+        "docs/architecture/audits/EMS-0031-reference-audit.md",
+        "docs/product/PCR_CLINICAL_KMS.md"
       ]
     },
     {
