@@ -4,9 +4,10 @@
 import express from "express";
 import { createHash } from "node:crypto";
 import { withTenant } from "./backend_db.js";
-import { requireAuth } from "./backend_auth.js";
+import { requireAuth, requireRole } from "./backend_auth.js";
 import { chartAccess } from "./backend_pcr_access.js";
 import { auditView } from "./backend_audit.js";
+import { getTenantClinicalKeyRotationStatus, rotateTenantClinicalKeyBatch, DEFAULT_ROTATION_BATCH_SIZE, MAX_ROTATION_BATCH_SIZE } from "./backend_pcr_key_rotation.js";
 import {
   decryptPcrClinicalDetails,
   encryptPcrClinicalDetails,
@@ -153,6 +154,43 @@ router.put("/pcr/:id/disposition", chartAccess("edit"), async (req, res) => {
       )
     );
     res.json(result.rows[0]);
+  } catch (error) { sendClinicalError(res, error); }
+});
+
+
+// Key lifecycle controls are deliberately separate from chart editing. Only
+// the tenant's IT administrator can inspect status or start one bounded batch.
+// The tenant identity always comes from the authenticated session.
+router.get("/pcr/clinical-encryption/rotation-status", requireRole("it_admin"), async (req, res) => {
+  if (!requireClinicalFeature(res)) return;
+  try {
+    const status = await withTenant(req.user.tenantId, async (client) => {
+      const result = await getTenantClinicalKeyRotationStatus(client, req.user.tenantId);
+      await auditView(client, req.user, "pcr_clinical_details", null, {
+        resource: "clinical_key_rotation_status",
+        pendingRotationRecords: result.pendingRotationRecords,
+        protectedFinalizedRecords: result.protectedFinalizedRecords,
+      });
+      return result;
+    });
+    res.json(status);
+  } catch (error) { sendClinicalError(res, error); }
+});
+
+router.post("/pcr/clinical-encryption/rotate", requireRole("it_admin"), async (req, res) => {
+  if (!requireClinicalFeature(res)) return;
+  if (req.body?.confirm !== true) {
+    return res.status(400).json({ error: "Explicit confirmation is required to rotate the next bounded batch." });
+  }
+  const requestedBatchSize = req.body?.batchSize ?? DEFAULT_ROTATION_BATCH_SIZE;
+  if (!Number.isInteger(requestedBatchSize) || requestedBatchSize < 1 || requestedBatchSize > MAX_ROTATION_BATCH_SIZE) {
+    return res.status(400).json({ error: `batchSize must be an integer from 1 to ${MAX_ROTATION_BATCH_SIZE}.` });
+  }
+  try {
+    const result = await withTenant(req.user.tenantId, (client) =>
+      rotateTenantClinicalKeyBatch(client, req.user.tenantId, req.user, requestedBatchSize)
+    );
+    res.json(result);
   } catch (error) { sendClinicalError(res, error); }
 });
 

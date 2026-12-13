@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { activeClinicalKeyVersion, configuredClinicalKeyVersions, readClinicalMasterKey } from "./backend_pcr_key_provider.js";
 
 const ALGORITHM = "aes-256-gcm";
 const NONCE_BYTES = 12;
@@ -20,40 +21,35 @@ export class PcrClinicalIntegrityError extends Error {
   }
 }
 
-function readKey(version) {
-  const value = process.env[`EMS_PCR_ENCRYPTION_KEY_V${version}`] || "";
-  if (!/^[0-9a-f]{64}$/i.test(value)) return null;
-  return Buffer.from(value, "hex");
+function activeVersion() {
+  const version = activeClinicalKeyVersion();
+  if (!version) throw new PcrEncryptionConfigurationError("The active clinical encryption key version is invalid.");
+  return version;
 }
 
-function activeVersion() {
-  const raw = process.env.EMS_PCR_ENCRYPTION_ACTIVE_VERSION || "1";
-  if (!/^[12]$/.test(raw)) throw new PcrEncryptionConfigurationError("The active clinical encryption key version is invalid.");
-  return Number(raw);
+function requireKey(version) {
+  const key = readClinicalMasterKey(Number(version));
+  if (!key) throw new PcrEncryptionConfigurationError(`Clinical encryption key version ${version} is unavailable.`);
+  return key;
 }
 
 export function encryptionStatus() {
   let active = null;
   try { active = activeVersion(); } catch { /* report unavailable without exposing configuration */ }
-  const configuredVersions = [1, 2].filter((version) => Boolean(readKey(version)));
+  const configuredVersions = configuredClinicalKeyVersions();
   return {
     enabled: process.env.EMS_PCR_CLINICAL_ENABLED === "true",
-    configured: Boolean(active && readKey(active)),
+    configured: Boolean(active && configuredVersions.includes(active)),
     activeVersion: active,
     configuredVersions,
+    provider: "environment-versioned-keyring",
   };
-}
-
-function requireKey(version) {
-  const key = readKey(version);
-  if (!key) throw new PcrEncryptionConfigurationError(`Clinical encryption key version ${version} is unavailable.`);
-  return key;
 }
 
 function deriveTenantKey(masterKey, tenantId) {
   if (typeof tenantId !== "string" || !tenantId) throw new PcrClinicalIntegrityError("The clinical record context is invalid.");
-  // Each tenant receives a domain-separated AES key derived from the active
-  // master version. Tenant IDs are public context, not secret key material.
+  // Preserve the EMS-0048 derivation contract so every existing ciphertext
+  // remains decryptable with the same key version and tenant context.
   return Buffer.from(hkdfSync(
     "sha256",
     masterKey,
@@ -89,8 +85,10 @@ export function decryptPcrClinicalDetails(encryptedPayload, keyVersion, tenantId
   if (!Buffer.isBuffer(encryptedPayload) || encryptedPayload.length <= NONCE_BYTES + TAG_BYTES) {
     throw new PcrClinicalIntegrityError();
   }
+  const version = Number(keyVersion);
+  if (!Number.isInteger(version) || version < 1 || version > 99) throw new PcrClinicalIntegrityError();
   const aad = associatedData(tenantId, pcrId);
-  const key = deriveTenantKey(requireKey(Number(keyVersion)), tenantId);
+  const key = deriveTenantKey(requireKey(version), tenantId);
   const nonce = encryptedPayload.subarray(0, NONCE_BYTES);
   const tag = encryptedPayload.subarray(NONCE_BYTES, NONCE_BYTES + TAG_BYTES);
   const ciphertext = encryptedPayload.subarray(NONCE_BYTES + TAG_BYTES);
@@ -102,7 +100,8 @@ export function decryptPcrClinicalDetails(encryptedPayload, keyVersion, tenantId
     const parsed = JSON.parse(plaintext);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid payload shape");
     return parsed;
-  } catch {
+  } catch (error) {
+    if (error instanceof PcrEncryptionConfigurationError) throw error;
     throw new PcrClinicalIntegrityError();
   }
 }

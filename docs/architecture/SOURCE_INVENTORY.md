@@ -1,5 +1,5 @@
 # EMS Source Inventory and Dependency Guide
-> **Current applied source state (verified 2026-12-12):** EMS-0048 is applied at `09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc` (sequence 48, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight and a completed production database upgrade; post-publication EMS CI #139 passed on the exact apply commit.
+> **Current applied release state (verified 2026-12-12):** EMS-0049 is current at `98b2c515ba2c8f57c669fe3db09d4ce6a686eaf0` (sequence 49, HANDOFF revision 49, backend build 20). EMS-0049 is a documentation/navigation reconciliation with no application-code or database change; the runtime application-source baseline therefore remains the EMS-0048 apply commit `09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc`, whose receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight and a completed production database upgrade. Post-publication EMS CI #139 passed on that exact runtime-source apply commit.
 EMS-0048 added `backend/backend_pcr_crypto.js`, the idempotent `backend/scripts/upgrade_pcr_clinical.js` upgrade, encrypted clinical-details endpoints in `backend/backend_routes_pcr_detail.js`, and the clinical-details console `web/src/consoles/pcr_clinical_console.jsx`. Vercel Production/live `/api/version` remain independently unverified. The detailed wiring below retains its EMS-0018 baseline and EMS-0031 audit history; it is not a complete post-EMS-0048 dependency scan.
 
 **Detailed wiring snapshot:** [`5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b`](https://github.com/n0nam3-bot/EMS/commit/5cc0a82e2832fe3ee06fea71c79c9caaccc9cc5b) — EMS-0018 apply commit (historical wiring only).
@@ -50,7 +50,7 @@ web/index.html
 | Platform | `web/src/consoles/platform_console.jsx` |
 Shared UI modules directly imported by `App.jsx` include `call_form.jsx` (CallDraftTray), `api.js` and `components/ems_version.jsx`. Dispatch's map/address helper is `consoles/map_kit.jsx`. Company and Platform version displays read the same `/api/version`. The legacy Release Manager component remains in source but is abandoned/dormant and is not an application-version authority or deployment path.
 ## 2. Backend startup and route registration
-`backend/server.js` is the backend composition root. It creates the Express app, configures request timestamps and JSON handling, enforces database-isolation checks, attaches Socket.IO in non-Vercel environments, publishes `/version` and `/health`, then mounts the API routers under `/api`.
+`backend/server.js` is the backend composition root. It creates the Express app, configures request timestamps and JSON handling, enforces database-isolation checks, attaches Socket.IO in non-Vercel environments, publishes `/version` and `/health` from the shared `backend/backend_version.js` / root `version.json` authority, then mounts the API routers under `/api`.
 The following table documents the 16-router EMS-0018 source snapshot and is intentionally historical. Current route paths are reconciled in `PROJECT_MAP.md` and the release-specific audit. EMS-0023, EMS-0024, EMS-0026 and EMS-0027 established canonical Incident, Fleet, Schedule and Units paths.
 EMS-0029 moved Compliance to `backend/routes/compliance.routes.js`, retaining its established registration position after Units and before PCR; EMS-0030 and EMS-0031 then moved Facilities and Inspections while preserving their registration slots.
 | Route module | Responsibility recorded by source/docs |
@@ -75,7 +75,7 @@ EMS-0029 moved Compliance to `backend/routes/compliance.routes.js`, retaining it
 ## 3. Shared backend services and boundaries
 | Module | Observed responsibility / consumers |
 |---|---|
-| `backend/server.js` | Express bootstrap, middleware, route registration, public health/version routes and error boundary. |
+| `backend/server.js` | Express bootstrap, middleware, route registration, public health/version routes and error boundary. `/health` reads `EMS_VERSION.backendBuild`; `/version` reads `publicEmsVersion()` from the same validated root `version.json` authority. |
 | `backend/backend_db.js` | PostgreSQL pool, transaction/tenant context and RLS-facing database access. |
 | `backend/backend_auth.js` | Authentication, session and role middleware used by route modules. |
 | `backend/backend_mfa.js` | Authenticator MFA and recovery implementation. |
@@ -85,7 +85,7 @@ EMS-0029 moved Compliance to `backend/routes/compliance.routes.js`, retaining it
 | `backend/backend_audit.js` | Audit-view/denied-action helpers used by audit-sensitive route modules. |
 | `backend/backend_pcr_access.js` | PCR chart access/status/clinical-level decisions shared by ePCR routes. |
 | `backend/backend_pcr_crypto.js` | EMS-0048 AES-256-GCM/HKDF encryption and versioned environment-key loading for encrypted PCR clinical details; this is not managed per-tenant KMS. |
-| `backend/backend_version.js` | Imports and validates root `version.json`; supplies public `/api/version` metadata. |
+| `backend/backend_version.js` | Imports and validates root `version.json`; supplies public `/api/version` metadata and the `EMS_VERSION.backendBuild` marker consumed by `/health`. |
 | `backend/platform_release_manager.js` | Legacy/dormant Release Manager and GitHub App/deployment coordination; not used for version selection in the shared deployment. |
 These are shared services, not independent HTTP routers. Do not rename or relocate them based only on filename or because their imports are indirect.
 ## 4. Tests, build and repository guardrails
@@ -113,10 +113,10 @@ These are candidates for later work, not automatic rename/delete instructions.
 | `web/src/EMSChromeEnhancements.jsx` | Active shell enhancer, but the name does not communicate its precise scope. | Inspect component responsibilities and all references before considering a name or split. |
 | `web/src/DispatchReliability.jsx` and `web/src/dispatch_reliability.js` | Both are active and imported by `main.jsx`; one is the React UI component and the other installs reliability/fetch instrumentation. Similar names do not mean duplicate implementations. | Keep both until contracts and tests are documented; consider clearer component/service naming only with reference proof. |
 | `web/src/appearance.css` and `web/src/appearance_light_fixes.css` | Both are active stylesheets; the supplemental file contains Light-mode overrides. | Consolidate only after selector ownership is mapped and Dark/Light browser regression coverage exists. |
-| `web/src/App.jsx` | Central session/navigation composition and all 11 view registrations. | Consider extracting session/navigation/view registry in a later module-boundary phase; keep role visibility separate from server authorization. |
+| `web/src/App.jsx` | Central session/navigation composition; the detailed 11-view count in this historical entrypoint snapshot is anchored to EMS-0018, not the current shell. | Consider extracting session/navigation/view registry in a later module-boundary phase; keep role visibility separate from server authorization. |
 | `backend/backend_routes_example.js`, `backend/backend_routes_fleet.js`, `backend/backend_routes_schedule.js` and `backend/backend_routes_units.js` | Compatibility re-export paths after EMS-0023, EMS-0024, EMS-0026 and (if EMS-0027 passes) EMS-0027 respectively; no route logic should be added to aliases. | Retain until each receives a separate dynamic/runtime-reference review and exact checksum-verified removal gate. |
 | `backend/backend_routes_admin.js` | Broad agency/personnel/staffing responsibility; a candidate for finer domain boundaries, not a confirmed defect. | Measure route groups, shared helpers and tests before splitting. |
-| `backend/README.md` | The EMS-0020 source said health build marker 14 while `backend/server.js` returned build marker 20 and root `version.json` declared backend build 20. EMS-0021 corrects this documentation mismatch. | Root `version.json` remains the version authority; do not create a separate backend version source. |
+| `backend/README.md` | Historical EMS-0020/0021 note: a stale documented health marker differed from the server and root version authority. EMS-0050 removes the separate literal entirely: `/health` now uses `EMS_VERSION.backendBuild` and `/version` uses `publicEmsVersion()`. | Keep both endpoints bound to validated root `version.json`; do not add a second hardcoded backend-build marker. |
 ### Unused and redundant files
 No source file is classified as confirmed orphaned or safe to delete. The EMS-0020 report at [`audits/EMS-0020-reference-audit.md`](audits/EMS-0020-reference-audit.md) is immutable historical evidence; EMS-0023 is the post-Incidents scan, EMS-0024 the post-Fleet scan, EMS-0025 the pre-Schedule scan, EMS-0026 the post-Schedule scan, EMS-0027 the post-Units scan, EMS-0029 the post-Compliance scan, EMS-0030 the post-Facilities scan and EMS-0031 the latest post-Inspections scan.
 Static analysis cannot prove the absence of computed imports, string-built paths, runtime registration, package-script conventions or generated/runtime-loaded assets; manually review those before removal.
@@ -129,4 +129,24 @@ EMS-0027 published the Units path-only migration, preserving its location betwee
 - **Verified detailed wiring snapshot:** `server.js` imports/mounts 16 routers; `main.jsx` imports the browser shell/reliability helpers; `App.jsx` registers 11 consoles. This inventory is anchored to EMS-0018 and must be refreshed when source paths or registrations change.
 - **Latest published application-source audit:** EMS-0031 distinguishes production runtime, operations and tests, includes CSS/SCSS `@import` edges, verifies the canonical Inspections route and compatibility alias, and reports 173 files / 101 source modules / 104 dependency files / 196 resolved dependencies / 0 unresolved imports / 0 broken local Markdown links in [`audits/EMS-0031-reference-audit.md`](audits/EMS-0031-reference-audit.md). Earlier release reports remain immutable historical snapshots; these measurements predate EMS-0048.
 - **Manual review remains required:** computed/dynamic imports, runtime reflection, command wrappers, generated assets, SQL references and browser behavior.
-- **Next ePCR priority:** managed per-tenant KMS/key-reference integration, key recovery and tested automated rotation/re-encryption. Keep this separate from signatures/private storage, NEMSIS schema certification/submission and billing. Use invented data only.
+- **Next ePCR priorities after the EMS-0050 candidate:** a separately reviewed cloud KMS/HSM adapter using tenant key references, escrow/recovery and verified backup/restore; a governed approach for immutable finalized ciphertext; and a separate design for encrypting existing vitals, procedures, medications, disposition and narrative resources. EMS-0050 adds bounded rotation only for the existing encrypted clinical-details payload. Keep signatures/private storage, NEMSIS schema validation/submission and billing separate. Use invented data only.
+
+
+## EMS-0050 current source additions
+
+The following files were added or extended by the EMS-0050 tenant clinical-key lifecycle increment. The historical wiring/counts above remain historical; this addendum is the current source-navigation update.
+
+| Area | Current file | Responsibility |
+|---|---|---|
+| Key provider | `backend/backend_pcr_key_provider.js` | Validates the environment-backed versioned master-key provider (versions 1–99); exposes version metadata only. It is not a cloud KMS adapter. |
+| Clinical crypto | `backend/backend_pcr_crypto.js` | Preserves the AES-256-GCM/HKDF/AAD format and uses the provider to select key versions. |
+| Rotation service | `backend/backend_pcr_key_rotation.js` | Tenant-scoped status counts and atomic bounded re-encryption of eligible non-finalized encrypted details. |
+| Protected PCR API | `backend/backend_routes_pcr_detail.js` | Adds `it_admin`-gated key status and rotation endpoints while preserving existing chart-access routes. |
+| Audit | `backend/backend_audit.js` | Adds explicit metadata-only audited maintenance-change writes for clinical key rotation. |
+| IT admin screen | `web/src/consoles/pcr_key_management_console.jsx` | Shows configured/active key versions and aggregate rotation status; starts a batch only after confirmation. |
+| IT admin styles | `web/src/consoles/pcr_key_management_console.css` | Responsive, theme-aware key-management controls. |
+| Tests | `backend/tests/pcr-clinical-key-rotation.test.js`, `backend/tests/pcr-clinical-crypto.test.js`, `web/src/__tests__/pcr-key-management-console.test.jsx` | Tenant isolation, real PostGIS rotation/finalization/audit tests, key-version and UI contract tests. |
+| Feature specification | `docs/product/PCR_CLINICAL_KEY_ROTATION.md` | Provider limits, rotation workflow, finalized-record behavior and recovery/retirement warnings. |
+| Shared version/health marker | `backend/server.js` | Serves `/version` from `publicEmsVersion()` and `/health` from `EMS_VERSION.backendBuild`; both use the validated root `version.json` backend build marker. |
+
+EMS-0050 reuses existing schema, forced RLS, runtime grants and audit_log. It has no database migration. Finalized PCR ciphertext remains on its original key version because the database trigger prohibits updates; all referenced old keys must remain available. `retirementSafe` covers live database rows only, not backups, exports, replicas or disaster-recovery copies.

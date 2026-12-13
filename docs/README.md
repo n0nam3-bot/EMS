@@ -1,5 +1,7 @@
 # EMS Documentation
 
+
+Current development delta: EMS-0050 adds the tenant-scoped clinical encryption key-provider boundary and bounded rotation workflow. It is environment-keyring-backed, not cloud KMS, and does not authorize live patient data.
 Use this page to find the right document. Each document should have one clear responsibility; avoid copying the same instructions into several places.
 ## Start by role
 | You are… | Read this first |
@@ -19,9 +21,10 @@ Use this page to find the right document. Each document should have one clear re
 - [`product/PRODUCT_OVERVIEW.md`](product/PRODUCT_OVERVIEW.md) — audiences, application areas, current implementation boundary and product principles.
 - [`product/COMPETITIVE_CAPABILITY_ROADMAP.md`](product/COMPETITIVE_CAPABILITY_ROADMAP.md) — target workflows and observable acceptance standards for an integrated EMS platform.
 - [`product/PCR_CLINICAL_RECORD_FOUNDATION.md`](product/PCR_CLINICAL_RECORD_FOUNDATION.md) — published EMS-0048 encrypted clinical-details design, API behavior, limitations and go-live gates.
+- [`product/PCR_CLINICAL_KEY_ROTATION.md`](product/PCR_CLINICAL_KEY_ROTATION.md) — EMS-0050 environment-backed key-provider boundary, tenant-scoped rotation, finalized-record safeguards and key-retirement limits.
 ### Current source status
-EMS-0048 is the applied source release at `09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc` (sequence 48, backend build 20). Its receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight and a completed production database upgrade. Post-publication EMS CI #139 passed on that exact apply commit. Vercel Production source alignment and live `/api/version` remain independently unverified.
-Every company uses the one version from `main`; the old Release Manager/deploy-release historical selector is abandoned/dormant. EMS-0048 added the encrypted clinical-details foundation to existing PCRs but did not complete the ePCR, add signatures/private object storage, complete KMS/key rotation, or validate NEMSIS submissions. EMS-0031 remains the latest generated application-source audit and is historical.
+EMS-0049 is the applied source baseline at `98b2c515ba2c8f57c669fe3db09d4ce6a686eaf0` (sequence 49, HANDOFF revision 49, backend build 20). Its deployment receipt records successful candidate backend/PostgreSQL 16 + PostGIS tests, all web tests and production build, with `requires_database:false`. Post-publication CI on the exact EMS-0049 apply commit, Vercel Production source alignment and live `/api/version` were not independently confirmed in the EMS-0049 review. EMS-0048 post-publication EMS CI #139 passed on its exact apply commit `09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc`.
+Every company uses the one version from `main`; the old Release Manager/deploy-release historical selector is abandoned/dormant. EMS-0048 established encrypted persistence for the patient-demographics and assessment payload attached to existing PCRs. It did not encrypt the separate vitals, procedures, medications, disposition or narrative resources, add signatures/private object storage, or validate NEMSIS submissions. The EMS-0050 package adds an environment-backed key-provider boundary and controlled tenant-scoped re-encryption for eligible non-finalized encrypted-detail rows; it is not cloud KMS/HSM, escrow or tested recovery. EMS-0031 remains the latest generated application-source audit and is historical.
 ### Architecture
 - [`architecture/SYSTEM_OVERVIEW.md`](architecture/SYSTEM_OVERVIEW.md) — browser/API/database flow, hosting and version/release boundaries.
 - [`architecture/INVARIANTS.md`](architecture/INVARIANTS.md) — rules every change must preserve.
@@ -65,3 +68,4 @@ Every company uses the one version from `main`; the old Release Manager/deploy-r
 - `DEPLOYMENT.md` owns technical hosting/configuration; `OWNER_GUIDE.md` owns the phone-friendly owner workflow.
 - `INVARIANTS.md` owns durable safety/architecture constraints.
 When evidence disagrees, verify the repository, release receipt, Actions run and live deployment. Do not silently choose the newest-looking paragraph.
+

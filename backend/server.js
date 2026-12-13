@@ -39,7 +39,7 @@ import auditRoutes from "./backend_routes_audit.js";
 import { attachWebSocket } from "./backend_websocket.js";
 import { assertIsolationEnforced } from "./backend_db.js";
 import { publicKeyStatus, sessionSecretStatus } from "./backend_auth.js";
-import { publicEmsVersion } from "./backend_version.js";
+import { EMS_VERSION, publicEmsVersion } from "./backend_version.js";
 // On Vercel this file runs as a serverless function: no port to listen on and
 // no long-lived WebSocket. Everywhere else (local, Docker, tests) it behaves
 // exactly as before.
@@ -97,14 +97,16 @@ if (!ON_VERCEL) {
   app.set("io", io);
 }
 // Public deployment metadata: no tenant, user, patient or operational data.
-// Keep this separate from /health's backend build marker (currently 20).
+// The public version and health responses share the validated root version.json
+// authority; never maintain a second hardcoded backend-build marker here.
 app.get(["/version", "/api/version"], (req, res) => {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("Pragma", "no-cache");
   res.json(publicEmsVersion());
 });
-// Before the routers: they require a login, health and version do not.
-app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: 20, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
+// Before the routers: they require a session, health and version do not.
+// Keep the health marker tied to the same root version.json value as /version.
+app.get(["/health", "/api/health"], (req, res) => res.json({ status: "ok", build: EMS_VERSION.backendBuild, jwtKey: publicKeyStatus(), sessionSecret: sessionSecretStatus() }));
 // Sign-in first: every router below demands a session, login is the one thing that can't.
 app.use("/api", authRoutes);
 app.use("/api", platformRoutes);

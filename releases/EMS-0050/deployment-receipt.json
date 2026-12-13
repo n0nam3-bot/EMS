@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0050-tenant-clinical-key-rotation.zip",
+  "archive_sha256": "05e7a4a6bd1992e225fb8502ba2bf074feb2f0536b2b7857eefbf0516cbd4223",
+  "github_run_attempt": "1",
+  "github_run_id": "49044263537",
+  "handoff_revision": 50,
+  "main_head_before_apply": "8a0c77b9cf8a32a2b86dda00e4f8608f564eb79d",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-13T00:14:00+00:00",
+  "release_id": "EMS-0050",
+  "release_sequence": 50,
+  "requires_database": false,
+  "source_base_commit": "98b2c515ba2c8f57c669fe3db09d4ce6a686eaf0",
+  "title": "Tenant Clinical Key Rotation"
+}

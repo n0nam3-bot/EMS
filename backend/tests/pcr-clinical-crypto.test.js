@@ -11,6 +11,8 @@ import {
 const ENV_KEYS = [
   "EMS_PCR_ENCRYPTION_KEY_V1",
   "EMS_PCR_ENCRYPTION_KEY_V2",
+  "EMS_PCR_ENCRYPTION_KEY_V3",
+  "EMS_PCR_ENCRYPTION_KEY_V99",
   "EMS_PCR_ENCRYPTION_ACTIVE_VERSION",
   "EMS_PCR_CLINICAL_ENABLED",
 ];
@@ -32,6 +34,7 @@ const sample = {
 function configure(version = 1) {
   process.env.EMS_PCR_ENCRYPTION_KEY_V1 = "11".repeat(32);
   process.env.EMS_PCR_ENCRYPTION_KEY_V2 = "22".repeat(32);
+  process.env.EMS_PCR_ENCRYPTION_KEY_V3 = "33".repeat(32);
   process.env.EMS_PCR_ENCRYPTION_ACTIVE_VERSION = String(version);
   process.env.EMS_PCR_CLINICAL_ENABLED = "true";
 }
@@ -77,20 +80,32 @@ test("tampered ciphertext fails closed", () => {
 test("versioned keyring decrypts old records while new writes use the active key", () => {
   configure(1);
   const oldRecord = encryptPcrClinicalDetails(sample, tenantId, pcrId);
-  process.env.EMS_PCR_ENCRYPTION_ACTIVE_VERSION = "2";
+  process.env.EMS_PCR_ENCRYPTION_ACTIVE_VERSION = "3";
   const newRecord = encryptPcrClinicalDetails(sample, tenantId, pcrId);
-  assert.equal(newRecord.keyVersion, 2);
+  assert.equal(newRecord.keyVersion, 3);
   assert.deepEqual(decryptPcrClinicalDetails(oldRecord.encryptedPayload, 1, tenantId, pcrId), sample);
-  assert.deepEqual(decryptPcrClinicalDetails(newRecord.encryptedPayload, 2, tenantId, pcrId), sample);
+  assert.deepEqual(decryptPcrClinicalDetails(newRecord.encryptedPayload, 3, tenantId, pcrId), sample);
+  assert.deepEqual(encryptionStatus().configuredVersions, [1, 2, 3]);
+});
+
+test("the versioned key provider supports the schema's upper key-version bound without exposing key material", () => {
+  configure();
+  process.env.EMS_PCR_ENCRYPTION_KEY_V99 = "99".repeat(32);
+  process.env.EMS_PCR_ENCRYPTION_ACTIVE_VERSION = "99";
+  const encrypted = encryptPcrClinicalDetails(sample, tenantId, pcrId);
+  assert.equal(encrypted.keyVersion, 99);
+  assert.equal(encryptionStatus().configured, true);
+  assert.equal(JSON.stringify(encryptionStatus()).includes("99".repeat(32)), false);
+  assert.deepEqual(decryptPcrClinicalDetails(encrypted.encryptedPayload, 99, tenantId, pcrId), sample);
 });
 
 test("missing, malformed or inactive encryption configuration fails closed", () => {
   for (const key of ENV_KEYS) delete process.env[key];
-  assert.deepEqual(encryptionStatus(), { enabled: false, configured: false, activeVersion: 1, configuredVersions: [] });
+  assert.deepEqual(encryptionStatus(), { enabled: false, configured: false, activeVersion: 1, configuredVersions: [], provider: "environment-versioned-keyring" });
   assert.throws(() => encryptPcrClinicalDetails(sample, tenantId, pcrId), PcrEncryptionConfigurationError);
   process.env.EMS_PCR_ENCRYPTION_KEY_V1 = "not-a-key";
   assert.throws(() => encryptPcrClinicalDetails(sample, tenantId, pcrId), PcrEncryptionConfigurationError);
   process.env.EMS_PCR_ENCRYPTION_KEY_V1 = "11".repeat(32);
-  process.env.EMS_PCR_ENCRYPTION_ACTIVE_VERSION = "3";
+  process.env.EMS_PCR_ENCRYPTION_ACTIVE_VERSION = "100";
   assert.throws(() => encryptPcrClinicalDetails(sample, tenantId, pcrId), PcrEncryptionConfigurationError);
 });

@@ -5,6 +5,7 @@ import FieldUnitConsole from "./consoles/field_unit_console.jsx";
 import ComplianceConsole from "./consoles/compliance_console.jsx";
 import EpcrCharting from "./consoles/epcr_charting.jsx";
 import PcrClinicalConsole from "./consoles/pcr_clinical_console.jsx";
+import PcrKeyManagementConsole from "./consoles/pcr_key_management_console.jsx";
 import TeamConsole from "./consoles/team_console.jsx";
 import QaConsole from "./consoles/qa_console.jsx";
 import PlatformConsole from "./consoles/platform_console.jsx";
@@ -24,6 +25,7 @@ const VIEWS = {
   field: { label: "Field Unit", Component: FieldUnitConsole },
   epcr: { label: "ePCR", Component: EpcrCharting },
   clinical: { label: "Patient & Assessment", Component: PcrClinicalConsole },
+  clinical_keys: { label: "Clinical Keys", Component: PcrKeyManagementConsole },
   qa: { label: "QA/QI", Component: QaConsole },
   reports: { label: "Reports", Component: ReportsConsole },
   audit: { label: "Audit Trail", Component: AuditConsole },
@@ -32,14 +34,14 @@ const VIEWS = {
   platform: { label: "Platform", Component: PlatformConsole },
 };
 const DEMO_VIEWS = ["dispatch", "field", "epcr", "clinical", "compliance"];
-const VIEW_ORDER = ["dispatch", "ops", "schedule", "field", "epcr", "clinical", "qa", "reports", "audit", "compliance", "team", "platform"];
+const VIEW_ORDER = ["dispatch", "ops", "schedule", "field", "epcr", "clinical", "clinical_keys", "qa", "reports", "audit", "compliance", "team", "platform"];
 // Which screens each role is shown. This tidies the menu; what a role may
 // actually DO is enforced by the server, not here. A person with several
 // roles gets every screen any of them gets.
 const ROLE_VIEWS = {
   dispatcher: ["dispatch", "ops", "schedule"],
   supervisor: ["dispatch", "ops", "schedule", "reports", "compliance", "team"],
-  it_admin: ["ops", "schedule", "reports", "team"],
+  it_admin: ["ops", "schedule", "reports", "team", "clinical_keys"],
   qa_qi: ["qa"],
   compliance_officer: ["reports", "audit", "compliance"],
   biller: ["compliance"],

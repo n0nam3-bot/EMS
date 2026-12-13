@@ -1,7 +1,7 @@
 # EMS Project Map
-The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md). Current applied source is **EMS-0048** at `09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc` (sequence 48, backend build 20).
-The EMS-0048 receipt records successful backend/PostgreSQL 16 + PostGIS, web-test and production-build candidate preflight plus a completed production database upgrade. Post-publication **EMS CI #139 passed on that exact apply commit**. Vercel Production source alignment and live `/api/version` remain independently unverified.
-EMS-0048 added encrypted patient demographics and structured assessment/history to existing PCRs. This is not a complete ePCR: KMS/key lifecycle and rotation, existing clinical-resource encryption, signatures/object storage, clinical completeness validation and certified NEMSIS submission remain open. EMS-0031 remains the latest generated application-source audit and is a historical snapshot.
+The architecture contract is [`docs/architecture/TARGET_ARCHITECTURE.md`](docs/architecture/TARGET_ARCHITECTURE.md); the detailed source wiring is [`docs/architecture/SOURCE_INVENTORY.md`](docs/architecture/SOURCE_INVENTORY.md). The EMS-0049 source baseline is applied at `98b2c515ba2c8f57c669fe3db09d4ce6a686eaf0` (sequence 49, HANDOFF revision 49, backend build 20). EMS-0049 candidate preflight passed backend/PostgreSQL 16 + PostGIS, all web tests and production build; it required no database changes. Post-publication CI on the exact EMS-0049 apply commit, Vercel Production and live `/api/version` remain separate verification gates.
+
+EMS-0050 adds an environment-backed clinical key-provider boundary, resumable tenant-scoped batch re-encryption for eligible non-finalized PCR details, metadata-only audit events and a tenant IT-admin Clinical Keys screen. It preserves the EMS-0048 AES-GCM/HKDF ciphertext format and finalized-chart trigger. This is **not** a cloud KMS/HSM integration; `tenants.encryption_key_ref` remains unused. EMS-0031 remains an immutable historical source audit, not a current scan. EMS is not approved for real patient information or live clinical use.
 ## 1. Repository at a glance
 | Location | Owns | Do not use it for |
 |---|---|---|
@@ -36,14 +36,16 @@ EMS-0048 added encrypted patient demographics and structured assessment/history 
 | Scheduling and fleet | `backend/routes/schedule.routes.js` (`backend/backend_routes_schedule.js` is a compatibility re-export), `backend/routes/fleet.routes.js` (`backend/backend_routes_fleet.js` is a compatibility re-export). |
 | Inspections | `backend/routes/inspections.routes.js` (canonical after EMS-0031); `backend/backend_routes_inspections.js` remains a compatibility re-export. |
 | Facilities and location | `backend/routes/facilities.routes.js` (canonical after EMS-0030); `backend/backend_routes_facilities.js` remains a compatibility re-export; `backend/backend_routes_location.js`, `backend/backend_geocode.js` |
-| Clinical charting and QA | `backend/backend_routes_pcr.js`, `backend/backend_routes_pcr_detail.js`, `backend/backend_routes_qa.js`, `backend/backend_pcr_access.js`, `backend/backend_pcr_crypto.js`; encrypted clinical-detail schema upgrade: `backend/scripts/upgrade_pcr_clinical.js`. |
+| Clinical charting and QA | `backend/backend_routes_pcr.js`, `backend/backend_routes_pcr_detail.js`, `backend/backend_routes_qa.js`, `backend/backend_pcr_access.js`, `backend/backend_pcr_crypto.js`, `backend/backend_pcr_key_provider.js`, `backend/backend_pcr_key_rotation.js`; EMS-0048 encrypted clinical-detail schema upgrade: `backend/scripts/upgrade_pcr_clinical.js`. EMS-0050 adds no schema migration. |
 | Compliance, reporting and audit | `backend/routes/compliance.routes.js` (canonical after EMS-0029); `backend/backend_routes_compliance.js` remains a compatibility re-export; Reports remain at `backend/backend_routes_reports.js` and `web/src/consoles/reports_console.jsx`; Report Studio engine evaluation and the EMS-0035 candidate-only POC are documented in `docs/architecture/REPORTING_ENGINE_EVALUATION.md` and `experiments/nextreport-poc/`. |
-| Shared data, audit and events | `backend/backend_db.js`, `backend/backend_audit.js`, `backend/backend_websocket.js` |
-| Version visibility | `backend/backend_version.js` reads root `version.json`. |
+| Shared data, audit and events | `backend/backend_db.js`, `backend/backend_audit.js` (view/change metadata helpers), `backend/backend_websocket.js` |
+| Version and health visibility | `backend/backend_version.js` imports and validates root `version.json`; `backend/server.js` serves `/version` from `publicEmsVersion()` and `/health` from `EMS_VERSION.backendBuild`, so both expose the same backend build marker. |
 Repository integrity commands:
 - `node scripts/check-project-map.mjs` — validates the declared map paths exist.
-- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. EMS-0031 is the latest published generated audit; it predates EMS-0048 and must be treated as historical, not as a current source scan.
-- EMS-0048 publishes the encrypted PCR clinical-details foundation, a clinical console and schema/security tests. Its exact apply commit is `09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc`; EMS CI #139 passed on that commit.
+- `node scripts/check-repository-references.mjs` — resolves literal relative imports, lists candidate-path references and reports review-only reachability/Markdown findings. EMS-0031 is the latest historical generated application-source audit; it predates EMS-0048/0049/0050 and must not be presented as a current whole-repository source scan.
+- EMS-0048 publishes the encrypted PCR clinical-details foundation, its schema and security tests. Exact apply commit: `09fd14c7ff8ea545c9fe8d6de7fa1da3b1f806bc`; EMS CI #139 passed on that commit.
+- EMS-0049 is the applied documentation reconciliation at `98b2c515ba2c8f57c669fe3db09d4ce6a686eaf0`; its receipt records successful candidate backend/PostGIS, web tests and build, with no DDL.
+- EMS-0050 adds `backend/backend_pcr_key_provider.js`, `backend/backend_pcr_key_rotation.js`, tenant IT-admin endpoints in `backend/backend_routes_pcr_detail.js`, and `web/src/consoles/pcr_key_management_console.jsx`. Candidate and post-publication acceptance must be verified from the EMS-0050 receipt and exact-commit CI.
 Database setup and safety:
 - `backend/migrate.js` applies ordered base migrations for a fresh database; order is load-bearing.
 - `backend/scripts/upgrade.js` and its helpers are for an existing database.
@@ -51,14 +53,16 @@ Database setup and safety:
 - `backend/tests/` contains unit/integration tests. Database integration tests require a disposable PostgreSQL/PostGIS database.
 ## 4. Web: start at `web/src/main.jsx`
 `web/index.html` loads `web/src/main.jsx`. The bootstrap imports the storage shim, base/theme styles, `App.jsx`, `EMSChromeEnhancements.jsx`, `DispatchReliability.jsx` and `dispatch_reliability.js`. `DispatchReliability.jsx` portals the live freshness indicator into the dispatch header controls and is covered by `web/src/__tests__/dispatch-reliability-layout.test.jsx`.
-`App.jsx` owns the session-aware shell and registers 11 screens:
+`App.jsx` owns the session-aware shell and registers 13 screens:
 | Screen | File |
 |---|---|
 | Dispatch | `web/src/consoles/dispatch_console.jsx` |
 | OPS | `web/src/consoles/ops_console.jsx` |
 | Schedule | `web/src/consoles/schedule_console.jsx` |
 | Field Unit | `web/src/consoles/field_unit_console.jsx` |
-| ePCR | `web/src/consoles/epcr_charting.jsx`; encrypted clinical-details sub-workflow: `web/src/consoles/pcr_clinical_console.jsx` |
+| ePCR charting | `web/src/consoles/epcr_charting.jsx` |
+| Patient & Assessment | `web/src/consoles/pcr_clinical_console.jsx` — encrypted clinical-details workflow attached to the existing PCR |
+| Clinical Keys (tenant IT admin only) | `web/src/consoles/pcr_key_management_console.jsx` |
 | QA/QI | `web/src/consoles/qa_console.jsx` |
 | Reports | `web/src/consoles/reports_console.jsx` |
 | Audit Trail | `web/src/consoles/audit_console.jsx` |
@@ -82,7 +86,8 @@ Start with [`docs/README.md`](docs/README.md).
 |---|---|
 | `docs/product/PRODUCT_OVERVIEW.md` | Product purpose, user groups, scope and readiness boundary. |
 | `docs/product/COMPETITIVE_CAPABILITY_ROADMAP.md` | Competitive target workflows and acceptance standards; it is a target, not a claim that capabilities are implemented. |
-| `docs/product/PCR_CLINICAL_RECORD_FOUNDATION.md` | EMS-0048 encrypted clinical-details design, API, limits and readiness gates. |
+| `docs/product/PCR_CLINICAL_RECORD_FOUNDATION.md` | EMS-0048 encrypted clinical-details design, API, limits and readiness gates, including EMS-0050 key lifecycle integration points. |
+| `docs/product/PCR_CLINICAL_KEY_ROTATION.md` | EMS-0050 key-provider boundary, bounded rotation, finalization and retirement rules. |
 | `docs/architecture/SYSTEM_OVERVIEW.md` | System layers and data flow. |
 | `docs/architecture/INVARIANTS.md` | Non-negotiable architecture, tenant, privacy, reporting-data and release rules. |
 | `docs/architecture/TARGET_ARCHITECTURE.md` | Proposed final directory structure, module ownership, migration gates and release boundaries. |

@@ -1,7 +1,7 @@
 # Secure ePCR Clinical Record Foundation
 
-**Release target:** EMS-0048  
-**Status:** Applied in EMS-0048; production schema upgrade completed and post-publication EMS CI #139 passed. Not approved for live patient information.
+**Foundation release:** EMS-0048  
+**Status:** EMS-0048 applied; production schema upgrade completed and post-publication EMS CI #139 passed. EMS-0050 extends key-version handling and adds bounded rotation without a schema change. Not approved for live patient information.
 
 ## Purpose and boundary
 
@@ -30,19 +30,20 @@ The existing vitals, procedures, medications, disposition, narrative, and signat
 - Payloads are serialized as JSON and encrypted server-side with AES-256-GCM.
 - Each encryption uses a fresh 96-bit nonce and a 128-bit authentication tag. The stored bytea envelope is `nonce || tag || ciphertext`.
 - HKDF-SHA-256 derives a tenant-specific AES key from a versioned 256-bit application master key, using the tenant ID as derivation salt and a fixed EMS clinical-record domain string as HKDF info. The tenant ID and PCR ID are also authenticated as AES-GCM associated data. Copying a ciphertext to another tenant or PCR therefore fails authentication.
-- Master keys are 32-byte values represented as exactly 64 hexadecimal characters. The supported environment variable names are `EMS_PCR_ENCRYPTION_KEY_V1` and `EMS_PCR_ENCRYPTION_KEY_V2`. `EMS_PCR_ENCRYPTION_ACTIVE_VERSION` selects version `1` or `2` and defaults to `1`.
+- Master keys are 32-byte values represented as exactly 64 hexadecimal characters. The EMS-0048 implementation initially supported `EMS_PCR_ENCRYPTION_KEY_V1` and `V2`. EMS-0050 introduces `backend/backend_pcr_key_provider.js` and extends the environment-backed versioned keyring to `EMS_PCR_ENCRYPTION_KEY_V1` through `V99`; `EMS_PCR_ENCRYPTION_ACTIVE_VERSION` selects the active version from 1–99 and defaults to 1. Key status returns versions only, never key bytes.
 - Existing rows retain their stored key version. Decryption selects that version; new writes use the active version. Both old and new keys must remain configured while rows still depend on them.
 - The service remains disabled unless `EMS_PCR_CLINICAL_ENABLED=true` and the active key is valid. A missing/invalid key or authentication failure blocks access; no plaintext fallback exists.
 
 ### Key-management limitations
 
-This is a versioned, environment-managed master-key foundation with tenant-specific derivation. It is **not** a managed per-tenant KMS integration: the existing `tenants.encryption_key_ref` is not consumed by this increment. It does not include an automated data re-encryption/rotation job, escrow, key recovery, or tenant-specific key lifecycle. Losing a key makes the affected ciphertext irrecoverable. Do not remove an older key until all records using it have been migrated and independently verified. Never put key values in GitHub, this ZIP, source files, issue comments, chat, or logs. Configure secret values only in the approved hosting secret manager after the database release gate and independent reviews are complete.
+This remains an environment-managed master-key provider with tenant-specific derivation. EMS-0050 adds bounded tenant-scoped re-encryption for eligible non-finalized clinical-details rows, IT-admin status/rotation endpoints, and metadata-only hash-chained audit entries. It is **not** a cloud KMS/HSM, managed per-tenant KMS, escrow, backup service or tested recovery facility: `tenants.encryption_key_ref` remains unused. See `PCR_CLINICAL_KEY_ROTATION.md`. Losing a key can make affected ciphertext irrecoverable. Never put key values in GitHub, this ZIP, source files, issue comments, chat, browser storage or logs; configure secrets only through the approved hosting secret manager.
 
 ## API behavior
 
 - `GET /pcr/:id/clinical-details` returns the authorized chart's decrypted clinical fields and current revision. An empty resource is represented as revision `0` and is not yet persisted.
 - `PUT /pcr/:id/clinical-details` requires `expectedRevision`, `patient`, and `assessment`. It validates the allow-listed fields and bounded lengths, encrypts before persistence, locks an existing row, and returns HTTP `409` on a stale/concurrent revision rather than silently overwriting newer data.
 - `GET /pcr/:id/clinical-details/history` returns at most 25 metadata-only revisions. Patient values and ciphertext are not returned.
+- EMS-0050 adds tenant IT-admin-only `GET /pcr/clinical-encryption/rotation-status` and `POST /pcr/clinical-encryption/rotate`; see `PCR_CLINICAL_KEY_ROTATION.md`.
 - A save is not shown as confirmed by the UI until the client fetches the server record again and compares the persisted fields with the submitted fields. A mismatch blocks editing and displays an explicit recovery warning. The UI also protects against a late response from a previously selected chart overwriting the currently selected chart.
 - The UI never writes these clinical fields to localStorage, sessionStorage, or IndexedDB. Demo values are invented, read-only and never sent to the API.
 
@@ -50,7 +51,7 @@ This is a versioned, environment-managed master-key foundation with tenant-speci
 
 The idempotent upgrade is defined in `backend/scripts/upgrade_pcr_clinical.js` so the Protocol v3 archive does not contain a prohibited raw `.sql` file. Both the normal first-run migration path and existing-database upgrade runner invoke it after the established PCR finalization schema exists.
 
-The package declares `requires_database: true`. Uploading it starts Protocol v3 candidate preflight against the disposable PostgreSQL 16 + PostGIS service, including the complete backend suite, web suite, and production web build. The workflow then stops at the explicit production-DDL approval gate. With approval left false, no production migration, account reset, source publication, or version advance occurs.
+EMS-0048 declared `requires_database: true` and completed its separately approved production upgrade. EMS-0050 reuses the existing table, RLS and runtime privileges and declares `requires_database: false`; it does not add DDL. Its Protocol v3 candidate still runs the full disposable PostgreSQL 16 + PostGIS backend suite, web suite and production build before source publication.
 
 **Do not enable `EMS_PCR_CLINICAL_ENABLED` or use live patient information merely because candidate tests pass.** Before production enablement, the owner must separately review the migration, key lifecycle, backup/restore and disaster-recovery procedure, privacy/security threat model, clinical content/validation, consent/retention requirements, and applicable regulatory obligations. These checks are not established by this candidate package.
 
@@ -62,11 +63,19 @@ The package declares `requires_database: true`. Uploading it starts Protocol v3 
 - Web contract tests verify existing-PCR attachment, optimistic revision writes, server read-back, no browser storage, read-only demo data, clinical-only navigation, theme-aware controls, and phone layout.
 - Hosted Protocol v3 preflight must still pass every existing backend and web test plus the production build. Local syntax/unit checks alone are not hosted acceptance.
 
-## Known follow-on work
+## EMS-0050 rotation rules and known follow-on work
 
-1. Managed per-tenant KMS/key-reference integration, escrow/recovery, and tested automated re-encryption/rotation.
-2. Encrypted snapshot retention or a separately governed amendment/history model if historical clinical values must be recoverable; the current event table is metadata-only.
-3. Private object storage and signer authentication for signatures and attachments.
-4. Structured, schema-versioned NEMSIS mapping with XSD/Schematron validation and real submission/reconciliation tests before any certification claim.
-5. Clinical validation of required fields, terminology, medical decision support boundaries, and state/local protocol variation.
-6. A complete privacy/security/regulatory review and a separate operational go-live decision.
+- Rotation is a tenant IT-admin maintenance operation, not a clinical edit. It updates only `encrypted_payload` and `key_version`; it does not change clinical revision, `updated_at`, `updated_by_user_id` or the clinical-detail event history.
+- Each batch is one atomic `withTenant()` transaction, default 25 and max 50, using row locks with `SKIP LOCKED`. Audit entries contain only operation, source/destination key versions and clinical revision. A failed batch rolls back fully.
+- Finalized PCR rows are excluded. The existing database trigger blocks all updates to finalized charts. Finalized rows on an old key remain in `pendingRotationRecords` and prevent `retirementSafe`; their old key must remain configured until a separately governed policy addresses those immutable rows.
+- Missing referenced old key versions block rotation. Restore the exact original key from the approved secret-management process; never generate a replacement under an old version number. `retirementSafe` checks live database rows only, not backups, exports, replicas or recovery copies.
+- EMS-0050 does not integrate cloud KMS/HSM, consume `tenants.encryption_key_ref`, provision/escrow keys, or test backup/restore/disaster recovery. That is a separate provider and operational-security project.
+
+Known follow-on work:
+
+1. Cloud KMS/HSM adapter using tenant key references, escrow/recovery design and verified backup/restore.
+2. A governed retention/amendment approach for any finalized ciphertext that must move between key versions without bypassing immutability.
+3. Encryption of existing vitals, procedures, medications, disposition and narrative resources, with a separate data model, migration and access review.
+4. Private object storage and signer authentication for signatures and attachments.
+5. Structured, schema-versioned NEMSIS mapping with XSD/Schematron validation and real submission/reconciliation tests before any certification claim.
+6. Clinical validation of required fields, terminology, medical decision support boundaries, state/local protocol variation, and a complete privacy/security/regulatory review before a separate operational go-live decision.
