@@ -1,0 +1,116 @@
+/*
+ * EMS unified theme contract.
+ * Keep application surfaces, text, borders, actions, feedback, selections and
+ * focus states on semantic tokens so every console resolves the same roles.
+ */
+:root {
+  --ems-ui-page: var(--ems-page, #0A0E13);
+  --ems-ui-surface: var(--ems-panel, #131A24);
+  --ems-ui-surface-sunken: var(--ems-sunken, #0D131B);
+  --ems-ui-surface-raised: var(--ems-row-raised, #111823);
+  --ems-ui-surface-row-selected: var(--ems-row-selected, #17202C);
+
+  --ems-ui-text-primary: var(--ems-text, #E7ECF2);
+  --ems-ui-text-secondary: var(--ems-muted, #A9B6C6);
+  --ems-ui-text-subtle: var(--ems-subtle, #8795AB);
+  --ems-ui-text-disabled: var(--ems-subtle, #8795AB);
+
+  --ems-ui-border: var(--ems-border, #232C3A);
+  --ems-ui-border-muted: var(--ems-border-muted, #1B2330);
+
+  --ems-ui-accent: var(--ems-accent, #4EA1F0);
+  --ems-ui-accent-text: var(--ems-accent-contrast, #06090D);
+  --ems-ui-action-bg: var(--ems-accent, #4EA1F0);
+  --ems-ui-action-fg: var(--ems-accent-contrast, #06090D);
+  --ems-ui-action-border: var(--ems-accent-border, #2F4A66);
+
+  --ems-ui-success: var(--ems-success, #34D399);
+  --ems-ui-success-bg: var(--ems-success-bg, #1E3A2E);
+  --ems-ui-success-border: var(--ems-success-border, #2E5943);
+  --ems-ui-danger: var(--ems-danger, #F0554A);
+  --ems-ui-danger-bg: var(--ems-danger-bg, rgba(240, 85, 74, 0.12));
+  --ems-ui-danger-border: var(--ems-danger-border, #593434);
+  --ems-ui-warning: var(--ems-warning, #F5934A);
+  --ems-ui-warning-bg: var(--ems-warning-soft, rgba(245, 147, 74, 0.08));
+  --ems-ui-warning-border: var(--ems-warning-border, #4A3A1E);
+  --ems-ui-info-bg: var(--ems-info-bg, rgba(78, 161, 240, 0.10));
+
+  --ems-ui-selection-bg: #1E4770;
+  --ems-ui-selection-fg: #F8FAFC;
+  --ems-ui-selection-border: #7DD3FC;
+  --ems-ui-hover-bg: #202B3A;
+  --ems-ui-focus-ring: #7DD3FC;
+  --ems-ui-disabled-opacity: 0.58;
+
+  --ems-ui-map-picker-surface: var(--ems-panel, #131A24);
+  --ems-ui-map-picker-border: var(--ems-border, #232C3A);
+}
+
+html[data-ems-theme="dark"],
+body[data-ems-theme="dark"] {
+  --ems-ui-selection-bg: #1E4770;
+  --ems-ui-selection-fg: #F8FAFC;
+  --ems-ui-selection-border: #7DD3FC;
+  --ems-ui-hover-bg: #202B3A;
+  --ems-ui-focus-ring: #7DD3FC;
+}
+
+html[data-ems-theme="light"],
+body[data-ems-theme="light"] {
+  --ems-ui-selection-bg: #DBEAFE;
+  --ems-ui-selection-fg: #1E3A8A;
+  --ems-ui-selection-border: #2563EB;
+  --ems-ui-hover-bg: #EFF6FF;
+  --ems-ui-focus-ring: #1D4ED8;
+}
+
+/* Reusable semantic surface and action hooks for new and migrated components. */
+#root .ems-ui-surface {
+  background-color: var(--ems-ui-surface);
+  border-color: var(--ems-ui-border);
+  color: var(--ems-ui-text-primary);
+}
+#root .ems-ui-surface-sunken {
+  background-color: var(--ems-ui-surface-sunken);
+  border-color: var(--ems-ui-border-muted);
+  color: var(--ems-ui-text-primary);
+}
+#root .ems-ui-primary-action {
+  background-color: var(--ems-ui-action-bg);
+  border-color: var(--ems-ui-action-border);
+  color: var(--ems-ui-action-fg);
+}
+html[data-ems-theme] #root .ems-ui-selected,
+html[data-ems-theme] #root button[aria-pressed="true"],
+html[data-ems-theme] #root [aria-selected="true"],
+html[data-ems-theme] #root [data-selected="true"],
+html[data-ems-theme] #root [data-state="active"] {
+  background-color: var(--ems-ui-selection-bg) !important;
+  border-color: var(--ems-ui-selection-border) !important;
+  color: var(--ems-ui-selection-fg) !important;
+}
+
+/* High-visibility keyboard focus in both themes. */
+html[data-ems-theme] #root button:focus-visible,
+html[data-ems-theme] #root a:focus-visible,
+html[data-ems-theme] #root input:focus-visible,
+html[data-ems-theme] #root textarea:focus-visible,
+html[data-ems-theme] #root select:focus-visible,
+html[data-ems-theme] #root [role="button"]:focus-visible,
+html[data-ems-theme] #root [role="option"]:focus-visible {
+  outline: 3px solid var(--ems-ui-focus-ring) !important;
+  outline-offset: 2px;
+}
+
+/*
+ * Dispatch > New Call > Map's legacy pin-picker shell uses #0F161F rather
+ * than a theme variable. Map only that exact shell surface to the shared panel
+ * token; map tiles and route/vehicle marker colors remain untouched.
+ */
+html[data-ems-theme] #root [style*="#0F161F"],
+html[data-ems-theme] #root [style*="#0f161f"],
+html[data-ems-theme] #root [style*="rgb(15, 22, 31)"] {
+  background-color: var(--ems-ui-map-picker-surface) !important;
+  border-color: var(--ems-ui-map-picker-border) !important;
+  color: var(--ems-ui-text-primary) !important;
+}

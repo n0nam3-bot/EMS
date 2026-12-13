@@ -1,0 +1,16 @@
+{
+  "archive_filename": "EMS-0053-unified-theme-tokens.zip",
+  "archive_sha256": "722c5851c1e8a427bb5227a2bb261632e609416e4e5ba83df80ad364b2339ed5",
+  "github_run_attempt": "1",
+  "github_run_id": "49129662318",
+  "handoff_revision": 53,
+  "main_head_before_apply": "ae7e6396065942b7d2dd8cfeb3c507fa43f6b070",
+  "preflight": "passed_backend_postgis_web_tests_and_production_build",
+  "project_id": "n0nam3-bot/ems",
+  "published_at_utc": "2026-12-13T15:47:56+00:00",
+  "release_id": "EMS-0053",
+  "release_sequence": 53,
+  "requires_database": false,
+  "source_base_commit": "3abe15a639301abc9759acaaa6fb780b49dca2ca",
+  "title": "Unified Theme Token System"
+}
